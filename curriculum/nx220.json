@@ -1,0 +1,846 @@
+{
+  "code": "NX220",
+  "level": 3,
+  "title": "SOC Analyst",
+  "filename": "cyber-nx220.html",
+  "icon": "🛡️",
+  "description": "Turn telemetry into tested detections and evidence-led response decisions.",
+  "prerequisites": [
+    "Understand Windows, Linux, and TCP/IP fundamentals.",
+    "Use synthetic fixtures; optional tooling requires an owned isolated lab."
+  ],
+  "outcomes": [
+    "Triage alerts using source context and business impact.",
+    "Normalize and correlate security telemetry across systems.",
+    "Design detection hypotheses with measurable false positives.",
+    "Produce a practical incident response record and handoff."
+  ],
+  "tools": [
+    "Synthetic event and traffic fixtures",
+    "SPL query interpretation",
+    "YARA rule interpretation",
+    "Optional owned SIEM/Sysmon lab"
+  ],
+  "source": {
+    "catalogUrl": "https://www.thinkcyber-innovations.com/cybersecurity-training-catalog",
+    "courseUrl": "https://www.thinkcyber-innovations.com/nx220-soc-analyst",
+    "syllabusUrl": "https://thinkcybergroup.com/assets/syllabus/NX220-syllabus.pdf",
+    "version": "V261012",
+    "date": "2026-10-12",
+    "checkedAt": "2026-11-29",
+    "moduleCount": 10,
+    "topicCount": 73,
+    "visibleTopicCount": 30,
+    "limitations": [
+      "The public PDF names every module but omits 43 topic headings using +N more; private lessons, lab tasks, and CTF content are unavailable. This course covers the public scope with original exercises, not the vendor’s complete private inventory.",
+      "Prerequisite headline None conflicts with the body listing foundational knowledge; do not interpret as no prerequisite knowledge."
+    ]
+  },
+  "references": [
+    {
+      "title": "Microsoft Sysmon documentation",
+      "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"
+    },
+    {
+      "title": "Snort rule-writing fundamentals",
+      "url": "https://docs.snort.org/rules/"
+    },
+    {
+      "title": "MITRE ATT&CK knowledge base",
+      "url": "https://attack.mitre.org/"
+    },
+    {
+      "title": "YARA rule syntax",
+      "url": "https://yara.readthedocs.io/en/stable/writingrules.html"
+    },
+    {
+      "title": "Elastic Common Schema event fields",
+      "url": "https://www.elastic.co/docs/reference/ecs/ecs-event"
+    },
+    {
+      "title": "Splunk statistical functions",
+      "url": "https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/statistical-and-charting-functions/statistical-and-charting-functions"
+    },
+    {
+      "title": "NIST incident response guidance, revision 3",
+      "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+    }
+  ],
+  "modules": [
+    {
+      "id": "m01",
+      "sourceTitle": "Event Analysis",
+      "title": "Event Analysis",
+      "objective": "Distinguish an event, alert, and confirmed incident. Use event context to prioritize an investigation.",
+      "sourceTopics": [
+        "Account and group changes",
+        "Event Viewer context",
+        "Defender and firewall observations"
+      ],
+      "lessons": [
+        {
+          "title": "Event, alert, incident",
+          "body": "An event records an observation; an alert applies a rule or model to observations; an incident is a response classification supported by investigation. Confusing these layers creates noisy escalation and weak reporting. Start with the provider, host, timestamp, action, identity, and outcome. Then ask what changed from expected behavior and what evidence is missing."
+        },
+        {
+          "title": "Read the source context",
+          "body": "Windows Event Viewer exposes multiple channels, including security, system, application, and product-specific logs. User and group changes can be legitimate administration or unauthorized privilege changes. Defender and firewall events add useful context about protection state and allowed or blocked traffic. Event identifiers must be interpreted within their provider rather than treated as globally unique meanings."
+        },
+        {
+          "title": "Prioritize by risk and confidence",
+          "body": "Priority combines confidence, asset importance, exposure, and potential impact. A low-confidence alert on an important identity can warrant urgent enrichment, while many low-impact repeated events may be grouped. Keep raw observations separate from interpretations in the case record. A strong triage note says what happened, why it matters, which alternative explanations remain, and who owns the next step."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Event Analysis",
+        "code": "Synthetic triage queue\nA: 200 failed logins; training kiosk; known test window\nB: 1 privileged-group change; identity server; no change ticket\nC: 30 blocked probes; public demo; no allowed connection\nContext: B affects an account able to manage production access.",
+        "explanation": "B deserves prompt verification because of privilege and missing change context. Volume alone would incorrectly put A first."
+      },
+      "lab": {
+        "title": "Prioritize a triage queue",
+        "setup": "You have ten minutes to assign the three synthetic alerts. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Rank A, B, and C by investigation priority.",
+          "For the top alert, identify the actor, target group, approval evidence, and subsequent use you need.",
+          "Write a two-sentence triage note separating fact from assumption.",
+          "Assign an escalation condition and next owner."
+        ],
+        "expected": "B is the first investigation candidate; A may be explained by the test window, while C needs exposure context rather than automatic incident declaration.",
+        "solution": "Investigate B first because it affects a privileged identity boundary and lacks a supplied change ticket. Verify the initiating subject, target account and group, approval record, time, and subsequent privilege use. A can likely be explained by the known test window after confirming its owner and exact scope; C shows blocked traffic and needs exposure context. A triage note should call B an unverified privileged change, assign the identity-security owner, and escalate if approval is absent or unexpected privileged activity follows. Volume alone is not the decision rule.",
+        "check": {
+          "question": "Which alert is the first investigation candidate in the example?",
+          "answer": "B",
+          "aliases": [
+            "b"
+          ],
+          "explanation": "B changes a privileged identity boundary without a supplied approval record."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Which item most directly raises the priority of alert B?",
+          "options": [
+            "It has fewer records",
+            "The unapproved change affects a privileged identity boundary",
+            "It appears second in the list",
+            "All group changes are always attacks"
+          ],
+          "correct": 1,
+          "explanation": "Privilege impact and absent approval justify urgent verification; the event is still not automatically malicious."
+        },
+        {
+          "question": "A high-volume alert has a documented test owner and window. What should triage do?",
+          "options": [
+            "Validate the test context and prioritize based on residual risk",
+            "Ignore all future alerts from the host",
+            "Automatically classify a breach by count"
+          ],
+          "correct": 0,
+          "explanation": "Context can lower confidence of maliciousness, but should be verified and recorded rather than used as a permanent blind spot."
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "sourceTitle": "Firewalls",
+      "title": "Firewalls",
+      "objective": "Interpret firewall decisions with interface and direction context. Separate scanning evidence from successful access.",
+      "sourceTopics": [
+        "Scan patterns in firewall logs",
+        "Firewall findings in incident reports",
+        "pfSense and administrative access"
+      ],
+      "lessons": [
+        {
+          "title": "Interpret a control decision",
+          "body": "A firewall log reports a decision at a particular control point. Include source, destination, protocol, ports, interface, action, rule identifier, and time. A blocked packet demonstrates that the control rejected that observed traffic; it does not prove the attacker had no other path. An allowed packet does not prove the application completed a useful transaction."
+        },
+        {
+          "title": "Interface, state, and translation",
+          "body": "In pfSense, interface rules ordinarily evaluate traffic entering that interface and are stateful by default. That means a client-originated connection from the LAN is evaluated on the LAN side, while return traffic can use existing state. NAT translation and policy evaluation need to be understood together when investigating addresses. Keep pre- and post-translation fields when the logging source provides them."
+        },
+        {
+          "title": "Investigate patterns and changes",
+          "body": "Scanning often produces attempts across multiple ports or hosts, but health checks and vulnerability scanners can look similar. Correlate the source with approved inventories and schedules. For a rule change, record intent, ownership, expiration, validation, and rollback. Shell access is an administrative capability with its own audit trail; it should not be the default response to every suspicious packet."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Firewalls",
+        "code": "Synthetic firewall log\n12:00 src=192.0.2.4 dst=192.0.2.20 dport=22 action=block rule=R9\n12:01 src=192.0.2.4 dst=192.0.2.20 dport=23 action=block rule=R9\n12:02 src=192.0.2.4 dst=192.0.2.20 dport=443 action=pass rule=R2\nContext: application access log not supplied.",
+        "explanation": "The source tried three destination ports. Only the 443 flow passed this control; application success remains unknown."
+      },
+      "lab": {
+        "title": "Write a firewall incident excerpt",
+        "setup": "An automated report says all probes were blocked. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Count pass and block records.",
+          "Identify the allowed destination port.",
+          "Correct the report while preserving the scope of this firewall observation.",
+          "Name application and endpoint evidence needed to evaluate impact."
+        ],
+        "expected": "Two records were blocked and one passed on port 443. The data does not establish exploitation or transaction completion.",
+        "solution": "There are two block records, for ports 22 and 23, and one pass record for port 443 under R2. Correct the summary to say that this firewall permitted one observed flow after two blocked attempts. Preserve source, destination, times, and rule IDs. Application access logs could show whether a request completed; endpoint and identity data could help assess impact. A pass does not prove exploitation, and two blocks do not exclude another successful path. If NAT is involved, retain mapping context before attributing the source.",
+        "check": {
+          "question": "Which destination port has action=pass?",
+          "answer": "443",
+          "aliases": [
+            "443/tcp"
+          ],
+          "explanation": "The final record passes port 443 under rule R2."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A firewall action is pass. Which further claim requires additional evidence?",
+          "options": [
+            "The policy allowed that observed flow",
+            "The destination application successfully processed a request",
+            "The log contains a source address",
+            "A rule identifier can be recorded"
+          ],
+          "correct": 1,
+          "explanation": "Network policy and application behavior are different layers of evidence."
+        },
+        {
+          "question": "A firewall log uses a translated source address. What helps identify the original flow?",
+          "options": [
+            "NAT mapping and pre/post-translation context",
+            "Assuming the translated address is a person",
+            "Ignoring the timestamp"
+          ],
+          "correct": 0,
+          "explanation": "Translation can combine or rewrite endpoints, so correlation needs the mapping and time."
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "sourceTitle": "IDS/IPS",
+      "title": "IDS/IPS",
+      "objective": "Read rule headers and options as a detection hypothesis. Explain why an alert is not automatically a successful block.",
+      "sourceTopics": [
+        "Rule-set auditing",
+        "Snort rule syntax",
+        "Alert interpretation"
+      ],
+      "lessons": [
+        {
+          "title": "Detection versus enforcement",
+          "body": "An intrusion detection system observes and alerts; an intrusion prevention deployment can enforce an action inline when configured to do so. The same signature in different deployment modes can have different outcomes. Verify sensor location, monitored networks, traffic visibility, rule action, and packet loss before relying on an alert or an apparent absence of alerts."
+        },
+        {
+          "title": "Read a rule as a hypothesis",
+          "body": "A Snort-style rule has a header that defines action and traffic scope, followed by options that define matching behavior and metadata. A content match on an innocent marker can demonstrate the mechanism without simulating an actual intrusion. Rule identifiers and revisions support lifecycle management. Narrow the condition to a meaningful behavior rather than adding broad exceptions that hide unrelated activity."
+        },
+        {
+          "title": "Validate positives and negatives",
+          "body": "Rule tuning needs known positive and known negative examples. Precision concerns how many alerts are relevant; recall concerns how many relevant cases are detected. Neither can be estimated from alert volume alone. Audit disabled rules, stale signatures, encrypted traffic blind spots, and sensor health alongside the rules themselves. Document expected false positives so another analyst can reproduce your judgment."
+        }
+      ],
+      "example": {
+        "title": "Worked example: IDS/IPS",
+        "code": "Illustrative Snort-style training rule\nalert tcp any any -> any 8000 (msg:\"Training marker\"; content:\"TRAINING_MARKER\"; sid:1000001; rev:1;)\nSynthetic payload A: GET /TRAINING_MARKER HTTP/1.1\nSynthetic payload B: GET /status HTTP/1.1\nDeployment: passive IDS, not inline enforcement.",
+        "explanation": "The intended marker occurs in A only. A passive alert does not itself block the connection, and this teaching rule is not a production threat signature."
+      },
+      "lab": {
+        "title": "Evaluate a detection rule",
+        "setup": "A teammate says the training rule blocks all malicious HTTP traffic. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Identify action, destination port, content, SID, and revision.",
+          "Determine which fixture contains the marker.",
+          "Explain why the passive deployment does not block.",
+          "Provide one false-positive and one false-negative scenario."
+        ],
+        "expected": "Only A matches the literal marker. The rule is an alerting demonstration with a narrow content condition, not universal HTTP protection.",
+        "solution": "Read alert as the action, TCP and destination port 8000 as scope, TRAINING_MARKER as the content condition, and 1000001/revision 1 as rule identity. Only payload A contains the exact marker. The passive IDS observes and alerts; no inline prevention is shown. A harmless health request containing the marker is a false positive for any claim of maliciousness. An attack without the marker, or encrypted content invisible to the sensor, is a false negative for that broad claim. Treat this as a pipeline test, not a production threat rule.",
+        "check": {
+          "question": "Which synthetic payload contains the exact training marker?",
+          "answer": "A",
+          "aliases": [
+            "a",
+            "payload A"
+          ],
+          "explanation": "Payload A contains TRAINING_MARKER; B contains only /status."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A passive IDS records an alert. What must be checked before claiming prevention?",
+          "options": [
+            "Whether a separate enforcement control actually blocked or contained the flow",
+            "Whether the message sounds urgent",
+            "Whether the rule has a SID",
+            "Whether the packet used TCP"
+          ],
+          "correct": 0,
+          "explanation": "Observation and enforcement are separate. A passive sensor does not inherently stop traffic."
+        },
+        {
+          "question": "A rule matches many harmless health checks. What is a useful tuning step?",
+          "options": [
+            "Test a more specific condition against known positive and negative fixtures",
+            "Disable all HTTP monitoring",
+            "Treat every match as compromise"
+          ],
+          "correct": 0,
+          "explanation": "Specificity should improve through validated conditions, with blind spots documented."
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "sourceTitle": "Domain Events",
+      "title": "Domain Events",
+      "objective": "Track domain identity lifecycle and privilege changes. Use stable identifiers and domain-controller context when correlating events.",
+      "sourceTopics": [
+        "Domain lab and event context",
+        "Account lifecycle records",
+        "Bounded PowerShell event queries"
+      ],
+      "lessons": [
+        {
+          "title": "Domain identity context",
+          "body": "Active Directory centralizes identity and authorization across domain-joined systems. Domain controllers and member hosts produce different parts of the authentication story. A directory change, ticket request, successful logon, and resource access are distinct actions. A user's display name can change, so stable identifiers such as SIDs and object identifiers are valuable when correlating lifecycle events."
+        },
+        {
+          "title": "Track changes by stable identity",
+          "body": "Account creation, enablement, group membership, password changes, and deletion require context about the actor and intended target. Event records may distinguish the subject performing an action from the account affected by it. Group Policy distributes settings but does not guarantee every endpoint received or applied them. Compare policy state, replication timing, and endpoint observations before declaring enforcement complete."
+        },
+        {
+          "title": "Query and audit deliberately",
+          "body": "PowerShell can query event records consistently, but bulk queries need bounded time ranges and a precise provider or channel. Export structured fields instead of parsing localized display messages whenever possible. Domain visibility should include both successful and failed operations plus collection health. A privileged-group change with a valid ticket may still require validation that the target account and duration match the approved request."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Domain Events",
+        "code": "Synthetic domain lifecycle\n09:00 actor=adminA target_sid=S-1-5-21-1001 action=create-user name=trainee\n09:05 actor=adminA target_sid=S-1-5-21-1001 action=add-group group=LabReaders\n09:10 actor=adminA target_sid=S-1-5-21-1001 action=rename name=student\n09:30 actor=adminA target_sid=S-1-5-21-1001 action=disable-user\nChange ticket: allow LabReaders access until 09:30 UTC.",
+        "explanation": "The stable target SID links the renamed account across four events. The final disable action is consistent with the time-bounded request."
+      },
+      "lab": {
+        "title": "Audit a time-bounded account",
+        "setup": "A reviewer thinks trainee and student are two different accounts. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Identify the field that links the records.",
+          "Build the four-step lifecycle.",
+          "Compare group and disable time with the change ticket.",
+          "Name a separate check that would confirm no other privileged memberships were present."
+        ],
+        "expected": "One target SID spans both names; four lifecycle events are shown. The fixture does not enumerate every group membership.",
+        "solution": "The target SID remains S-1-5-21-1001 through create, LabReaders addition, rename, and disable. Thus trainee and student are two names for the same supplied object. The group matches the ticket, and the disable timestamp matches its 09:30 expiry. This supports those observed lifecycle actions but does not enumerate every membership or prove effective access ended everywhere instantly. Query the account's complete group memberships and validate subsequent authentication/access behavior, considering propagation and existing sessions. Preserve actor adminA separately from the target identity.",
+        "check": {
+          "question": "How many lifecycle events are shown for the target SID?",
+          "answer": "4",
+          "aliases": [
+            "four"
+          ],
+          "explanation": "The fixture lists create, group addition, rename, and disable for one SID."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Which field is most useful for linking a renamed domain account in this fixture?",
+          "options": [
+            "The display name only",
+            "The stable target SID",
+            "The text position of the record",
+            "The administrator’s preferred editor"
+          ],
+          "correct": 1,
+          "explanation": "Names can change. The stable identifier links the object across the supplied lifecycle events."
+        },
+        {
+          "question": "A group change was approved until a deadline. Which check completes the review?",
+          "options": [
+            "Verify effective membership or disablement at the deadline and subsequent use",
+            "Assume a ticket means every change was implemented correctly",
+            "Use only the display name"
+          ],
+          "correct": 0,
+          "explanation": "Approval and implementation are separate; the actual scope and end state must match the request."
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "sourceTitle": "SIEM",
+      "title": "SIEM",
+      "objective": "Normalize events while preserving the raw record. Measure ingestion and parsing health before trusting a detection.",
+      "sourceTopics": [
+        "Directory and domain-controller monitoring",
+        "Kibana record exploration",
+        "ELK investigation workflow"
+      ],
+      "lessons": [
+        {
+          "title": "The telemetry pipeline",
+          "body": "A SIEM combines collection, parsing, normalization, storage, search, and alerting. Each stage can lose or distort meaning. A parser might assign the wrong time zone, place a source address in a destination field, or drop a malformed record. Retain raw event content and enough provenance to trace a normalized row back to its source."
+        },
+        {
+          "title": "Normalize without erasing meaning",
+          "body": "The ELK pattern separates Elasticsearch storage/search, Logstash processing, and Kibana exploration, though deployments can use different ingestion components. A common schema lets events from Windows, Linux, and network devices express shared concepts such as event time, action, outcome, host, and user. Source-specific detail still matters: normalization should not flatten distinct meanings into a misleading common label."
+        },
+        {
+          "title": "Monitor ingestion health",
+          "body": "Kibana Discover or an equivalent query interface is useful for inspecting actual records before building dashboards. Compare event time with ingestion time to detect delays, and monitor expected source counts, heartbeat gaps, parse errors, and duplicate rates. A dashboard showing zero alerts is only reassuring if the relevant telemetry and detection logic were working throughout the interval."
+        }
+      ],
+      "example": {
+        "title": "Worked example: SIEM",
+        "code": "[\n {\"event_time\":\"2026-11-01T10:00:00Z\",\"ingested\":\"2026-11-01T10:00:05Z\",\"host\":\"LAB1\",\"outcome\":\"failure\"},\n {\"event_time\":\"2026-11-01T10:01:00Z\",\"ingested\":\"2026-11-01T10:11:00Z\",\"host\":\"LAB2\",\"outcome\":\"success\"}\n]",
+        "explanation": "LAB1 arrived five seconds after its event time; LAB2 arrived ten minutes later. A narrow real-time search could miss LAB2 if late arrivals are not handled."
+      },
+      "lab": {
+        "title": "Find an ingestion blind spot",
+        "setup": "A correlation rule searches only the previous five minutes using event time. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Calculate the lag for each supplied record.",
+          "Identify which record may arrive outside the search window.",
+          "Propose a lookback or delayed-event strategy with deduplication.",
+          "State why increasing the search window without deduplication can create duplicate alerts."
+        ],
+        "expected": "LAB2 has a 600-second lag and can be missed by a five-minute lookback when it first arrives.",
+        "solution": "LAB1 arrives five seconds late; LAB2 arrives 600 seconds late. At 10:11, a five-minute event-time lookback excludes LAB2's 10:01 event even though it has just been ingested. A longer lookback or an explicit late-event workflow can recover coverage, but overlapping searches need stable deduplication identifiers to avoid repeated alerts. Monitor ingestion lag and source health rather than treating a wider window as the only fix. Preserve original event time and ingestion time because they explain different parts of the detection timeline.",
+        "check": {
+          "question": "What is LAB2 ingestion lag in seconds?",
+          "answer": "600",
+          "aliases": [
+            "600 seconds",
+            "10 minutes"
+          ],
+          "explanation": "10:11:00 minus 10:01:00 equals ten minutes, or 600 seconds."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A dashboard shows zero alerts while source heartbeats disappeared. What is the correct interpretation?",
+          "options": [
+            "Security has improved",
+            "Visibility is degraded; alert absence cannot establish safety",
+            "All events were benign",
+            "The SIEM should suppress health warnings"
+          ],
+          "correct": 1,
+          "explanation": "Detection depends on telemetry. Missing source health undermines conclusions drawn from zero alerts."
+        },
+        {
+          "question": "A parser swaps source and destination fields. What is the consequence?",
+          "options": [
+            "Correlation and attribution can be reversed despite apparently valid rows",
+            "Only dashboard colors change",
+            "Raw records become unnecessary"
+          ],
+          "correct": 0,
+          "explanation": "Field semantics drive detection logic; normalization errors can create incorrect causal stories."
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "sourceTitle": "MITRE ATT&CK",
+      "title": "MITRE ATT&CK",
+      "objective": "Map observed behavior to a technique without inventing attribution. Connect a detection to required telemetry and validation evidence.",
+      "sourceTopics": [
+        "Protection-disablement detection",
+        "Snort health and syslog priority",
+        "Centralized logging prerequisites"
+      ],
+      "lessons": [
+        {
+          "title": "Behavior before attribution",
+          "body": "ATT&CK organizes observed adversary behavior into a shared vocabulary. A tactic describes an objective; a technique describes a way of pursuing it. Mapping a behavior gives analysts a useful reference point but does not identify a particular actor, prove malicious intent, or demonstrate that every variant is covered. Administrative actions can overlap with adversary techniques."
+        },
+        {
+          "title": "Bound the coverage claim",
+          "body": "Start from evidence rather than a desired colored matrix. If endpoint protection is disabled, determine the command or configuration change, actor, time, affected host, and approved maintenance context. Then map the behavior to an appropriate defense-impairment concept and specify the telemetry required to detect it. A rule that matches one command line covers one observable pattern, not an entire technique."
+        },
+        {
+          "title": "Monitor the monitoring system",
+          "body": "The monitoring system also needs monitoring. A stopped Snort service or missing syslog stream can create a detection gap; severity values alone do not explain the business impact. Centralized logging should preserve source identity, transport health, timestamps, and retention. Validate detections with benign, authorized simulations and record both successful matches and cases the logic misses."
+        }
+      ],
+      "example": {
+        "title": "Worked example: MITRE ATT&CK",
+        "code": "Synthetic control-health timeline\n13:00 host=LAB3 protection_state=enabled\n13:05 host=LAB3 protection_state=disabled actor=svc-maint\n13:06 host=LAB3 telemetry_heartbeat=missing\nTicket window: 13:00–13:03 UTC\nNo process creation records after 13:05 were collected.",
+        "explanation": "The state change is outside the supplied ticket window and is followed by lost visibility. Both need investigation; no actor attribution follows."
+      },
+      "lab": {
+        "title": "Build an evidence-backed technique mapping",
+        "setup": "A team marks all defense-evasion techniques as fully covered because one state-change alert exists. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Identify the directly observed behavior.",
+          "Compare the change with the ticket window.",
+          "List telemetry needed to explain the actor and mechanism.",
+          "Write a coverage statement limited to the tested state-change pattern."
+        ],
+        "expected": "The control was reported disabled at 13:05 outside the ticket, with a subsequent heartbeat gap. One alert does not demonstrate full technique coverage.",
+        "solution": "The supported behavior is protection being reported disabled at 13:05 under svc-maint, two minutes after the ticket window ended. A missing heartbeat follows at 13:06, creating a separate visibility concern. Request process or configuration-change evidence, effective maintenance authorization, and collection health to explain the mechanism and actor. Map the observed disablement to an appropriate ATT&CK behavior without attributing a threat group. Describe coverage as detection of this tested state-change pattern when telemetry is present; it does not establish coverage of all defense-evasion techniques.",
+        "check": {
+          "question": "At what UTC time was protection reported disabled?",
+          "answer": "13:05",
+          "aliases": [
+            "13:05 UTC",
+            "13:05:00"
+          ],
+          "explanation": "The state transition is recorded at 13:05, after the 13:03 ticket end."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A detection matches one command that can disable protection. What coverage claim is defensible?",
+          "options": [
+            "All defense evasion is detected",
+            "The tested command pattern is detected when required telemetry is available",
+            "The attacker group is identified",
+            "No further validation is needed"
+          ],
+          "correct": 1,
+          "explanation": "Coverage must be bounded by tested behavior, data availability, and known variants."
+        },
+        {
+          "question": "A rule count increases on an ATT&CK chart. What evidence is still needed to show better detection?",
+          "options": [
+            "Validated behavior coverage with working data and known limits",
+            "A larger number alone",
+            "Attribution to a named threat group"
+          ],
+          "correct": 0,
+          "explanation": "Coverage is an empirical capability, not a count of labels or rules."
+        }
+      ]
+    },
+    {
+      "id": "m07",
+      "sourceTitle": "Log Analysis",
+      "title": "Log Analysis",
+      "objective": "Correlate web, authentication, and audit records without conflating them. Handle time, duplicates, and shared-address effects.",
+      "sourceTopics": [
+        "Web access records",
+        "SSH authentication records",
+        "Linux audit event grouping"
+      ],
+      "lessons": [
+        {
+          "title": "Respect each source’s semantics",
+          "body": "Web access logs describe requests seen by a server or proxy, SSH authentication logs describe login attempts, and Linux audit records describe configured system activities. Their fields and guarantees differ. An HTTP 200 status indicates an application response, not necessarily a successful security-sensitive action. A failed SSH password attempt may be routine error, scanning, or deliberate abuse."
+        },
+        {
+          "title": "Normalize and deduplicate",
+          "body": "Normalize time and entity identifiers while preserving originals. A reverse proxy may be the visible source unless forwarding headers are trustworthy and correctly configured. Linux audit events can span multiple records linked by a common event identifier; counting each line as a separate action inflates results. Duplicate ingestion can similarly distort rates and apparent frequency."
+        },
+        {
+          "title": "Seek disconfirming evidence",
+          "body": "Build a timeline around a hypothesis, then actively seek disconfirming evidence. A login followed by a file read may be related, but a shared account or concurrent session can break that inference. Preserve session IDs, process IDs, host identity, and actor context where possible. A useful finding includes the query, data window, exclusions, and uncertainty, allowing another analyst to challenge or reproduce it."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Log Analysis",
+        "code": "Synthetic cross-source log set\n14:00:00 auth event=A1 host=LAB4 user=lee outcome=success session=S7\n14:00:02 web event=W1 host=WEB1 path=/health status=200\n14:00:03 audit event=U1 host=LAB4 session=S7 action=read file=/training/canary\n14:00:03 audit event=U1 host=LAB4 session=S7 detail=uid=1000\nThe two U1 lines belong to one audit event.",
+        "explanation": "There are three unique event identifiers, not four actions. Session S7 links the authentication and audit observation; the web request is not linked by the fixture."
+      },
+      "lab": {
+        "title": "Deduplicate and correlate",
+        "setup": "A summary claims four separate actions and links the health request to the login. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Count unique event identifiers.",
+          "Group the two U1 records.",
+          "Identify the shared session connecting authentication and audit data.",
+          "Write a corrected timeline that leaves W1 unlinked."
+        ],
+        "expected": "Three unique events are present; A1 and U1 share S7 on LAB4, while W1 lacks a supported session link.",
+        "solution": "The unique event IDs are A1, W1, and U1, so the dataset contains three events despite four text records. Group the two U1 lines before counting. A1 and U1 share LAB4 and session S7, supporting a link between the successful authentication and the reported canary read. W1 is a health request on WEB1 with no supplied session link, so leave it separate. The corrected timeline should preserve this distinction and avoid attributing all nearby activity to one actor merely because it happened within seconds.",
+        "check": {
+          "question": "How many unique event identifiers are in the fixture?",
+          "answer": "3",
+          "aliases": [
+            "three"
+          ],
+          "explanation": "The IDs are A1, W1, and U1; U1 spans two records."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Why can counting raw audit.log lines overstate the number of actions?",
+          "options": [
+            "Every log line is malicious",
+            "One audit event may contain multiple linked records",
+            "Audit logs contain no timestamps",
+            "Linux never logs successful activity"
+          ],
+          "correct": 1,
+          "explanation": "Group records by their event identifier and semantics before counting actions."
+        },
+        {
+          "question": "A web request and SSH login share a public source IP. Why might they be unrelated?",
+          "options": [
+            "A proxy or NAT can represent multiple clients",
+            "Every shared IP proves one actor",
+            "Time windows eliminate all ambiguity"
+          ],
+          "correct": 0,
+          "explanation": "A shared address is a correlation clue, not a unique actor identity."
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "sourceTitle": "Splunk",
+      "title": "Splunk",
+      "objective": "Reason about filtering and aggregation in SPL. Validate a saved search against a small known dataset.",
+      "sourceTopics": [
+        "SPL aggregation and display",
+        "Windows event ingestion",
+        "Splunk deployment prerequisites"
+      ],
+      "lessons": [
+        {
+          "title": "Know the unit of aggregation",
+          "body": "SPL searches transform an event stream. Filtering before aggregation changes which records contribute to a count, and grouping determines what each result row means. A count of failed events is different from a distinct count of users or sources. State the unit of analysis explicitly so that a dashboard does not imply more than the query calculates."
+        },
+        {
+          "title": "Prepare a usable deployment",
+          "body": "A Splunk deployment needs planned inputs, indexes, sourcetypes, time parsing, retention, access controls, and resource sizing. Installing a server is only the start. Windows event collection should preserve channel and event metadata and use a documented field extraction or data model. Validate actual field names in the target environment rather than assuming every deployment uses the same schema."
+        },
+        {
+          "title": "Test the alert lifecycle",
+          "body": "Saved searches and alerts need a schedule, lookback, threshold, deduplication key, and a response owner. Test positive, negative, duplicate, and late-arriving examples. A chart may hide raw evidence, so provide a drill-down or reproducible query. Keep high-cardinality grouping and broad searches under control so that security monitoring does not overwhelm the platform it depends on."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Splunk",
+        "code": "Synthetic normalized events\nuser=lee outcome=failure\nuser=lee outcome=failure\nuser=sam outcome=failure\nuser=sam outcome=success\n\nIllustrative SPL for the same field names:\nindex=training outcome=failure\n| stats count AS failures BY user\n| where failures >= 2",
+        "explanation": "With these four records, only lee appears in the result with failures=2. This is a fixture-based query example; no preexisting index is assumed."
+      },
+      "lab": {
+        "title": "Verify an aggregation by hand",
+        "setup": "A proposed alert should fire for users with at least two failed events in the selected window. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Count failures by user in the fixture.",
+          "Apply the threshold and identify the result.",
+          "Explain how duplicate ingestion of sam’s failed record would change the output.",
+          "Write the deduplication and time-window assumptions required before deployment."
+        ],
+        "expected": "lee has two failures and sam has one. Only lee meets the threshold before any duplicate ingestion.",
+        "solution": "Filter outcome=failure first: lee contributes two events and sam one. Grouping by user and applying failures >= 2 returns lee with count 2. If sam's failed record is ingested twice, an uncorrected count would make sam reach the threshold falsely. Define a stable event identity and deduplicate where appropriate, without collapsing genuinely repeated attempts. Document the selected time window, event-time versus ingestion-time handling, and expected late arrivals before deploying the saved search. Validate both positive and negative fixtures and assign a response owner.",
+        "check": {
+          "question": "Which user meets the failures >= 2 threshold?",
+          "answer": "lee",
+          "aliases": [],
+          "explanation": "lee has two failures; sam has one failure and one success."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Changing count to dc(user) while still grouping by user would usually measure what?",
+          "options": [
+            "The number of failed attempts per user",
+            "The number of distinct users within each user group, normally one",
+            "The number of hosts per user",
+            "The elapsed time between events"
+          ],
+          "correct": 1,
+          "explanation": "Distinct-count semantics differ from event count; grouping by the same field usually makes the distinct value count one."
+        },
+        {
+          "question": "Late events can arrive after an alert search window. What design helps?",
+          "options": [
+            "A considered lookback with deduplication and ingestion-health monitoring",
+            "A permanent zero-minute lookback",
+            "Ignoring event timestamps"
+          ],
+          "correct": 0,
+          "explanation": "Handling lateness requires both coverage and duplicate-control decisions."
+        }
+      ]
+    },
+    {
+      "id": "m09",
+      "sourceTitle": "Threat Hunting",
+      "title": "Threat Hunting",
+      "objective": "Build a falsifiable hunt hypothesis and evaluate evidence quality. Test a small YARA rule against positive and negative fixtures.",
+      "sourceTopics": [
+        "YARA rule testing",
+        "Sysmon behavior correlation",
+        "Hunt hypotheses and Windows visibility"
+      ],
+      "lessons": [
+        {
+          "title": "Make the hunt falsifiable",
+          "body": "Threat hunting starts with a question that can be tested, such as whether a particular unusual parent-child process pattern appears on high-value hosts. Specify the relevant population, time window, expected telemetry, and alternative explanations. A hunt that finds nothing is informative only when the needed data was collected and retained. Record gaps as findings rather than treating them as quiet success."
+        },
+        {
+          "title": "Know the Sysmon configuration",
+          "body": "Sysmon process and network events can help connect execution to communication, but the configuration determines which events are captured. XML include/exclude choices, event volume, and collection latency affect visibility. Process GUIDs and timestamps can be more reliable for correlation than a PID alone. Benign administrative tools often resemble attacker tools, making ancestry, arguments, identity, and destination context essential."
+        },
+        {
+          "title": "Validate content rules",
+          "body": "YARA evaluates rules against content and can combine strings with structural conditions. A distinctive harmless marker is useful for validating the rule pipeline. Matching a marker does not classify a file as malware; production rules need representative positive and negative samples, performance checks, and documented purpose. A hunting result should end with an actionable detection improvement, a scoped incident, or a clear unresolved hypothesis."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Threat Hunting",
+        "code": "Training YARA rule\nrule TrainingCanary {\n  strings: $marker = \"TRAINING_CANARY\"\n  condition: filesize < 1024 and $marker\n}\n\nSynthetic files, both shorter than 1024 bytes:\nA.txt = hello TRAINING_CANARY\nB.txt = hello training_canary",
+        "explanation": "The default string match is case-sensitive, so A matches and B does not. This checks a learning marker, not maliciousness."
+      },
+      "lab": {
+        "title": "Test the hunt’s detection component",
+        "setup": "A YARA rule is proposed as one component of a hunt for an exercise marker. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Determine which synthetic file matches.",
+          "Explain the size condition and case sensitivity.",
+          "Add a negative test with no marker and a positive test containing the exact marker.",
+          "State what extra telemetry is needed to determine whether a matching file ever executed."
+        ],
+        "expected": "Exactly one supplied file matches: A.txt. File content alone does not establish execution.",
+        "solution": "Both files meet the size condition, but only A contains the exact uppercase TRAINING_CANARY string. B's lowercase text does not match this case-sensitive rule. A new negative can be a short file containing only ordinary notes; a new positive can add the exact marker. These tests validate content matching, not malware classification. To investigate execution, correlate a matching file's path and hash with process-creation or application telemetry, preserving the relevant time window. If Sysmon excluded the needed event, record the visibility gap rather than interpreting zero results as safety.",
+        "check": {
+          "question": "How many of the two supplied files match the case-sensitive YARA rule?",
+          "answer": "1",
+          "aliases": [
+            "one"
+          ],
+          "explanation": "A contains the uppercase marker and is below the size limit; B uses lowercase."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A hunt returns zero results, but the relevant Sysmon event type was excluded. What is the outcome?",
+          "options": [
+            "The hypothesis is disproven",
+            "The hypothesis could not be tested with the available telemetry",
+            "The hosts are clean",
+            "The rule should be permanently disabled"
+          ],
+          "correct": 1,
+          "explanation": "A missing prerequisite data source prevents a meaningful negative result."
+        },
+        {
+          "question": "A YARA marker match occurs in a text document. What follows?",
+          "options": [
+            "The content condition matched; execution and maliciousness need other evidence",
+            "The host is definitely infected",
+            "The document must be deleted immediately"
+          ],
+          "correct": 0,
+          "explanation": "A content rule evaluates bytes, not the full behavior or context of a host."
+        }
+      ]
+    },
+    {
+      "id": "m10",
+      "sourceTitle": "Incident Response",
+      "title": "Incident Response",
+      "objective": "Turn an investigation into a documented response decision. Balance containment, evidence, business impact, and recovery validation.",
+      "sourceTopics": [
+        "Phishing network observations",
+        "Network and web incident logs",
+        "Response frameworks and playbooks"
+      ],
+      "lessons": [
+        {
+          "title": "Define decisions and ownership",
+          "body": "Incident response combines preparation, detection, analysis, containment, remediation, recovery, and improvement, with responsibilities defined before a crisis. Current NIST guidance integrates response into broader cybersecurity risk management rather than treating it as a detached checklist. A playbook should define its trigger, decision owner, evidence needs, permitted actions, communications, and exit conditions."
+        },
+        {
+          "title": "Contain the supported exposure",
+          "body": "Phishing investigation can connect a message, destination, DNS or proxy observations, authentication activity, and endpoint behavior. A click is not equivalent to credential submission or code execution. Containment should address the supported exposure: revoking an affected session, restricting a host, or blocking a confirmed destination have different costs and coverage. Preserve useful evidence when possible without allowing an active incident to continue unnecessarily."
+        },
+        {
+          "title": "Validate recovery and improvement",
+          "body": "Recovery needs positive validation: restored service health, corrected access paths, reviewed credentials or sessions, and monitoring for recurrence. Document decisions with UTC time, evidence, owner, expected effect, and rollback where relevant. A final report separates established impact from unknowns and turns lessons into assigned changes with verification criteria. Closing a ticket because an alert stopped is insufficient."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Incident Response",
+        "code": "Synthetic incident sequence\n15:00 email delivered with link https://login.training.test\n15:02 proxy recorded one visit\n15:03 identity log: new session for user=lee from unfamiliar device\n15:04 endpoint scan: no finding\n15:05 user confirms entering a training password\nAll records belong to an authorized tabletop exercise.",
+        "explanation": "The combined evidence supports an account/session investigation. A clean endpoint scan does not negate the reported credential submission or unfamiliar session."
+      },
+      "lab": {
+        "title": "Write the first response decision",
+        "setup": "You are the analyst handing this tabletop case to the incident lead. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Create a five-event timeline.",
+          "Identify the strongest evidence of credential exposure.",
+          "Recommend an account/session containment action with an owner and validation step.",
+          "State the remaining endpoint uncertainty and define recovery checks."
+        ],
+        "expected": "The confirmed password entry at 15:05 and unfamiliar session justify identity-focused response; endpoint infection is neither established nor excluded by one scan.",
+        "solution": "Build the timeline from delivery at 15:00 through confirmed password entry at 15:05. The user's confirmation is the strongest direct exposure evidence, supported by an unfamiliar identity session; a clean endpoint scan does not cancel it. Assign the identity-response owner to validate and revoke affected sessions and apply the approved credential-recovery process, then verify old sessions no longer work and legitimate access is restored. Preserve identity and message evidence. Endpoint execution remains uncertain, so investigate it separately and monitor for recurrence before closing the case.",
+        "check": {
+          "question": "At what UTC time does the user confirm entering the training password?",
+          "answer": "15:05",
+          "aliases": [
+            "15:05 UTC",
+            "15:05:00"
+          ],
+          "explanation": "The final event records the confirmation at 15:05."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Why is “the alert stopped” an insufficient recovery criterion?",
+          "options": [
+            "An alert can stop because telemetry failed or the behavior changed without removing the cause",
+            "Alerts always continue forever",
+            "Recovery does not involve monitoring",
+            "The original evidence should be deleted first"
+          ],
+          "correct": 0,
+          "explanation": "Recovery requires validated service and control state, not merely the absence of one signal."
+        },
+        {
+          "question": "What should a containment decision log include?",
+          "options": [
+            "Time, evidence, owner, intended effect, and validation or rollback where relevant",
+            "Only the alert title",
+            "A guarantee before any evidence is reviewed"
+          ],
+          "correct": 0,
+          "explanation": "A reviewable decision connects evidence to accountable action and a way to verify the result."
+        }
+      ]
+    }
+  ],
+  "capstone": {
+    "title": "Run a small SOC shift",
+    "scenario": "Use the synthetic triage, firewall, domain, SIEM, and incident fixtures to produce a complete shift handoff and one tested detection proposal.",
+    "deliverables": [
+      "A prioritized queue with business context and owners.",
+      "A normalized evidence timeline that flags delayed or missing telemetry.",
+      "A detection specification including query logic, positive/negative tests, deduplication, and known blind spots.",
+      "An incident decision log with containment and recovery validation."
+    ],
+    "rubric": [
+      {
+        "criterion": "Triage and evidence quality",
+        "points": 25
+      },
+      {
+        "criterion": "Detection logic and testing",
+        "points": 30
+      },
+      {
+        "criterion": "Response decisions",
+        "points": 25
+      },
+      {
+        "criterion": "Clear ownership and handoff",
+        "points": 20
+      }
+    ],
+    "solution": "Investigate the unapproved privileged-group change first, while validating the known test context for the high-volume alert. Correct the firewall summary to two blocks and one pass, and flag LAB2’s 600-second ingestion delay as a detection risk. Group the two U1 audit lines into one event. The SPL fixture alerts only on lee, and the YARA fixture matches only A. Each proposal needs negative examples, deduplication, source-health checks, and an owner. For the phishing tabletop, prioritize the confirmed credential submission and unfamiliar session, document identity containment and recovery verification, and retain endpoint uncertainty rather than treating one clean scan as proof."
+  },
+  "glossary": [
+    {
+      "term": "Detection hypothesis",
+      "definition": "A testable statement about behavior and the telemetry that would reveal it."
+    },
+    {
+      "term": "Ingestion lag",
+      "definition": "The delay between an event occurring and its arrival in the analysis system."
+    },
+    {
+      "term": "False positive",
+      "definition": "An alert judged not to represent the condition the detection is intended to identify."
+    }
+  ]
+}

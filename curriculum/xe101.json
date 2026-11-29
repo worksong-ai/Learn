@@ -1,0 +1,766 @@
+{
+  "code": "XE101",
+  "level": 1,
+  "title": "Intro to Cyber",
+  "filename": "cyber-xe101.html",
+  "icon": "🛡️",
+  "description": "Build networking literacy through packet timelines, addressing exercises and evidence-based exposure analysis.",
+  "prerequisites": [
+    "Basic computer use",
+    "Python 3 for optional local calculations"
+  ],
+  "outcomes": [
+    "Calculate binary values and transfer times",
+    "Plan a small IPv4 subnet",
+    "Explain DNS, DHCP and TCP/TLS stages",
+    "Interpret Windows network snapshots",
+    "Report passive exposure evidence with limitations",
+    "Distinguish encoding, hashing and encryption"
+  ],
+  "tools": [
+    "Python 3 standard library",
+    "Calculator",
+    "Synthetic network transcripts",
+    "Optional Windows Command Prompt and Wireshark"
+  ],
+  "source": {
+    "catalogUrl": "https://www.thinkcyber-innovations.com/cybersecurity-training-catalog",
+    "courseUrl": "https://www.thinkcyber-innovations.com/xe101-intro-to-cyber",
+    "syllabusUrl": "https://thinkcybergroup.com/assets/syllabus/XE101-syllabus.pdf",
+    "version": "V261012",
+    "date": "2026-10-12",
+    "checkedAt": "2026-11-29",
+    "moduleCount": 9,
+    "topicCount": 50,
+    "visibleTopicCount": 27,
+    "limitations": [
+      "23 topic headings omitted by PDF",
+      "Actual proprietary lab instructions, private books, tests and capstone not publicly accessible",
+      "Webpage does not state version"
+    ]
+  },
+  "references": [
+    {
+      "title": "RFC1918 private addressing",
+      "url": "https://www.rfc-editor.org/rfc/rfc1918"
+    },
+    {
+      "title": "RFC4648 encodings",
+      "url": "https://www.rfc-editor.org/rfc/rfc4648"
+    },
+    {
+      "title": "Microsoft ipconfig documentation",
+      "url": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig"
+    },
+    {
+      "title": "Wireshark user guide",
+      "url": "https://www.wireshark.org/docs/wsug_html_chunked/ChapterIntroduction.html"
+    }
+  ],
+  "modules": [
+    {
+      "id": "m01",
+      "sourceTitle": "Numeral Systems",
+      "title": "Read the numbers behind a packet",
+      "objective": "Convert storage sizes, binary values and transfer rates without mixing units.",
+      "sourceTopics": [
+        "binary puzzles",
+        "transfer-rate arithmetic",
+        "digital storage"
+      ],
+      "lessons": [
+        {
+          "title": "Place value explains the representation",
+          "body": "A numeral is a representation of a quantity. In binary, each position contributes a power of two; in hexadecimal, each contributes a power of sixteen. The eight bits 00101101 therefore mean 32 + 8 + 4 + 1 = 45. Leading zeroes preserve a field width but do not change its value. Hexadecimal 2D represents the same byte, which makes packet dumps easier to read."
+        },
+        {
+          "title": "Storage and speed use different units",
+          "body": "A byte contains eight bits. A decimal megabyte means one million bytes, whereas a mebibyte means 1,048,576 bytes. Network advertisements commonly use bits per second. To estimate the minimum transfer time, first express the file size and rate in matching units, then divide. Protocol overhead, congestion and retransmissions make actual transfers slower than this ideal lower bound. Writing units beside every intermediate value makes arithmetic errors easier to spot."
+        },
+        {
+          "title": "Treat a puzzle as an equation",
+          "body": "When a byte contains an unknown bit, subtract the known contributions from the required decimal value. For 0010?101 to equal 45, the missing position must contribute eight, so it is one. This approach also catches impossible assumptions: a bit contributes either zero or its place value. Encoding a byte as text changes its presentation, not the underlying information or confidentiality."
+        }
+      ],
+      "example": {
+        "title": "Calculate an ideal transfer",
+        "code": "File: 12,000,000 bytes\nLink: 24,000,000 bits/second\nBinary byte: 00101101\nHex byte: 2D",
+        "explanation": "The file contains 96,000,000 bits. Dividing by 24,000,000 gives four seconds before overhead. Both byte representations equal decimal 45."
+      },
+      "lab": {
+        "title": "Reconcile a download estimate",
+        "setup": "Use a calculator or Python 3; no network connection is needed.",
+        "steps": [
+          "Convert 18,000,000 bytes into bits.",
+          "Divide by a 36,000,000-bit/second link.",
+          "Write the decimal value of 00110110 and the unknown bit in 0011?110 = 62."
+        ],
+        "code": "print(18_000_000 * 8 / 36_000_000)\nprint(int('00110110', 2))",
+        "expected": "4.0 seconds; byte 54; missing bit 1.",
+        "solution": "18,000,000 × 8 = 144,000,000 bits, giving four seconds. 00110110 is 32+16+4+2=54. In 0011?110, the unknown position has weight eight; setting it produces 62. State that four seconds is an ideal minimum, not a performance guarantee.",
+        "check": {
+          "question": "What is the ideal transfer time in seconds?",
+          "answer": "4",
+          "aliases": [
+            "4.0",
+            "4 seconds"
+          ],
+          "explanation": "144,000,000 bits divided by 36,000,000 bits per second is four."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A 100 Mb/s link carries a 100 MB file. What is the ideal minimum?",
+          "options": [
+            "1 second",
+            "8 seconds",
+            "100 seconds"
+          ],
+          "correct": 1,
+          "explanation": "Bytes must first become bits: 100 million bytes contain 800 million bits."
+        },
+        {
+          "question": "A byte is shown as 00001010 and 0A in two tools. What changed?",
+          "options": [
+            "The data was encrypted",
+            "The quantity doubled",
+            "Only the representation"
+          ],
+          "correct": 2,
+          "explanation": "Binary ten and hexadecimal 0A describe the same byte. Formatting is not encryption."
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "sourceTitle": "IP Addresses",
+      "title": "Place an address inside its network",
+      "objective": "Derive a subnet boundary and distinguish private, loopback and special-use addressing.",
+      "sourceTopics": [
+        "IPv4 binary structure",
+        "historical classes",
+        "special-purpose addresses"
+      ],
+      "lessons": [
+        {
+          "title": "The prefix establishes the boundary",
+          "body": "An IPv4 address contains 32 bits. A /26 prefix reserves 26 bits for the network and leaves six host bits, producing blocks of 64 addresses. In 192.0.2.128/26, the block ends at 192.0.2.191. In a conventional broadcast subnet, .128 identifies the network and .191 the broadcast; .129 through .190 are usable host addresses. Special /31 and /32 cases follow different rules."
+        },
+        {
+          "title": "Private is a routing category",
+          "body": "RFC1918 allocates 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 for private networks. They are not globally unique and are normally not routed across the public internet. Loopback 127.0.0.0/8 identifies the local host. Link-local 169.254.0.0/16 supports local-link communication. None of these labels proves a device is trusted; reachable private systems still need authentication and filtering."
+        },
+        {
+          "title": "Use CIDR instead of historical classes",
+          "body": "Old Class A, B and C terminology inferred a default boundary from initial bits. CIDR makes the boundary explicit, allowing flexible allocation. Two machines whose addresses look similar may be in different /26 subnets. A host sends off-subnet traffic to a gateway, which needs its own route. Documentation addresses such as 192.0.2.0/24 are for examples, not real internet destinations. Record address, prefix and observation time together when handing off an investigation."
+        }
+      ],
+      "example": {
+        "title": "Locate a host",
+        "code": "Host: 192.0.2.150/26\nMask: 255.255.255.192\nNetwork: 192.0.2.128\nBroadcast: 192.0.2.191",
+        "explanation": "150 falls in the block starting at 128 because 128 ≤ 150 < 192. Six host bits give 64 addresses and normally 62 usable hosts."
+      },
+      "lab": {
+        "title": "Calculate a second subnet",
+        "setup": "Use Python standard-library ipaddress or calculate the last-octet blocks by hand.",
+        "steps": [
+          "Find the /27 network containing 192.0.2.77.",
+          "List its first host, last host and broadcast.",
+          "Explain why 192.0.2.100 is outside this subnet."
+        ],
+        "code": "import ipaddress\nn = ipaddress.ip_network('192.0.2.77/27', strict=False)\nhosts = list(n.hosts())\nprint(n, hosts[0], hosts[-1], n.broadcast_address)",
+        "expected": "192.0.2.64/27; hosts .65–.94; broadcast .95.",
+        "solution": "A /27 block contains 32 addresses. The relevant block starts at 64 and ends at 95. Address .100 belongs to the next block. A host cannot infer reachability from the last octet alone; it must use its configured prefix and routing table.",
+        "check": {
+          "question": "What is the network in CIDR notation?",
+          "answer": "192.0.2.64/27",
+          "aliases": [],
+          "explanation": "77 belongs to the 64–95 block of 32 addresses."
+        }
+      },
+      "quiz": [
+        {
+          "question": "172.32.5.7 is labelled private because it starts with 172. Is that correct?",
+          "options": [
+            "Yes, all 172 addresses are private",
+            "No, RFC1918 uses only 172.16–172.31",
+            "Only when the port is 443"
+          ],
+          "correct": 1,
+          "explanation": "172.16.0.0/12 covers second octets 16 through 31; a port cannot change an address allocation."
+        },
+        {
+          "question": "A private source address appears in an alert. What can you infer?",
+          "options": [
+            "The user is trusted",
+            "The packet must be encrypted",
+            "The address alone does not establish trust"
+          ],
+          "correct": 2,
+          "explanation": "Address scope is separate from identity, authorization and encryption."
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "sourceTitle": "Network Services",
+      "title": "Trace the services behind a connection",
+      "objective": "Explain DNS, DHCP and application protocols using a small connection timeline.",
+      "sourceTopics": [
+        "DNS resolution",
+        "connection inspection",
+        "ports and protocols"
+      ],
+      "lessons": [
+        {
+          "title": "Configuration comes before communication",
+          "body": "A workstation needs an address, a prefix and usually a default gateway and DNS resolver. DHCP can distribute these settings through a lease exchange. Receiving a lease is not the same as proving the DHCP server is legitimate; managed networks protect configuration channels and monitor unexpected responders. A broken gateway and a broken resolver produce different symptoms even though both can appear as a website outage."
+        },
+        {
+          "title": "Names and services answer different questions",
+          "body": "DNS maps names to records, such as an A address or an MX mail route. A DNS answer does not authenticate the application it names. TCP and UDP ports help a receiving host select a service; conventional ports are useful clues but applications can listen elsewhere. Record the protocol, endpoint addresses and ports together rather than diagnosing solely from a familiar port number."
+        },
+        {
+          "title": "Assess what the protocol protects",
+          "body": "HTTP carries application requests and responses. HTTPS adds TLS to protect the connection when certificate validation succeeds; it does not guarantee the website itself is honest. Traditional FTP exposes control-channel credentials without added protection and uses separate control/data connections. Prefer secure, explicitly supported transfer mechanisms. Inspect established connections and the owning process before deciding whether traffic matches the expected business service."
+        }
+      ],
+      "example": {
+        "title": "Separate three stages",
+        "code": "09:00 DHCP lease: host 192.0.2.20, gateway 192.0.2.1\n09:01 DNS: portal.example -> 198.51.100.20\n09:01 TCP: 192.0.2.20:51000 -> 198.51.100.20:443\n09:01 TLS certificate validated",
+        "explanation": "DHCP provided configuration, DNS supplied a destination, and TCP/TLS established a protected transport. These are separate pieces of evidence; none alone proves a successful application login."
+      },
+      "lab": {
+        "title": "Classify a service transcript",
+        "setup": "Analyze the synthetic records without querying their example addresses.",
+        "steps": [
+          "Assign each record to configuration, naming or application communication.",
+          "Count DNS records by protocol and destination port.",
+          "Explain why the port-443 record alone cannot prove HTTPS."
+        ],
+        "code": "A UDP 192.0.2.20:68 -> 192.0.2.1:67\nB UDP 192.0.2.20:52001 -> 192.0.2.53:53\nC TCP 192.0.2.20:52002 -> 198.51.100.20:443\nD UDP 192.0.2.20:52003 -> 192.0.2.53:53",
+        "expected": "A resembles DHCP; B and D resemble DNS; C is a TCP connection to a conventional HTTPS port.",
+        "solution": "There are two DNS-shaped records, B and D. Protocol decoders or payload evidence would confirm their contents. Port 443 is a convention: a service could use that port for something else. Likewise a TCP connection does not establish whether TLS validation or authentication succeeded.",
+        "check": {
+          "question": "How many records target the conventional DNS port?",
+          "answer": "2",
+          "aliases": [
+            "two"
+          ],
+          "explanation": "B and D both have destination port 53."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A host can connect to an IP but cannot resolve its hostname. Which check best fits?",
+          "options": [
+            "DNS resolver configuration and responses",
+            "The monitor cable",
+            "Replacing the CPU"
+          ],
+          "correct": 0,
+          "explanation": "Direct IP connectivity narrows the issue toward naming, although application virtual hosting may complicate testing."
+        },
+        {
+          "question": "A site has valid TLS. Which conclusion follows?",
+          "options": [
+            "Its content is necessarily trustworthy",
+            "The validated connection has transport protection",
+            "All uploaded files are malware-free"
+          ],
+          "correct": 1,
+          "explanation": "TLS protects a connection and authenticates its presented name; it does not certify the business or every payload."
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "sourceTitle": "CMD Commands",
+      "title": "Investigate Windows networking without changing it",
+      "objective": "Read command output and distinguish local configuration, reachability and process evidence.",
+      "sourceTopics": [
+        "command transcripts",
+        "process/system inventory",
+        "MAC identification"
+      ],
+      "lessons": [
+        {
+          "title": "Start with an inventory",
+          "body": "Command Prompt runs programs and built-in commands in a current directory. Use cd and dir to understand location before reading files. hostname and systeminfo identify the machine; tasklist lists processes. ipconfig /all shows adapters, addresses, gateways, DNS servers and hardware addresses. Capture the time and adapter name with output because VPNs, Wi-Fi and virtual interfaces can provide several simultaneous network paths."
+        },
+        {
+          "title": "Ask one question per command",
+          "body": "ping tests whether ICMP echo receives a response; silence can reflect filtering, not just an unavailable host. tracert exposes responding hops but timeouts do not prove that forwarding stopped. nslookup tests DNS answers using a selected resolver. netstat -ano associates endpoint connections with PIDs, then tasklist helps identify the process. Combine these observations before attributing a symptom to an attacker or a network fault."
+        },
+        {
+          "title": "Avoid turning inspection into an outage",
+          "body": "Read-only troubleshooting should precede commands that renew leases, reset stacks or terminate processes. A MAC address identifies a link-layer interface in the observed context; virtualization and address randomization limit durable attribution. Preserve the original output rather than editing it to match a theory. If a process owns an unexpected connection, investigate its path and provenance using approved tools instead of killing it reflexively."
+        }
+      ],
+      "example": {
+        "title": "Join a connection to its owner",
+        "code": "netstat -ano:\nTCP 192.0.2.20:52000 198.51.100.8:443 ESTABLISHED 4120\ntasklist:\nportal-client.exe 4120\nbrowser.exe 5200",
+        "explanation": "The matching PID associates this connection with portal-client.exe in this snapshot. PID reuse means later process lists may refer to a different process; collect evidence close together."
+      },
+      "lab": {
+        "title": "Correlate the supplied snapshot",
+        "setup": "No Windows machine is required; use the transcript. On an owned Windows VM, optionally compare read-only ipconfig /all and netstat -ano output.",
+        "steps": [
+          "Find the PID contacting 198.51.100.9.",
+          "Match that PID to the process table.",
+          "Record which identity questions the snapshot cannot answer."
+        ],
+        "code": "CONNECTIONS\n192.0.2.20:50100 198.51.100.9:443 PID=7300\n192.0.2.20:50101 192.0.2.53:53 PID=1900\nPROCESSES\n7300 report-agent.exe\n1900 resolver.exe",
+        "expected": "report-agent.exe is associated with the first connection.",
+        "solution": "PID 7300 joins the two records. The transcript does not establish who installed the binary, whether it was signed, or whether the destination is malicious. A process name can be imitated; preserve collection time and obtain stronger identity evidence.",
+        "check": {
+          "question": "Which PID owns the connection to 198.51.100.9?",
+          "answer": "7300",
+          "aliases": [
+            "pid 7300"
+          ],
+          "explanation": "The first connection explicitly records PID 7300."
+        }
+      },
+      "quiz": [
+        {
+          "question": "ping times out while the browser works. What is the sound conclusion?",
+          "options": [
+            "ICMP may be filtered independently",
+            "The browser must be offline",
+            "DNS is certainly broken"
+          ],
+          "correct": 0,
+          "explanation": "Protocols can be filtered differently. An ICMP timeout is not a universal connectivity test."
+        },
+        {
+          "question": "A PID matched yesterday is reused today. Can its old process name establish today’s owner?",
+          "options": [
+            "Yes, PIDs never change",
+            "Only if the IP is private",
+            "No, collect a contemporaneous process mapping"
+          ],
+          "correct": 2,
+          "explanation": "PIDs are temporary identifiers; time alignment matters."
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "sourceTitle": "OSINT",
+      "title": "Build an exposure finding from public evidence",
+      "objective": "Correlate asset inventory, registration and search observations without overclaiming ownership.",
+      "sourceTopics": [
+        "Shodan",
+        "WHOIS",
+        "IP attribution"
+      ],
+      "lessons": [
+        {
+          "title": "An exposure observation is a lead",
+          "body": "An internet-device index can show a service banner, address and observation time. Shodan is one example of such an index; search results are snapshots, not current authorization to interact with a system. Begin with an approved inventory and use passive records to identify discrepancies. A service banner may be stale, misleading or shared by many tenants, so record exactly what the source observed."
+        },
+        {
+          "title": "Registration is not personal attribution",
+          "body": "WHOIS and related registration data describe allocations and domain registration records, sometimes with redacted contacts. An IP allocation may identify a hosting provider rather than the customer operating a service. Domain names, certificates and DNS history provide additional clues but not definitive proof. Avoid turning an organization label into a claim that a named person performed an action."
+        },
+        {
+          "title": "Corroborate and preserve provenance",
+          "body": "A useful exposure note records the queried asset, source, collection date, observed service and uncertainty. Check whether the asset is actually in scope and ask the owner to validate current deployment. For this course use supplied synthetic results; no searches for strangers’ vulnerable devices are required. Defensive remediation should follow confirmed configuration and business need, not an unauthenticated banner alone."
+        }
+      ],
+      "example": {
+        "title": "Compare a passive result to inventory",
+        "code": "Inventory: edge.example -> 198.51.100.22; expected port 443\nIndex snapshot: 198.51.100.22 ports 443, 8443; observed 2026-11-20\nRegistration: 198.51.100.0/24 operated by Example Hosting",
+        "explanation": "Port 8443 is a discrepancy to validate with the asset owner. Registration identifies a network operator, not the human responsible for this service. The observation may be stale."
+      },
+      "lab": {
+        "title": "Triage three exposure records",
+        "setup": "Use only the fabricated inventory and index records below.",
+        "steps": [
+          "Match index records to inventory addresses.",
+          "Find unexpected ports on an in-scope asset.",
+          "Draft a two-sentence finding including timestamp and an ownership limitation."
+        ],
+        "code": "INVENTORY: app.example 192.0.2.10 ports=443\nINDEX: 192.0.2.10 ports=443,8080 observed=2026-11-21\nINDEX: 198.51.100.50 ports=22 observed=2026-11-22\nREGISTRATION: 192.0.2.0/24 Example Hosting",
+        "expected": "One in-scope discrepancy: TCP/8080 on 192.0.2.10.",
+        "solution": "Match the address before assessing ports. The unrelated 198.51.100.50 record is outside this inventory and cannot be assigned to the organization. Report 8080 as a historical observation requiring owner validation; do not label it an exploitable vulnerability without evidence.",
+        "check": {
+          "question": "Which unexpected in-scope port needs validation?",
+          "answer": "8080",
+          "aliases": [
+            "tcp/8080"
+          ],
+          "explanation": "The approved asset expects only 443, while its passive snapshot also lists 8080."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A registration record names a cloud provider. What does that establish?",
+          "options": [
+            "The provider’s CEO initiated the traffic",
+            "An allocation relationship, not end-user identity",
+            "The system belongs to your employer"
+          ],
+          "correct": 1,
+          "explanation": "Shared hosting and customer tenancy separate network allocation from service and person attribution."
+        },
+        {
+          "question": "An index observed port 22 three months ago. What should a report say?",
+          "options": [
+            "SSH is currently exposed with certainty",
+            "The password is weak",
+            "Historical exposure needs current owner validation"
+          ],
+          "correct": 2,
+          "explanation": "Observation time limits conclusions; no password or current reachability has been established."
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "sourceTitle": "Google",
+      "title": "Audit what a search engine can reveal",
+      "objective": "Use scoped search logic and explain why crawler directives are not access controls.",
+      "sourceTopics": [
+        "device/admin discovery",
+        "exposure searches",
+        "robots.txt"
+      ],
+      "lessons": [
+        {
+          "title": "Scope the query before interpreting results",
+          "body": "Search operators narrow a public index: site: selects a domain, filetype: a format and quoted text a phrase. An exposure audit should target a domain the organization controls and a defined document class. Search indexes are incomplete and can retain stale results. The absence of a result does not prove a file is private, and a result title does not prove the underlying resource is still accessible."
+        },
+        {
+          "title": "A crawler request is not authorization",
+          "body": "A robots.txt Disallow directive asks cooperating crawlers not to fetch a path. It does not prevent a browser from requesting it and can reveal interesting path names. Authentication and authorization must be enforced by the server. Sensitive exports should not rely on obscure URLs, missing navigation links or crawler behavior. If search engines indexed a secret, removing the result is only one part of remediation."
+        },
+        {
+          "title": "Validate exposure with minimal handling",
+          "body": "Distinguish a public title, an indexed snippet and an accessible file. Record the least sensitive evidence necessary and coordinate with the owner; do not collect unrelated confidential data. A clean remediation addresses access controls, cached copies and any compromised credentials. Our exercise uses a fabricated result set so students can practice filtering and reporting without probing public admin panels or harvesting real documents."
+        }
+      ],
+      "example": {
+        "title": "Apply search constraints to a fixture",
+        "code": "Query: site:docs.example filetype:pdf \"internal\"\nA docs.example/guide.pdf title=\"Internal onboarding\"\nB other.example/guide.pdf title=\"Internal onboarding\"\nC docs.example/guide.html title=\"Internal onboarding\"",
+        "explanation": "Only A satisfies all three constraints. B has the wrong domain; C has the wrong file type. Matching a query identifies a candidate exposure, not its present access permissions."
+      },
+      "lab": {
+        "title": "Review a fictional publishing mistake",
+        "setup": "Use the result set; do not submit searches to public engines.",
+        "steps": [
+          "Select records satisfying site:docs.example filetype:csv.",
+          "Read the robots directive and state whether it blocks browser access.",
+          "Write one server-side control that would protect the export."
+        ],
+        "code": "A docs.example/public.csv\nB docs.example/private/export.csv\nC docs.example/report.pdf\nD outside.example/export.csv\nrobots.txt: Disallow: /private/",
+        "expected": "A and B match; robots.txt does not enforce authorization.",
+        "solution": "Both CSV records on docs.example fit the requested scope. The directive only communicates crawler preferences. Require authenticated access and authorization on the export route, then review whether sensitive data or credentials already escaped and address indexed copies.",
+        "check": {
+          "question": "How many fixture records match both the domain and CSV constraints?",
+          "answer": "2",
+          "aliases": [
+            "two"
+          ],
+          "explanation": "A and B match; C has a different type and D a different domain."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A team hides payroll with robots.txt. What is missing?",
+          "options": [
+            "A prettier filename",
+            "Server-enforced authorization",
+            "A larger robots file"
+          ],
+          "correct": 1,
+          "explanation": "Crawler preferences cannot restrict an ordinary HTTP client."
+        },
+        {
+          "question": "A search returns no sensitive files. What does that prove?",
+          "options": [
+            "Every file is private",
+            "The crawler has complete coverage",
+            "Only that this query returned no matching indexed results"
+          ],
+          "correct": 2,
+          "explanation": "Index coverage, query syntax, timing and access all affect results."
+        }
+      ]
+    },
+    {
+      "id": "m07",
+      "sourceTitle": "Hash and Encoding",
+      "title": "Separate encoding, encryption and hashing",
+      "objective": "Decode a value and verify a digest while explaining what each operation can establish.",
+      "sourceTopics": [
+        "base conversion",
+        "Base64",
+        "hashing"
+      ],
+      "lessons": [
+        {
+          "title": "Encoding solves representation",
+          "body": "ASCII maps a limited character set to numeric values; Unicode assigns code points and UTF-8 encodes those points as bytes. Base64 represents arbitrary bytes using a text alphabet. Anyone who knows the encoding can reverse it without a key. Before hashing or decoding, be precise about the bytes: a trailing newline or a different Unicode normalization can change the byte sequence and therefore its digest."
+        },
+        {
+          "title": "A digest supports comparison",
+          "body": "A cryptographic hash maps arbitrary input to a fixed-size result. Comparing SHA-256 digests can reveal that two byte sequences differ or support integrity checks against a trusted reference. A digest supplied beside an untrusted download does not independently authenticate the publisher. MD5 is historically common but unsuitable where collision resistance is required. Hashes are not reversible encryption and cannot restore the original file."
+        },
+        {
+          "title": "Password storage needs additional design",
+          "body": "Fast general-purpose digests allow cheap guessing of weak passwords. Password storage uses a dedicated, salted and appropriately configured password-hashing scheme rather than plain SHA-256 or MD5. Encryption serves a different purpose: authorized parties recover plaintext using a key. In analysis, decode only a copied value, record the transformation and avoid mistaking readable output for proof of safety or intent."
+        }
+      ],
+      "example": {
+        "title": "Decode an evidence label",
+        "code": "import base64, hashlib\nraw = base64.b64decode('Q0FTRS00Mg==', validate=True)\nprint(raw.decode('ascii'))\nprint(len(hashlib.sha256(raw).hexdigest()))",
+        "explanation": "The value decodes to CASE-42. A SHA-256 digest rendered in hexadecimal has 64 characters because 256 bits require 64 four-bit hex digits."
+      },
+      "lab": {
+        "title": "Check a byte-level transformation",
+        "setup": "Use Python 3 standard-library base64 and hashlib.",
+        "steps": [
+          "Decode the fixture with validation enabled.",
+          "Hash the decoded bytes, then hash the same bytes followed by a newline.",
+          "Compare the digests and state whether Base64 provided secrecy."
+        ],
+        "code": "import base64, hashlib\nb = base64.b64decode('TEFCLTA3', validate=True)\nprint(b.decode('ascii'))\nprint(hashlib.sha256(b).digest() == hashlib.sha256(b + bytes([10])).digest())",
+        "expected": "LAB-07 followed by False.",
+        "solution": "The text is LAB-07. The newline adds one byte, changing the digest. Encoding required no key and provided no confidentiality. A matching digest would only support integrity relative to its reference; the reference itself still needs a trustworthy origin.",
+        "check": {
+          "question": "What text is decoded?",
+          "answer": "LAB-07",
+          "aliases": [
+            "lab-07"
+          ],
+          "explanation": "The Base64 fixture represents the six ASCII bytes of LAB-07."
+        }
+      },
+      "quiz": [
+        {
+          "question": "An attacker replaces a file and its unsigned digest on the same server. Is comparing those two enough?",
+          "options": [
+            "Yes, any digest authenticates its publisher",
+            "No, the reference must be trusted independently",
+            "Only if the digest is Base64"
+          ],
+          "correct": 1,
+          "explanation": "An attacker controlling both values can replace them consistently."
+        },
+        {
+          "question": "A database stores SHA-256(password) with no salt. What is the main problem?",
+          "options": [
+            "The digest is too long",
+            "It is a suitable modern password design",
+            "Fast unsalted guessing remains practical"
+          ],
+          "correct": 2,
+          "explanation": "Password KDFs add per-password salt and configurable computational cost; a fast digest alone does not."
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "sourceTitle": "Network Traffic",
+      "title": "Read a connection as a timeline",
+      "objective": "Interpret addressing, name resolution and TCP flags without assuming every packet is an attack.",
+      "sourceTopics": [
+        "captured addressing",
+        "resolution/file sharing",
+        "transport/port analysis"
+      ],
+      "lessons": [
+        {
+          "title": "A packet capture is an observation point",
+          "body": "Wireshark displays frames seen by a selected interface, not everything happening across an organization. A capture may miss traffic because of placement, loss, encryption or an incorrect filter. Record the interface, capture time and timezone. Capture filters reduce what is stored; display filters change what is shown after capture. Filtering the view does not remove unrelated sensitive packets from the original file."
+        },
+        {
+          "title": "Reconstruct direction and protocol state",
+          "body": "A connection is identified by source and destination addresses, ports and transport protocol. TCP commonly starts with SYN, SYN-ACK and ACK; sequence numbers support ordering and retransmission handling. DNS queries can explain a later destination, while file-sharing protocols such as SMB add separate application context. A port is a clue; inspect the protocol decoder and stream rather than treating the port number as proof."
+        },
+        {
+          "title": "Make bounded conclusions",
+          "body": "An HTTP request might be visible in plaintext, whereas HTTPS usually exposes connection metadata without application content unless authorized decryption material is available. Repeated retransmissions can indicate loss, asymmetric visibility or timing artifacts. Establish a baseline and correlate host evidence before calling a pattern malicious. Use synthetic transcripts or captures from your own loopback service; never capture unrelated users’ communications for a training exercise."
+        }
+      ],
+      "example": {
+        "title": "Read a three-way handshake",
+        "code": "1 192.0.2.10:50000 -> 198.51.100.20:443 SYN\n2 198.51.100.20:443 -> 192.0.2.10:50000 SYN,ACK\n3 192.0.2.10:50000 -> 198.51.100.20:443 ACK",
+        "explanation": "The initiating host is 192.0.2.10, using temporary port 50000. The transcript supports a TCP handshake, but does not show TLS completion, an HTTP response or a successful user login."
+      },
+      "lab": {
+        "title": "Count completed handshakes",
+        "setup": "Analyze the six synthetic frames as if they were a Wireshark export.",
+        "steps": [
+          "Group records by connection tuple.",
+          "Identify which connection contains SYN, SYN-ACK and final ACK.",
+          "Explain why a retransmitted SYN alone does not prove malicious activity."
+        ],
+        "code": "1 A:51000 -> B:443 SYN\n2 B:443 -> A:51000 SYN,ACK\n3 A:51000 -> B:443 ACK\n4 A:51001 -> C:443 SYN\n5 A:51001 -> C:443 SYN retransmission\n6 A:51001 -> C:443 SYN retransmission",
+        "expected": "One complete handshake; the second connection has no observed response.",
+        "solution": "Records 1–3 complete the first handshake. Records 4–6 may reflect an unavailable destination, packet loss, filtering or missing capture visibility. They do not establish application success or an attack. In Wireshark, filter the actual addresses and TCP stream to inspect each flow separately.",
+        "check": {
+          "question": "How many completed handshakes are visible?",
+          "answer": "1",
+          "aliases": [
+            "one"
+          ],
+          "explanation": "Only the first tuple includes all three handshake stages."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A display filter hides most packets. What remains in the saved original capture?",
+          "options": [
+            "Only displayed packets automatically",
+            "All captured packets unless explicitly exporting a subset",
+            "No packets"
+          ],
+          "correct": 1,
+          "explanation": "Display filtering is a view operation; handling the file still requires attention to all captured content."
+        },
+        {
+          "question": "A TLS stream contains encrypted records. Can packet size alone prove which document was transferred?",
+          "options": [
+            "No, content needs stronger evidence",
+            "Yes, every file has a unique size",
+            "Yes, port 443 reveals filenames"
+          ],
+          "correct": 0,
+          "explanation": "Metadata can support hypotheses but does not uniquely reveal encrypted application content."
+        }
+      ]
+    },
+    {
+      "id": "m09",
+      "sourceTitle": "OSI Model",
+      "title": "Use layers to localize a fault",
+      "objective": "Map protocol responsibilities to OSI/TCP-IP layers and select a discriminating test.",
+      "sourceTopics": [
+        "encapsulation",
+        "data link",
+        "upper layers"
+      ],
+      "lessons": [
+        {
+          "title": "Encapsulation keeps responsibilities separate",
+          "body": "An application message becomes transport data, which is carried in an IP packet and then a link-layer frame. Each layer adds information needed for its job. Ethernet handles local-link delivery, IP handles addressing and routing, and TCP provides an ordered byte stream. The same application message can cross different link technologies while routers replace link headers for successive hops."
+        },
+        {
+          "title": "OSI is a reasoning model",
+          "body": "The seven OSI layers are physical, data link, network, transport, session, presentation and application. Internet implementations do not always expose separate session and presentation components; the TCP/IP model groups much of this into its application layer. TLS, text encodings and application sessions illustrate responsibilities that cross simplistic diagrams. Use the model to ask useful questions, not to force every product into one exclusive box."
+        },
+        {
+          "title": "Choose evidence at the suspected boundary",
+          "body": "A disconnected cable suggests a physical problem. A missing local neighbor mapping concerns link delivery; a missing route concerns network forwarding. A refused TCP connection differs from a failed application login. Security controls likewise operate at multiple layers: switch controls, routing filters, transport rules and application authorization address different threats. Success at one layer should not be reported as success at every higher layer."
+        }
+      ],
+      "example": {
+        "title": "Decompose a request",
+        "code": "Ethernet frame\n  IPv4 packet: source 192.0.2.10, destination 198.51.100.10\n    TCP segment: source 51000, destination 443\n      TLS records carrying an application exchange",
+        "explanation": "Link, network and transport fields answer different questions. The destination port helps select a receiving service; the IP destination guides routing, while the local frame destination changes at routed hops."
+      },
+      "lab": {
+        "title": "Locate three failures",
+        "setup": "Use the scenario cards; no network or special software required.",
+        "steps": [
+          "Map cable unplugged, no route and login denied to their primary diagnostic layers.",
+          "Explain why a valid TCP handshake cannot establish account authorization.",
+          "Name the transport protocol in the supplied request decomposition."
+        ],
+        "code": "A Link light absent after cable removal\nB Router reports no route to destination prefix\nC Web page loads, then says account lacks permission",
+        "expected": "A: physical; B: network; C: application authorization.",
+        "solution": "The three symptoms occur at different boundaries. Replacing a cable does not change an application role, and granting a role does not create a network route. TCP in the example provides transport; its handshake cannot decide whether a user may view a business record.",
+        "check": {
+          "question": "Which OSI layer primarily handles IP routing?",
+          "answer": "network",
+          "aliases": [
+            "layer 3",
+            "3",
+            "network layer"
+          ],
+          "explanation": "IP routing belongs to the network layer in the OSI model."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A website loads but rejects a user’s role. Which investigation is most direct?",
+          "options": [
+            "Replace Ethernet cabling",
+            "Review application authorization",
+            "Change the monitor"
+          ],
+          "correct": 1,
+          "explanation": "The application is reachable; the reported failure concerns its permission decision."
+        },
+        {
+          "question": "A router forwards an IP packet onto a new Ethernet segment. What generally changes?",
+          "options": [
+            "The local link-layer framing",
+            "The meaning of the application payload",
+            "The user’s password"
+          ],
+          "correct": 0,
+          "explanation": "Routers decapsulate and re-encapsulate link frames for the next link; application identity is not automatically changed."
+        }
+      ]
+    }
+  ],
+  "capstone": {
+    "title": "Investigate a small office connection",
+    "scenario": "An owned training workstation is 192.0.2.77/27. Inventory permits its portal to use TCP/443. A passive snapshot lists TCP/8080 as well. A capture shows a successful TCP handshake but no decoded application response. Prepare an evidence-based handoff.",
+    "deliverables": [
+      "Subnet map with boundary and usable range",
+      "Connection timeline separating DNS, TCP, TLS and application claims",
+      "Exposure finding with scope, timestamp and uncertainty",
+      "A short checklist of read-only next checks"
+    ],
+    "rubric": [
+      {
+        "criterion": "Correct technical reasoning",
+        "points": 25
+      },
+      {
+        "criterion": "Reproducible evidence",
+        "points": 25
+      },
+      {
+        "criterion": "Appropriate limitations and controls",
+        "points": 25
+      },
+      {
+        "criterion": "Clear final report",
+        "points": 25
+      }
+    ],
+    "solution": "The subnet is 192.0.2.64/27 with usable hosts .65–.94. Confirm that the gateway is reachable in the configured network and compare resolver settings. A handshake proves transport establishment only. Treat the 8080 observation as a discrepancy to validate with the owner; do not assert vulnerability or malicious use. Preserve observation times, protocol context and the distinction between collected evidence and proposed follow-up."
+  },
+  "glossary": [
+    {
+      "term": "CIDR",
+      "definition": "An explicit IP prefix length defining the network portion of an address."
+    },
+    {
+      "term": "DNS",
+      "definition": "The distributed naming system used to retrieve records associated with domain names."
+    },
+    {
+      "term": "Hash",
+      "definition": "A fixed-size digest calculated from input bytes."
+    },
+    {
+      "term": "Encoding",
+      "definition": "A reversible representation change that does not itself provide secrecy."
+    },
+    {
+      "term": "Five-tuple",
+      "definition": "Source address, destination address, source port, destination port and transport protocol."
+    },
+    {
+      "term": "OSINT",
+      "definition": "Analysis of publicly available information with provenance and uncertainty retained."
+    }
+  ]
+}

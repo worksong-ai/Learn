@@ -1,0 +1,834 @@
+{
+  "code": "NX201",
+  "level": 2,
+  "title": "Network Research",
+  "filename": "cyber-nx201.html",
+  "icon": "🌐",
+  "description": "Observe hosts, explain traffic, validate controls, and report evidence.",
+  "prerequisites": [
+    "Complete introductory Linux and networking practice.",
+    "Use a disposable local VM; administrative actions stay inside that VM."
+  ],
+  "outcomes": [
+    "Explain an observed connection across the TCP/IP layers.",
+    "Inventory a small authorized network without confusing exposure with exploitation.",
+    "Correlate host logs and packet evidence.",
+    "Build repeatable, reviewable scripts and firewall change plans."
+  ],
+  "tools": [
+    "Linux shell",
+    "Python 3 standard library",
+    "Nmap (optional local scan)",
+    "Wireshark (optional own-traffic capture)"
+  ],
+  "source": {
+    "catalogUrl": "https://www.thinkcyber-innovations.com/cybersecurity-training-catalog",
+    "courseUrl": "https://www.thinkcyber-innovations.com/nx201-network-research",
+    "syllabusUrl": "https://thinkcybergroup.com/assets/syllabus/NX201-syllabus.pdf",
+    "version": "V261012",
+    "date": "2026-10-12",
+    "checkedAt": "2026-11-29",
+    "moduleCount": 10,
+    "topicCount": 73,
+    "visibleTopicCount": 30,
+    "limitations": [
+      "The public PDF names every module but omits 43 topic headings using +N more; private lessons, lab tasks, and CTF content are unavailable. This course covers the public scope with original exercises, not the vendor’s complete private inventory.",
+      "Innovations page lists 11 modules; HQ dated PDF has 10. TCP/IP Model is a separate Innovations module but part of Wireshark in HQ PDF. Ordering of Wireshark, online attacks, password assessment and scripting also differs. Use union coverage and explicitly explain ordering.",
+      "Prerequisite headline None conflicts with the body listing foundational knowledge; do not interpret as no prerequisite knowledge."
+    ]
+  },
+  "references": [
+    {
+      "title": "Nmap port-state interpretation",
+      "url": "https://nmap.org/book/man-port-scanning-basics.html"
+    },
+    {
+      "title": "Wireshark captured-packet workflow",
+      "url": "https://www.wireshark.org/docs/wsug_html_chunked/ChapterWork.html"
+    },
+    {
+      "title": "Python hashlib and password-derived keys",
+      "url": "https://docs.python.org/3/library/hashlib.html"
+    },
+    {
+      "title": "Netgate firewall rule methodology",
+      "url": "https://docs.netgate.com/pfsense/en/latest/firewall/rule-methodology.html"
+    },
+    {
+      "title": "RFC 9106: Argon2 password hashing and parameter guidance",
+      "url": "https://www.rfc-editor.org/rfc/rfc9106.html"
+    }
+  ],
+  "modules": [
+    {
+      "id": "m01",
+      "sourceTitle": "Intro to Linux",
+      "title": "Intro to Linux",
+      "objective": "Separate process identity, executable path, and listening service. Record a reproducible host baseline before changing a lab system.",
+      "sourceTopics": [
+        "Shell orientation",
+        "Installing and running software",
+        "Process and system observation"
+      ],
+      "lessons": [
+        {
+          "title": "A baseline before a finding",
+          "body": "A security finding begins with a trustworthy description of the machine. Record the operating system, current user, clock, active processes, and listeners before installing tools. A process name alone is weak evidence: different programs can use the same name. Combine its PID, executable path, parent, user, and start time. A package manager records which files belong to a package; a manually downloaded binary may have no package provenance."
+        },
+        {
+          "title": "Choose a lab boundary",
+          "body": "Use a VM snapshot as a recovery point, then choose the network mode deliberately. NAT normally permits outbound connections through the host, while a host-only segment is useful for exercises between your own machines. Neither label guarantees complete isolation: inspect adapters, routes, forwarding, and shared folders. Learn to query state first; commands that stop services or change permissions alter the evidence you are studying."
+        },
+        {
+          "title": "Connect commands to evidence",
+          "body": "Shell commands connect a question to evidence. pwd and ls show where you are; id identifies your effective identity; ps reports processes; ss reports sockets. Their outputs are observations at a particular time, not permanent properties of the host. Save the command, UTC timestamp, and output together so another analyst can repeat the observation."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Intro to Linux",
+        "code": "date -u +%FT%TZ\nid\nuname -sr\nps -eo pid,ppid,user,comm --sort=pid | head\nss -lnt",
+        "explanation": "Read-only baseline commands. Linux tool options can differ on macOS; run these in the disposable Linux VM."
+      },
+      "lab": {
+        "title": "Build a host baseline",
+        "setup": "Your local Linux training VM was just restored from a clean snapshot. You need a baseline that can later reveal changes. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Record the VM adapter mode and snapshot identifier.",
+          "Run the read-only commands above and save their output locally.",
+          "Start a harmless local text editor and compare process output.",
+          "Record what changed, what stayed constant, and one observation you cannot infer from these commands."
+        ],
+        "expected": "A timestamped baseline and a delta listing the new process. Do not claim that the process list proves the machine is clean.",
+        "solution": "Record the VM name, snapshot identifier, adapter mode, and UTC collection time before running id, uname, ps, and ss. Save the output as the baseline. After opening the editor, compare PID, parent, user, and command fields to identify the new process; a changing PID alone is insufficient because PIDs are reused. The socket list may remain unchanged if the editor opens no listener. Neither this baseline nor a quiet socket list proves the host is uncompromised: installed-file integrity, authentication history, and earlier activity were not assessed.",
+        "check": {
+          "question": "Which command in the baseline prints the effective user identity?",
+          "answer": "id",
+          "aliases": [],
+          "explanation": "The id command reports the current user and group identities; ps and ss answer different questions."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Which combination best identifies a process for investigation?",
+          "options": [
+            "Its displayed name alone",
+            "PID, executable path, parent, user, and observation time",
+            "Its position in the process list",
+            "The number of open browser windows"
+          ],
+          "correct": 1,
+          "explanation": "Correlated attributes reduce ambiguity. PIDs can be reused, and names can be misleading, so the observation time matters."
+        },
+        {
+          "question": "A package name appears in a process list. Which next check best strengthens provenance?",
+          "options": [
+            "Match the executable path to package ownership and installation records",
+            "Assume every matching name is genuine",
+            "Delete the process immediately"
+          ],
+          "correct": 0,
+          "explanation": "Names can be imitated. Path and installation provenance add evidence without changing the process."
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "sourceTitle": "Text Manipulation",
+      "title": "Text Manipulation",
+      "objective": "Transform a log without discarding the original. Explain how filtering choices affect an investigation.",
+      "sourceTopics": [
+        "Text tools in investigations",
+        "Selecting particular lines",
+        "Pipes and redirection"
+      ],
+      "lessons": [
+        {
+          "title": "Understand the record format",
+          "body": "Logs are structured observations even when they look like plain text. First identify the delimiter, time format, quoting rules, and meaning of each field. Splitting a CSV file with a comma is unsafe if fields may contain quoted commas; use a CSV parser in that case. For a simple, documented space-delimited fixture, awk can select fields while sort and uniq summarize them."
+        },
+        {
+          "title": "Count the right thing",
+          "body": "A pipeline should answer one explicit question. Filtering for failure before counting addresses measures failed records, not unique users or all attempts. Counting lines can overcount multiline events and undercount aggregated records. Preserve the original input and describe exactly what a filter excludes. An empty result means the query found no matching records in the available data; it does not establish that an event never occurred."
+        },
+        {
+          "title": "Preserve inputs and outputs",
+          "body": "Redirection and pipes serve different purposes: a pipe sends standard output to another process, while redirection writes to a file. Standard error may need separate capture. Prefer a new output filename during analysis so that a typo cannot overwrite the evidence. Check a small sample by hand before trusting totals from a large file."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Text Manipulation",
+        "code": "cat > training-auth.txt <<'EOF'\n09:00 user=lee src=192.0.2.10 result=fail\n09:01 user=lee src=192.0.2.10 result=fail\n09:02 user=lee src=192.0.2.10 result=success\n09:03 user=sam src=192.0.2.20 result=fail\nEOF\nawk '/result=fail/ {print $3}' training-auth.txt | sort | uniq -c",
+        "explanation": "A synthetic, fixed-format fixture. Expected failure counts: src=192.0.2.10 appears twice and src=192.0.2.20 once."
+      },
+      "lab": {
+        "title": "Audit a log summary",
+        "setup": "An analyst reports three failed logins from one source. Your task is to verify the statement against the fixture. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Create the four-line fixture.",
+          "Count failed records by source.",
+          "Count successes separately.",
+          "Write a corrected one-sentence finding and state whether the data proves a malicious actor."
+        ],
+        "expected": "There are three failed records total from two sources; one source has two failures then a success. Intent remains unproven.",
+        "solution": "The awk predicate retains the three result=fail lines. Sorting their third fields and counting yields two failures for src=192.0.2.10 and one for src=192.0.2.20. The separate success count is one, from 192.0.2.10. A corrected finding is: three failed records from two sources appear in this fixture, and one source later has a success. This sequence justifies enrichment, not actor attribution. Preserve the four-line input and query; neither identifies whether a legitimate user mistyped a password or an intruder attempted access.",
+        "check": {
+          "question": "How many failed records are in the four-line fixture?",
+          "answer": "3",
+          "aliases": [
+            "three"
+          ],
+          "explanation": "Two failures come from 192.0.2.10 and one from 192.0.2.20."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Your failure-only query returns zero rows. What is the defensible conclusion?",
+          "options": [
+            "No attack occurred",
+            "No records matched in this dataset and query",
+            "Logging is complete",
+            "Every authentication succeeded"
+          ],
+          "correct": 1,
+          "explanation": "The result is limited by logging coverage, retention, parsing, and your predicate."
+        },
+        {
+          "question": "A CSV log contains quoted commas. Which parser choice is most defensible?",
+          "options": [
+            "Split every row at every comma",
+            "Use a CSV parser that honors quoting",
+            "Count all commas as failed events"
+          ],
+          "correct": 1,
+          "explanation": "A delimiter inside a quoted field is data; naive splitting changes record meaning."
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "sourceTitle": "Network Services",
+      "title": "Network Services",
+      "objective": "Distinguish service configuration from actual reachability. Explain DNS, DHCP, HTTP, SSH, and FTP in a connection path.",
+      "sourceTopics": [
+        "Inspecting web responses",
+        "Starting and monitoring Linux services",
+        "SSH remote access"
+      ],
+      "lessons": [
+        {
+          "title": "A listener is only one condition",
+          "body": "A network service requires several conditions: a process is listening, its bind address accepts the relevant interface, the route reaches it, and filtering permits the connection. A process listening only on 127.0.0.1 is available locally; a listener on 0.0.0.0 accepts connections on all IPv4 interfaces subject to other controls. An open port does not establish that the application is configured securely."
+        },
+        {
+          "title": "Services have different roles",
+          "body": "DNS maps names to records and can fail independently of routing. DHCP supplies address configuration and often resolver and gateway information; it does not guarantee the lease holder is trustworthy. HTTP carries application requests and responses. SSH supplies encrypted remote access and server authentication, while traditional FTP exposes important metadata and often credentials unless additional protection is used. Investigate each protocol according to its role."
+        },
+        {
+          "title": "Troubleshoot one boundary at a time",
+          "body": "Troubleshoot from the narrowest scope. Confirm a service locally, inspect its response, then compare a permitted client path. Record the exact hostname and resolved address because virtual hosts, proxies, and load balancers can change behavior. A response header is a clue about software, not reliable proof of an installed version or vulnerability."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Network Services",
+        "code": "mkdir -p training-web\nprintf \"training-only\\n\" > training-web/index.html\npython3 -m http.server 8000 --bind 127.0.0.1 --directory training-web\n# In another terminal:\ncurl -i http://127.0.0.1:8000/",
+        "explanation": "A harmless HTTP service restricted to loopback. Stop the server with Ctrl-C after observing the request."
+      },
+      "lab": {
+        "title": "Explain a local service",
+        "setup": "A learner can reach the training page from the VM itself but not from another machine. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Start the loopback-only server.",
+          "Find its listening address with ss -lnt.",
+          "Request the page with curl and identify status, headers, and body.",
+          "Explain why remote unreachability is expected without changing the bind address."
+        ],
+        "expected": "The listener is restricted to 127.0.0.1. The response demonstrates local HTTP service, not remote reachability or production hardening.",
+        "solution": "ss -lnt should show 127.0.0.1:8000, meaning the listener accepts IPv4 loopback connections only. curl returns an HTTP status line, response headers, and the training-only body. Remote failure is therefore expected: a different machine cannot reach this host's loopback listener. There is no need to weaken the bind scope to explain the result. Record the observed status and stop the server with Ctrl-C. This exercise demonstrates local HTTP handling; it does not test DNS, external routes, TLS, or firewall policy.",
+        "check": {
+          "question": "Which address is the example HTTP server bound to?",
+          "answer": "127.0.0.1",
+          "aliases": [
+            "localhost",
+            "loopback"
+          ],
+          "explanation": "The --bind option explicitly restricts the listener to IPv4 loopback."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A process listens on 127.0.0.1:8000. Which statement follows directly?",
+          "options": [
+            "It is accessible from every subnet",
+            "It listens on the IPv4 loopback interface",
+            "Its traffic uses TLS",
+            "It has no vulnerabilities"
+          ],
+          "correct": 1,
+          "explanation": "A bind address establishes listening scope. Encryption and vulnerability status are separate questions."
+        },
+        {
+          "question": "A hostname fails but its known address responds. Which layer should you inspect next?",
+          "options": [
+            "Name resolution and the requested host context",
+            "Password hash storage",
+            "Disk partition geometry"
+          ],
+          "correct": 0,
+          "explanation": "The difference points toward DNS or hostname-dependent application routing; it does not prove the application is secure."
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "sourceTitle": "Scanning",
+      "title": "Scanning",
+      "objective": "Set a bounded scan scope and preserve results. Interpret open, closed, and filtered as observations from a vantage point.",
+      "sourceTopics": [
+        "Nmap port discovery",
+        "Masscan speed tradeoffs",
+        "Service follow-up"
+      ],
+      "lessons": [
+        {
+          "title": "Scope the discovery question",
+          "body": "Discovery turns an authorized target list into an inventory of observed hosts and services. Before running a scanner, define exact addresses, allowed ports, timing, prohibited systems, and stop conditions. Start with a small local target and a low-impact TCP connect scan. A scanner sends traffic and can affect fragile services, so expanding the range is a decision rather than a harmless formatting change."
+        },
+        {
+          "title": "Interpret port states",
+          "body": "Open means a service accepted the probe; closed means a host responded that the port was not listening; filtered means the scanner could not determine the state because probes or responses were obstructed. Those states belong to an observation point and time. A service may be open from one segment and filtered from another. Service names based on port numbers are guesses until validated."
+        },
+        {
+          "title": "Preserve scan context",
+          "body": "Nmap offers detailed discovery, while Masscan prioritizes high-rate enumeration. Speed can increase false negatives, overwhelm equipment, and produce incomplete application identification. Preserve machine-readable output and compare scope and options when assessing differences. Never turn a banner into a confirmed vulnerability without checking affected versions, configuration, and a safe validation method."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Scanning",
+        "code": "# Keep the local server from the previous module running.\nnmap -sT -n -p 8000 --reason -oA training-local 127.0.0.1",
+        "explanation": "This scans exactly one loopback address and one TCP port. The -oA option produces normal, XML, and grepable outputs for comparison."
+      },
+      "lab": {
+        "title": "Observe a state transition",
+        "setup": "You have permission to inspect your own local training service only. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Scan port 8000 while the local server is running.",
+          "Stop the server and repeat under a different output prefix.",
+          "Compare the port state and reason.",
+          "Document why neither observation establishes the state of a remote firewall."
+        ],
+        "expected": "The listener normally changes from open to closed on loopback. The report includes target, vantage point, time, and options.",
+        "solution": "With the training server running, the one-port TCP connect scan should observe 8000/tcp as open. Stop the server and save the second scan under a different prefix, for example training-stopped; the local stack normally returns a closed result. Compare both the state and --reason output, retaining timestamps and options. The two observations concern the loopback path only. They say nothing direct about a remote firewall, which was not traversed, and do not establish that the HTTP application is secure.",
+        "check": {
+          "question": "Which TCP port does the example scan?",
+          "answer": "8000",
+          "aliases": [
+            "8000/tcp"
+          ],
+          "explanation": "The command uses -p 8000 against one loopback address."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A port appears filtered. What does that prove?",
+          "options": [
+            "The service is patched",
+            "The port is definitely closed",
+            "The scan could not determine open versus closed through that path",
+            "The target is malicious"
+          ],
+          "correct": 2,
+          "explanation": "Filtered describes uncertainty caused by probe or response obstruction, not service security."
+        },
+        {
+          "question": "A scan from inside sees open and one from outside sees filtered. What should the report preserve?",
+          "options": [
+            "Both vantage points and their paths",
+            "Only the more alarming result",
+            "An assertion that the scanner is broken"
+          ],
+          "correct": 0,
+          "explanation": "Different paths can encounter different controls. Both observations are meaningful within their contexts."
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "sourceTitle": "Wireshark",
+      "title": "Wireshark and the TCP/IP Model",
+      "objective": "Map packet evidence to link, internet, transport, and application layers. Separate capture filters, display filters, and reconstructed sessions.",
+      "sourceTopics": [
+        "TCP/IP layers and encapsulation",
+        "Telnet versus SSH visibility",
+        "SMB traffic interpretation"
+      ],
+      "lessons": [
+        {
+          "title": "Follow encapsulation",
+          "body": "Encapsulation lets each layer solve a different problem. A link frame reaches a neighboring interface, an IP packet addresses an endpoint across networks, TCP or UDP carries transport data, and an application protocol gives that data meaning. Ethernet addresses usually change at a routed hop; IP addresses can change under NAT. A capture from one interface therefore shows a particular view, not the entire end-to-end path."
+        },
+        {
+          "title": "Capture versus display",
+          "body": "A capture filter controls what is collected; a display filter selects from data already captured. If packets were excluded during capture, a later display filter cannot recover them. TCP stream reassembly can make a conversation easier to read, but missing segments and capture drops can limit reconstruction. Look at timestamps, five-tuples, sequence information, and both directions before concluding that one packet is a complete transaction."
+        },
+        {
+          "title": "Visibility and exported evidence",
+          "body": "HTTP or Telnet may expose application text; SSH and TLS protect payload content while leaving some timing and addressing information visible. SMB observations depend on protocol version and signing or encryption settings. Do not assume all traffic on a familiar port has the expected protocol. File export from a capture produces a new evidentiary artifact: hash it, record its source stream, and avoid executing it."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Wireshark and the TCP/IP Model",
+        "code": "Synthetic packet timeline\n1  0.000  192.0.2.10:51000 → 192.0.2.20:80  SYN\n2  0.002  192.0.2.20:80 → 192.0.2.10:51000  SYN,ACK\n3  0.003  192.0.2.10:51000 → 192.0.2.20:80  ACK\n4  0.004  192.0.2.10 → 192.0.2.20  HTTP GET /status\n5  0.006  192.0.2.20 → 192.0.2.10  HTTP 200\nDisplay filter example: tcp.port == 8000",
+        "explanation": "The fixture separates the transport handshake from the application request. The addresses are documentation-only examples."
+      },
+      "lab": {
+        "title": "Reconstruct a request",
+        "setup": "Use the displayed timeline or capture your own loopback HTTP request with Wireshark. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Identify client, server, ephemeral port, and service port.",
+          "Separate handshake packets from the HTTP exchange.",
+          "Explain which facts would remain visible if HTTPS protected the body.",
+          "Record one reason a partial capture could mislead an analyst."
+        ],
+        "expected": "Client 192.0.2.10:51000 initiates TCP to port 80, then sends HTTP. TLS would restrict payload visibility; packet timing and endpoints can remain visible.",
+        "solution": "The initiating SYN identifies client 192.0.2.10 with ephemeral port 51000 and server 192.0.2.20 with service port 80. Packets 1–3 establish TCP; packets 4–5 carry the HTTP request and response. Under TLS, a passive observer could still see connection endpoints and timing while application content would ordinarily be protected. A capture starting after the handshake or dropping a segment could misrepresent the transaction. Keep capture location and completeness explicit; a single visible packet is not proof of the whole exchange.",
+        "check": {
+          "question": "What is the client source port in the synthetic handshake?",
+          "answer": "51000",
+          "aliases": [
+            "51000/tcp"
+          ],
+          "explanation": "The initiating SYN comes from 192.0.2.10:51000 to server port 80."
+        }
+      },
+      "quiz": [
+        {
+          "question": "How can a display filter recover packets excluded by a capture filter?",
+          "options": [
+            "By enabling TCP reassembly",
+            "By changing the time zone",
+            "It cannot; those packets were never collected",
+            "By resolving DNS names"
+          ],
+          "correct": 2,
+          "explanation": "Filtering retained packets cannot recreate data that was not captured."
+        },
+        {
+          "question": "An exported object comes from an incomplete TCP capture. What should accompany it?",
+          "options": [
+            "A completeness warning, source stream, export method, and hash",
+            "A guarantee that it is the original file",
+            "An instruction to execute it immediately"
+          ],
+          "correct": 0,
+          "explanation": "The export is a derived artifact; missing packets can affect integrity and interpretation."
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "sourceTitle": "Online Attacks",
+      "title": "Online Attacks: Evidence and Controls",
+      "objective": "Recognize authentication abuse and ARP manipulation from supplied observations. Choose a control without equating one suspicious signal with compromise.",
+      "sourceTopics": [
+        "Host authentication evidence",
+        "Network evidence of login attacks",
+        "ARP manipulation and interception"
+      ],
+      "lessons": [
+        {
+          "title": "Authentication patterns",
+          "body": "Online password attacks interact with a live authentication service. Repeated attempts against one account differ from password spraying across many accounts, and both differ from normal user mistakes. Aggregate by account, source, outcome, and time window. A successful login after failures deserves investigation, but success alone does not reveal whether it was the legitimate user or an intruder."
+        },
+        {
+          "title": "Local-neighbor manipulation",
+          "body": "ARP resolves local IPv4 neighbors to link-layer addresses and ordinarily lacks authentication. Unexpected address changes can indicate manipulation, but also legitimate failover or hardware replacement. Compare switch, endpoint, DHCP, and packet evidence. TLS certificate validation can protect application authenticity even on an untrusted network; it does not repair every routing or availability problem."
+        },
+        {
+          "title": "Controls and competing explanations",
+          "body": "Defenses include strong authentication, MFA where appropriate, throttling, detection, segmentation, and secure transport. Account lockout needs careful design because an attacker can use it to deny service. A safe learning exercise can analyze a synthetic attempt log and propose a detection threshold without generating real password attacks."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Online Attacks: Evidence and Controls",
+        "code": "Synthetic authentication evidence\n12:00:01 src=192.0.2.8 user=alex result=fail\n12:00:02 src=192.0.2.8 user=blair result=fail\n12:00:03 src=192.0.2.8 user=casey result=fail\n12:00:08 src=192.0.2.8 user=alex result=success\nContext: training proxy also uses 192.0.2.8",
+        "explanation": "The pattern is consistent with several hypotheses. Shared egress means one IP can represent several people or devices."
+      },
+      "lab": {
+        "title": "Write a falsifiable detection hypothesis",
+        "setup": "You receive the four synthetic records above and a report of unusual local-neighbor changes. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "List two possible explanations for the authentication pattern.",
+          "Identify the endpoint or identity evidence needed to distinguish them.",
+          "Propose a time-window rule and one likely false positive.",
+          "Specify a reversible response and an escalation condition."
+        ],
+        "expected": "A hypothesis that accounts for the proxy, requests device/session evidence, and distinguishes suspicious activity from a confirmed incident.",
+        "solution": "One hypothesis is password spraying or another automated attempt; another is several legitimate users sharing the training proxy. The source address alone cannot choose between them. Request device identifiers, session details, identity-provider logs, and the approved test schedule. A draft rule might flag several distinct users failing from one source in a short window, with known proxies as an enrichment factor rather than a blanket exclusion. Preserve records and escalate the unexpected successful session for verification; avoid indiscriminate account lockout that could disrupt legitimate users.",
+        "check": {
+          "question": "How many successful authentication records appear in the example?",
+          "answer": "1",
+          "aliases": [
+            "one"
+          ],
+          "explanation": "Only the 12:00:08 record has result=success."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Why is a source IP insufficient to identify the person behind login attempts?",
+          "options": [
+            "IPs never appear in logs",
+            "NAT, proxies, and shared systems can combine multiple actors",
+            "Every address is randomized each second",
+            "Authentication ignores the network"
+          ],
+          "correct": 1,
+          "explanation": "An address identifies an observed network endpoint; attribution needs correlated identity and device evidence."
+        },
+        {
+          "question": "A local neighbor mapping changes during an approved router failover. What is the best response?",
+          "options": [
+            "Treat the mapping change alone as confirmed interception",
+            "Correlate it with failover, switch, and endpoint evidence",
+            "Ignore all future ARP anomalies"
+          ],
+          "correct": 1,
+          "explanation": "Legitimate changes can resemble attack signals. Context distinguishes explanations without discarding the signal."
+        }
+      ]
+    },
+    {
+      "id": "m07",
+      "sourceTitle": "Offline Brute-Force",
+      "title": "Offline Password Assessment",
+      "objective": "Explain the difference between online authentication and offline guessing. Use a toy dataset to evaluate hash storage without touching real credentials.",
+      "sourceTopics": [
+        "Chained candidate recovery",
+        "Cupp and CeWL wordlist concepts",
+        "John the Ripper verifier comparison"
+      ],
+      "lessons": [
+        {
+          "title": "Offline work bypasses login limits",
+          "body": "Offline guessing evaluates candidate secrets against a captured verifier without asking the original authentication service. Rate limiting at that service therefore does not slow the offline loop. The security of stored passwords depends on an appropriate password-hashing function, individual salts, parameters that increase work, and protected storage. A fast general-purpose hash demonstrates equality but is unsuitable for password storage by itself."
+        },
+        {
+          "title": "Candidate assumptions",
+          "body": "Wordlists encode assumptions about possible secrets. A dictionary built from real people or leaked credentials raises privacy and authorization concerns; training can use three invented words instead. Tools such as John the Ripper automate candidate comparison, while Cupp and CeWL illustrate how wordlist construction changes search space. Knowing the tool name is less important than explaining what the recovered value does and does not establish."
+        },
+        {
+          "title": "Salt and work factors",
+          "body": "Salt prevents identical passwords from producing identical stored values when the salt differs; it does not make weak passwords impossible to guess. A successful toy recovery proves that one candidate matches the verifier under the chosen algorithm. It does not authorize using that secret elsewhere. Record algorithm assumptions and data provenance, then recommend modern storage and credential rotation only within an approved response process."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Offline Password Assessment",
+        "code": "import hashlib\n# Deliberately weak demonstration, never production password storage.\nverifier = hashlib.sha256(b'training-otter').hexdigest()\nfor candidate in ['training-wren', 'training-otter', 'training-pine']:\n    if hashlib.sha256(candidate.encode()).hexdigest() == verifier:\n        print('Toy match:', candidate)",
+        "explanation": "The entirely invented verifier and candidates show offline comparison. SHA-256 here is intentionally an inadequate password-storage example."
+      },
+      "lab": {
+        "title": "Explain a toy recovery",
+        "setup": "A developer thinks service lockouts protect a stolen database of unsalted SHA-256 verifiers. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Run the three-candidate demonstration locally.",
+          "Explain why no authentication request or lockout occurs.",
+          "Describe how distinct salts change comparisons across accounts.",
+          "Write a recommendation for an appropriate password-hashing scheme and parameter review."
+        ],
+        "expected": "A correct distinction between online controls and offline work, with no use of real credentials or external services.",
+        "solution": "The loop compares three invented candidates locally and prints training-otter. No request reaches an authentication service, so lockout or CAPTCHA logic is never involved. Distinct random salts mean a candidate must be evaluated with each account's salt, reducing reuse of precomputed work; they do not make weak secrets unguessable. Replace the demonstration's fast SHA-256 storage model with a suitable password-hashing design and reviewed work parameters, such as an appropriately configured Argon2id deployment. Use vetted libraries and plan migration rather than designing a new scheme.",
+        "check": {
+          "question": "Which invented candidate matches the verifier?",
+          "answer": "training-otter",
+          "aliases": [],
+          "explanation": "The verifier is constructed from the exact bytes training-otter."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Which control directly slows offline password guessing?",
+          "options": [
+            "A login-page CAPTCHA alone",
+            "A suitable password-hashing function with reviewed work parameters",
+            "Hiding the username field",
+            "A shorter session timeout"
+          ],
+          "correct": 1,
+          "explanation": "Offline guessing bypasses the login service; the verifier calculation cost matters."
+        },
+        {
+          "question": "Two accounts use the same password with different random salts. What benefit does the salt provide?",
+          "options": [
+            "Identical passwords need not produce identical stored verifiers",
+            "The password becomes impossible to guess",
+            "Login MFA becomes unnecessary"
+          ],
+          "correct": 0,
+          "explanation": "Salt disrupts cross-account reuse and precomputation; adequate hashing cost and strong passwords remain necessary."
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "sourceTitle": "Linux Scripting",
+      "title": "Linux Scripting",
+      "objective": "Turn a manual analysis into a predictable script. Handle missing input and unsafe filenames explicitly.",
+      "sourceTopics": [
+        "Filtering and comparing records",
+        "Script execution and permissions",
+        "A repeatable log parser"
+      ],
+      "lessons": [
+        {
+          "title": "Define the transformation",
+          "body": "Automation should preserve the reasoning of a manual analysis. Define the input format, accepted arguments, output format, and failure behavior before writing loops. Quoting variables prevents whitespace and wildcard characters from silently changing argument boundaries. Avoid constructing shell commands from untrusted log fields; treat evidence as data, not executable instructions."
+        },
+        {
+          "title": "Make failure visible",
+          "body": "A script needs observable failure. Check that inputs exist and are readable, return a nonzero status on failure, and send diagnostic text to standard error. set -e can help but has context-dependent behavior; it is not a substitute for understanding command statuses. A pipeline may need pipefail in Bash to avoid hiding an earlier failure behind a successful final command."
+        },
+        {
+          "title": "Test against a fixed fixture",
+          "body": "Test using a small fixed fixture whose expected output you can calculate. Include empty input and a filename containing spaces. Record the script version and hash alongside results. A repeatable summary becomes useful evidence only when someone can identify exactly which input and transformation produced it."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Linux Scripting",
+        "code": "#!/usr/bin/env bash\nset -u\nif [ \"$#\" -ne 1 ] || [ ! -r \"$1\" ]; then\n  printf 'Usage: %s readable-log\\n' \"$0\" >&2\n  exit 2\nfi\nawk '/result=fail/ {count++} END {print count+0}' \"$1\"",
+        "explanation": "For the Text Manipulation fixture the result is 3. This parser deliberately supports only that documented training format."
+      },
+      "lab": {
+        "title": "Make the analysis repeatable",
+        "setup": "A teammate must run your failed-record counter without your help. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Save the script and invoke it with bash plus the fixture filename.",
+          "Repeat using a copied fixture whose filename includes a space.",
+          "Run it without an argument and observe exit status.",
+          "Document its limited input grammar and expected result."
+        ],
+        "expected": "A count of 3 for the fixture, the same result for a quoted filename with spaces, and exit status 2 for invalid invocation.",
+        "solution": "Save the script as count-failures.sh and run bash count-failures.sh training-auth.txt; the output is 3. Copy the fixture to a name containing spaces and pass that entire path in quotes: the result should remain 3. Invoking bash count-failures.sh with no argument prints usage to standard error and returns status 2, observable with echo $?. The grammar is fixed, one event per line with a literal result=fail marker. It is not a general CSV or multiline-event parser. If desired, chmod u+x only this owned script before direct execution.",
+        "check": {
+          "question": "What exit status does the script use for an invalid invocation?",
+          "answer": "2",
+          "aliases": [],
+          "explanation": "The argument/readability guard executes exit 2."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Why write \"$1\" instead of $1 when passing a filename?",
+          "options": [
+            "It encrypts the filename",
+            "It preserves one argument instead of allowing word splitting and glob expansion",
+            "It grants root permissions",
+            "It converts the file to JSON"
+          ],
+          "correct": 1,
+          "explanation": "Quoting keeps a filename with spaces or wildcard characters as one intended argument; it does not grant permissions or transform the file."
+        },
+        {
+          "question": "A pipeline’s last command succeeds after an earlier command failed. What risk should be reviewed?",
+          "options": [
+            "The overall status may hide the earlier failure without appropriate handling",
+            "The output is necessarily complete",
+            "Shell quoting no longer matters"
+          ],
+          "correct": 0,
+          "explanation": "Status handling must reflect every relevant stage; a final success can conceal upstream failure."
+        }
+      ]
+    },
+    {
+      "id": "m09",
+      "sourceTitle": "Intro to Trojans",
+      "title": "Trojans and Session Evidence",
+      "objective": "Explain payload and session terminology without deploying malicious software. Correlate a simulated session transcript with host and network telemetry.",
+      "sourceTopics": [
+        "Meterpreter transcript interpretation",
+        "Trojan lifecycle",
+        "msfvenom payload-generation concepts"
+      ],
+      "lessons": [
+        {
+          "title": "Delivery is not execution",
+          "body": "A trojan presents a benign purpose while performing an unwanted action. The delivery file, execution mechanism, payload, and communication channel are separate parts of the story. Metasploit and msfvenom are tools used in authorized testing as well as abuse; their presence alone does not prove malicious intent. A responder asks what executed, under which identity, and with what observable effects."
+        },
+        {
+          "title": "Interpret session direction",
+          "body": "A reverse connection starts from the affected host toward a listener; a bind connection waits for an incoming connection on the affected host. Direction matters for network controls and evidence, but neither model implies encryption or invisibility. A Meterpreter transcript can show commands and files, yet it may be incomplete or adversary-controlled. Corroborate it with process, file, authentication, and network events."
+        },
+        {
+          "title": "Corroborate a transcript",
+          "body": "This module uses a fictional transcript instead of generating a payload. The goal is to learn the lifecycle and evidence mapping without shipping executable malware. Preserve records, identify the earliest supported activity, scope potentially exposed data, and document uncertainty. Recovery requires removing the root cause and validating controls rather than merely deleting the most visible file."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Trojans and Session Evidence",
+        "code": "Fictional assessment transcript — no executable payload\n14:00 session opened: LAB-WS1 → 192.0.2.50:4444\n14:01 identity: LAB\\trainee\n14:02 read: C:\\Training\\canary.txt\n14:03 session closed\nHost evidence: process training-demo.exe started at 13:59:59\nNetwork evidence: outbound TCP connection at 14:00:00",
+        "explanation": "Documentation-range addresses and invented records support analysis only. A tool transcript is one evidence source."
+      },
+      "lab": {
+        "title": "Build an evidence matrix",
+        "setup": "An authorized exercise produced the fictional records above. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Identify the connection direction and user context.",
+          "Map each transcript claim to a host or network source that could corroborate it.",
+          "Separate observed access to the canary from unproven access to other files.",
+          "Write a containment decision with its evidence-preservation tradeoff."
+        ],
+        "expected": "A timeline that supports one outbound session and one canary read without claiming broader theft or persistence.",
+        "solution": "LAB-WS1 initiates toward 192.0.2.50, illustrating a reverse connection under LAB\\trainee. Corroborate the session with the host process-start event and outbound network record; corroborate the canary read with an appropriate file-access or tool audit record if available. Nothing supplied demonstrates access to other documents or persistence. A proportionate exercise response could terminate the authorized session while preserving its transcript and telemetry. In a real incident, containment authority and evidence urgency determine whether to isolate the host before further collection; document that tradeoff explicitly.",
+        "check": {
+          "question": "What filename is read in the fictional transcript?",
+          "answer": "canary.txt",
+          "aliases": [
+            "C:\\Training\\canary.txt"
+          ],
+          "explanation": "The transcript names one approved canary read; other file access is not shown."
+        }
+      },
+      "quiz": [
+        {
+          "question": "What can a session transcript establish on its own?",
+          "options": [
+            "A fully reliable history of every action",
+            "The claims recorded in that transcript, requiring corroboration",
+            "That all files were exfiltrated",
+            "That the machine has been fully remediated"
+          ],
+          "correct": 1,
+          "explanation": "Transcripts may omit actions or be manipulated; independent telemetry strengthens conclusions."
+        },
+        {
+          "question": "The session opens from LAB-WS1 toward a listener. Which connection model does this illustrate?",
+          "options": [
+            "Reverse connection",
+            "A guarantee of encrypted traffic",
+            "Proof of administrator access"
+          ],
+          "correct": 0,
+          "explanation": "Initiation from the assessed host toward the listener is a reverse model; encryption and privilege are separate."
+        }
+      ]
+    },
+    {
+      "id": "m10",
+      "sourceTitle": "Intro to Firewalls",
+      "title": "Firewall Fundamentals",
+      "objective": "Reason about ordered rules, direction, and connection state. Prepare a reversible firewall change with a validation matrix.",
+      "sourceTopics": [
+        "Rules for common services",
+        "State handling and policy backup",
+        "Windows netsh firewall context"
+      ],
+      "lessons": [
+        {
+          "title": "Translate intent into policy",
+          "body": "A firewall policy is an executable access model. A rule must identify source, destination, protocol, port, direction, action, and logging needs. Evaluation order and implicit defaults depend on the product. Stateful firewalls track permitted connections so that return traffic can be handled differently from a new inbound connection. NAT changes addresses or ports; it is not a complete authorization policy."
+        },
+        {
+          "title": "Plan rollback and new-flow tests",
+          "body": "A safe change includes a rollback path and out-of-band access. Export the current configuration, verify the management path, then change the smallest necessary scope. Existing state entries can survive a rule change on some platforms, so a successful existing session is not sufficient evidence that a new connection is allowed. Test both allowed and denied paths from their actual source networks."
+        },
+        {
+          "title": "Keep platform semantics explicit",
+          "body": "netsh advfirewall and modern Windows firewall interfaces expose host policies; pfSense and other appliances expose network policy. Their syntax and evaluation models differ. Translate business intent into a matrix before selecting syntax. Log enough to investigate decisions without filling storage or exposing unnecessary sensitive data."
+        }
+      ],
+      "example": {
+        "title": "Worked example: Firewall Fundamentals",
+        "code": "Proposed lab policy matrix\nSource          Destination       Service      Expected\nAdmin segment   Training server   SSH/22       Allow + log\nStudent segment Training server   HTTPS/443    Allow\nStudent segment Training server   SSH/22       Deny + log\nAny other       Training server   Any          Deny\nRollback: restore exported policy through local VM console",
+        "explanation": "A policy design exercise; do not apply it to the machine providing your current remote access."
+      },
+      "lab": {
+        "title": "Review a change request",
+        "setup": "A request says “open the training server for everyone.” Convert it into a reviewable policy. Use the complete fixture or commands in the worked example; no private course assets are needed.",
+        "steps": [
+          "Replace everyone with explicit source groups.",
+          "Name the destination and required service.",
+          "Write one allowed and one denied test per changed boundary.",
+          "Specify rollback, expiration, owner, and the evidence that will demonstrate success."
+        ],
+        "expected": "A scoped matrix with management access preserved and independent tests for new connections.",
+        "solution": "Replace everyone with the administrator and student source groups, and specify the training server and SSH/22 or HTTPS/443. Test a new administrator SSH connection and a new student HTTPS connection, then verify student SSH is denied and logged. Retain console access and export the current policy so a failed management test can be rolled back. Record a named policy owner and an expiry for temporary access. Continuing old sessions are insufficient validation because state may have been created under the previous rules; test newly established flows from each actual source segment.",
+        "check": {
+          "question": "What action does the policy assign to Student segment → SSH/22?",
+          "answer": "deny",
+          "aliases": [
+            "deny + log",
+            "block"
+          ],
+          "explanation": "The matrix explicitly denies and logs student SSH to the training server."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Why test a new connection after changing a stateful firewall rule?",
+          "options": [
+            "Existing sessions may retain state created under the previous rule",
+            "All old connections are always deleted instantly",
+            "Only new connections use IP addresses",
+            "Rules never affect established sessions"
+          ],
+          "correct": 0,
+          "explanation": "State handling varies. Validate the policy for new flows rather than assuming a continuing session proves the new rule."
+        },
+        {
+          "question": "A change could block your current management path. What should be established first?",
+          "options": [
+            "Console or out-of-band recovery and an exported rollback configuration",
+            "A larger allow-all rule forever",
+            "A promise that state never expires"
+          ],
+          "correct": 0,
+          "explanation": "A recovery path and saved configuration make the scoped change reviewable and reversible."
+        }
+      ]
+    }
+  ],
+  "capstone": {
+    "title": "Investigate a small training network",
+    "scenario": "Combine the synthetic authentication fixture, loopback HTTP observation, scan outputs, and firewall matrix into one evidence-led report.",
+    "deliverables": [
+      "A host and service inventory with timestamps and vantage points.",
+      "A TCP/IP explanation of one request.",
+      "A repeatable failed-record script with expected results.",
+      "Two competing hypotheses for the authentication sequence.",
+      "A scoped firewall proposal with allowed and denied tests."
+    ],
+    "rubric": [
+      {
+        "criterion": "Evidence and provenance",
+        "points": 30
+      },
+      {
+        "criterion": "Accurate interpretation and stated uncertainty",
+        "points": 30
+      },
+      {
+        "criterion": "Reproducible analysis",
+        "points": 20
+      },
+      {
+        "criterion": "Practical controls and rollback",
+        "points": 20
+      }
+    ],
+    "solution": "Start by preserving the fixture and recording the local host baseline and service bind address. The four authentication records contain three failures across two source addresses, with one subsequent success; they do not identify a malicious person. The loopback service and one-port scan prove a local listener, while the handshake fixture separates transport setup from HTTP. Run the counter against the unchanged fixture and its space-containing filename variant. Recommend the explicit student HTTPS and administrator SSH policy, with a denied student SSH test and console rollback. Keep all claims tied to their observation time and vantage point."
+  },
+  "glossary": [
+    {
+      "term": "Vantage point",
+      "definition": "The location and network path from which an observation is collected."
+    },
+    {
+      "term": "Offline guessing",
+      "definition": "Testing candidate secrets against a stored verifier without contacting the original authentication service."
+    },
+    {
+      "term": "Stateful firewall",
+      "definition": "A firewall that tracks connection state when evaluating traffic."
+    }
+  ]
+}

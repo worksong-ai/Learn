@@ -1,0 +1,83 @@
+# Cybersecurity pathway content
+
+These original Learning Hub courses cover the public subject scope of the 12
+ThinkCyber Innovations L1–L4 offerings, checked on 2026-11-29. They are independent
+learning materials, not licensed ThinkCyber courses, certification, or a copy of
+Cyberium labs. The public one-page PDFs omit topic headings. Do not invent source
+coverage, claim vendor endorsement, or claim access to the private full syllabus.
+
+## JSON source format
+
+One UTF-8 object per `curriculum/<lowercase-code>.json`. Plain text throughout;
+the renderer escapes text. Code goes in `example.code` or `lab.code`, never HTML.
+Every advertised public module must have its own entry, in source order. Cover
+all visible topic headings through original teaching, with source/topic mapping.
+
+```json
+{
+  "code": "XE101", "level": 1, "title": "Intro to Cyber",
+  "filename": "cyber-xe101.html", "icon": "🛡️",
+  "description": "Original concise description.",
+  "prerequisites": ["What a learner needs"],
+  "outcomes": ["Four to six measurable learning outcomes"],
+  "tools": ["Only tools actually used"],
+  "source": {
+    "catalogUrl": "https://www.thinkcyber-innovations.com/cybersecurity-training-catalog",
+    "courseUrl": "Official course page or catalog for request-only courses",
+    "syllabusUrl": "Actual verified PDF URL", "version": "V261012",
+    "date": "2026-10-12", "checkedAt": "2026-11-29",
+    "moduleCount": 9, "topicCount": 50, "visibleTopicCount": 27,
+    "limitations": ["Omitted headings and any page/PDF differences"]
+  },
+  "references": [{"title": "Technical primary documentation", "url": "https://..."}],
+  "modules": [{
+    "id": "m01", "sourceTitle": "Short public module name", "title": "Original teaching heading",
+    "objective": "A specific skill the learner will demonstrate.",
+    "sourceTopics": ["Concise paraphrases of every publicly named topic"],
+    "lessons": [
+      {"title": "Concept one", "body": "Substantive original explanation: mechanism, example, limits."},
+      {"title": "Concept two", "body": "Substantive original explanation."},
+      {"title": "Concept three", "body": "Substantive original explanation."}
+    ],
+    "example": {"title": "Worked example", "code": "Complete small code or synthetic dataset", "explanation": "Walk through the actual result and reasoning."},
+    "lab": {
+      "title": "Specific hands-on task", "setup": "Exact prerequisites/data for this lab. Offline fixture or own local VM.",
+      "steps": ["Three to five executable, specific steps"],
+      "code": "Optional complete copyable fixture/commands; omit if example data suffices",
+      "expected": "Concrete outcome, not simply 'success'.",
+      "solution": "Worked solution with reasoning, commands where useful, and interpretation limits.",
+      "check": {"question": "Short objectively checkable answer from the provided lab", "answer": "canonical answer", "aliases": ["equivalent answer"], "explanation": "Why the answer follows from the data"}
+    },
+    "quiz": [
+      {"question": "Scenario-based question?", "options": ["A", "B", "C"], "correct": 1, "explanation": "Why correct and why tempting alternative fails."},
+      {"question": "Second distinctive question?", "options": ["A", "B", "C"], "correct": 0, "explanation": "Reasoning."}
+    ]
+  }],
+  "capstone": {
+    "title": "Integrative project", "scenario": "A concrete original brief.",
+    "deliverables": ["Four specific deliverables"],
+    "rubric": [{"criterion": "What is assessed", "points": 25}],
+    "solution": "Substantive model approach and expected conclusions. Rubric totals 100."
+  },
+  "glossary": [{"term": "Relevant term", "definition": "Original definition"}]
+}
+```
+
+## Quality bar
+
+- Write English to match the site. At least three substantive lesson explanations,
+  one worked example, one reproducible lab with solution, two distinct questions,
+  and a deterministic lab check per module. Aim for 300–500 useful words/module.
+- No boilerplate repeated across modules. No empty sections, TODOs or placeholders.
+- No destructive commands, real credentials, real victim targeting, or live
+  malware. Use loopback, documentation IPs, reserved `.test`/`.example` domains,
+  synthetic logs and isolated owned lab systems. Teach attack mechanisms and
+  investigation/detection with benign simulations.
+- Technical sources should be primary docs actually checked through browsing.
+- Source curriculum counts describe the vendor outline. Our labs/questions/slides
+  are counted from our files and must never be represented as vendor quantities.
+- The existing ~20-slide guideline is superseded by this complete module scope:
+  the build generates four learning slides per module plus orientation, source
+  mapping, capstone and references. Do not cut modules to fit a slide target.
+- Each agent owns only assigned JSON files. Root owns renderer, index, glossary,
+  pathway landing page, validation and publishing. Do not push independently.

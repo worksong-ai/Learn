@@ -1,0 +1,24 @@
+{
+  "courses": 12,
+  "modules": 108,
+  "labs": 108,
+  "knowledgeChecks": 216,
+  "capstones": 12,
+  "slides": 516,
+  "slidesByCourse": {
+    "XE101": 43,
+    "XE103": 35,
+    "XE105": 39,
+    "XE107": 27,
+    "XE109": 31,
+    "NX201": 47,
+    "NX212": 51,
+    "NX220": 47,
+    "ZX301": 43,
+    "NX215": 43,
+    "NX216": 63,
+    "ZX305": 47
+  },
+  "glossaryTermsAdded": 57,
+  "sourceCheckedAt": "2026-11-29"
+}

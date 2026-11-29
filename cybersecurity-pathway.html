@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/svg+xml" href="favicon.svg"><title>Cybersecurity L1–L4 · Learning Hub</title><meta name="description" content="12 original cybersecurity courses, 108 modules, practical labs and knowledge checks."><style>
+    :root {
+      --bg: #FAF9F7;
+      --bg-slide: #F5F0EB;
+      --accent: #DA7756;
+      --accent2: #F0EBE5;
+      --text: #2D2B28;
+      --text-muted: #6B6560;
+      --code-bg: #2D2B28;
+      --success: #5A9A6E;
+      --warning: #DA7756;
+      --card-bg: #fff;
+      --border-color: #D9D2CB;
+      --shadow: rgba(0,0,0,0.06);
+      --code-text: #E8E2DC;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1A1915;
+      --bg-slide: #1A1915;
+      --accent: #DA7756;
+      --accent2: #302C28;
+      --text: #E8E2DC;
+      --text-muted: #9B9590;
+      --code-bg: #131210;
+      --success: #6EBF84;
+      --warning: #DA7756;
+      --card-bg: #252220;
+      --border-color: #3D3935;
+      --shadow: rgba(0,0,0,0.3);
+      --code-text: #E8E2DC;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); overflow-x: hidden; overflow-y: hidden; height: 100vh; height: 100dvh;
+    }
+
+    .deck { width: 100vw; height: 100vh; height: 100dvh; position: relative; }
+    .slide {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      justify-content: flex-start; align-items: center; padding: 80px 80px 80px;
+      opacity: 0; pointer-events: none; transition: opacity 0.5s ease; background: var(--bg); overflow-y: scroll; -webkit-overflow-scrolling: touch;
+    }
+    .slide.active { opacity: 1; pointer-events: auto; }
+
+    h1 { font-size: 3.2rem; margin-bottom: 0.5em; text-align: center; }
+    h2 { font-size: 2.4rem; margin-bottom: 0.6em; color: var(--accent); text-align: center; }
+    h3 { font-size: 1.6rem; margin-bottom: 0.5em; color: var(--warning); }
+    p, li { font-size: 1.25rem; line-height: 1.7; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 0.35em 0; padding-left: 1.5em; position: relative; }
+    li::before { content: '\25B8'; position: absolute; left: 0; color: var(--accent); }
+    .subtitle { color: var(--text-muted); font-size: 1.4rem; text-align: center; }
+
+    code, pre { font-family: "Fira Code", "Cascadia Code", "Consolas", monospace; background: var(--code-bg); color: #E8E2DC; border-radius: 6px; }
+    code { padding: 2px 7px; font-size: 1.1rem; color: var(--accent); background: var(--accent2); }
+    pre { padding: 24px 28px; font-size: 0.95rem; line-height: 1.6; overflow-x: auto; width: 100%; max-width: 900px; border-left: 4px solid var(--accent); }
+
+    .content { max-width: 1000px; width: 100%; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 100%; max-width: 1000px; }
+    .card { background: var(--card-bg); border-radius: 12px; padding: 28px; box-shadow: 0 2px 8px var(--shadow); }
+    .card h3 { margin-bottom: 12px; }
+    .highlight { color: var(--accent); font-weight: 600; }
+    .green { color: var(--success); }
+    .tag { display: inline-block; background: var(--accent2); padding: 4px 14px; border-radius: 20px; font-size: 0.95rem; margin: 4px; color: var(--accent); font-weight: 600; }
+
+    .diagram { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 20px 0; }
+    .diagram .box { background: var(--card-bg); border: 2px solid var(--accent); border-radius: 10px; padding: 16px 24px; text-align: center; font-weight: 600; min-width: 130px; box-shadow: 0 2px 8px var(--shadow); }
+    .diagram .arrow { font-size: 1.8rem; color: var(--accent); }
+
+    table { border-collapse: collapse; width: 100%; max-width: 900px; margin: 12px 0; }
+    th, td { padding: 12px 18px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 1.1rem; }
+    th { color: var(--accent); font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--accent); transition: width 0.4s ease; z-index: 100; }
+    .nav { position: fixed; bottom: 24px; right: 32px; display: flex; gap: 10px; z-index: 100; }
+    .nav button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    .nav button:hover { background: #C4654A; }
+
+    .theme-toggle {
+      position: fixed; top: 16px; right: 16px; background: var(--card-bg); border: 2px solid var(--border-color);
+      border-radius: 50%; width: 44px; height: 44px; font-size: 1.3rem; cursor: pointer; z-index: 200;
+      display: flex; align-items: center; justify-content: center; transition: background 0.3s, border-color 0.3s;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
+
+    .close-btn {
+      position: fixed; top: 16px; left: 16px; background: var(--card-bg); border: 2px solid var(--border-color);
+      border-radius: 50%; width: 44px; height: 44px; font-size: 1.4rem; cursor: pointer; z-index: 200;
+      display: flex; align-items: center; justify-content: center; transition: background 0.3s, border-color 0.3s;
+      box-shadow: 0 2px 8px var(--shadow); text-decoration: none; color: var(--text-muted); line-height: 1;
+    }
+    .close-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .back-link {
+      display: inline-block; margin-top: 24px; padding: 14px 32px; background: var(--accent); color: #fff;
+      text-decoration: none; border-radius: 10px; font-size: 1.15rem; font-weight: 600; transition: background 0.2s;
+    }
+    .back-link:hover { background: #C4654A; }
+    .slide-counter { position: fixed; bottom: 28px; left: 32px; color: var(--text-muted); font-size: 0.95rem; z-index: 100; background: var(--card-bg); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 2px 8px var(--shadow); }
+
+    .title-fire { font-size: 5rem; margin-bottom: 0.1em; }
+    .logo-icon { font-size: 6rem; margin-bottom: 20px; display: block; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    .slide.active .animate { animation: fadeInUp 0.6s ease both; }
+    .slide.active .animate:nth-child(2) { animation-delay: 0.15s; }
+    .slide.active .animate:nth-child(3) { animation-delay: 0.3s; }
+    .slide.active .animate:nth-child(4) { animation-delay: 0.45s; }
+    .slide.active .animate:nth-child(5) { animation-delay: 0.6s; }
+
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 950px; width: 100%; }
+    .metric-card { background: var(--card-bg); border-radius: 12px; padding: 24px; border-top: 4px solid var(--accent); box-shadow: 0 2px 8px var(--shadow); }
+    .metric-card h3 { font-size: 1.3rem; }
+    .metric-card p { font-size: 1.05rem; color: var(--text-muted); margin-top: 6px; }
+    .metric-card code { font-size: 0.9rem; }
+
+    .bp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 950px; width: 100%; }
+    .bp-item { background: var(--card-bg); border-radius: 10px; padding: 18px 22px; font-size: 1.1rem; box-shadow: 0 2px 8px var(--shadow); }
+    .bp-item span { color: var(--accent); font-weight: 700; margin-right: 8px; }
+
+    @media (max-width: 768px) {
+      body { font-size: 18px; }
+      .slide { padding: 30px 24px; justify-content: flex-start; padding-top: 50px; padding-bottom: 60px; overflow-y: scroll; -webkit-overflow-scrolling: touch; }
+      h1 { font-size: 2.8rem; } h2 { font-size: 2.2rem; } h3 { font-size: 1.6rem; }
+      p, li { font-size: 1.3rem; line-height: 1.7; word-break: break-word; }
+      .title-fire { font-size: 3.5rem; } .logo-icon { font-size: 5rem; } .subtitle { font-size: 1.5rem; }
+      code { font-size: 1.05rem; padding: 3px 6px; word-break: break-all; }
+      pre { padding: 18px 16px; font-size: 1rem; line-height: 1.5; max-width: 100%; word-wrap: break-word; white-space: pre-wrap; }
+      .two-col { grid-template-columns: 1fr; gap: 18px; }
+      .metric-grid { grid-template-columns: 1fr; gap: 14px; }
+      .bp-grid { grid-template-columns: 1fr; gap: 12px; }
+      .card { padding: 20px; overflow-x: auto; word-break: break-word; } .card h3 { font-size: 1.4rem; } .card p { font-size: 1.2rem; }
+      .metric-card { padding: 20px; } .metric-card h3 { font-size: 1.4rem; } .metric-card p { font-size: 1.15rem; } .metric-card code { font-size: 1rem; }
+      .bp-item { padding: 16px 18px; font-size: 1.25rem; }
+      .diagram { flex-direction: column; gap: 8px; }
+      .diagram .arrow { transform: rotate(90deg); font-size: 1.6rem; }
+      .diagram .box { min-width: 80%; padding: 14px 20px; font-size: 1.2rem; }
+      table { font-size: 0.95rem; display: block; overflow-x: auto; max-width: 100%; } th, td { padding: 10px 12px; font-size: 0.95rem; white-space: normal; }
+      .nav-toggle { display: flex; }
+      .nav { display: none; }
+      .close-btn { display: none; }
+      .slide-counter { display: block; bottom: 18px; left: 16px; font-size: 0.85rem; background: var(--card-bg); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 2px 8px var(--shadow); }
+      [data-nav="visible"] .nav { display: flex; position: fixed; bottom: 14px; right: 68px; }
+      [data-nav="visible"] .close-btn { display: flex; }
+      [data-nav="visible"] .slide { padding-bottom: 120px; }
+      .content { max-width: 100%; }
+    }
+    @media (max-width: 480px) {
+      .slide { padding: 24px 16px; padding-top: 40px; padding-bottom: 60px; }
+      h1 { font-size: 2.4rem; } h2 { font-size: 1.9rem; } h3 { font-size: 1.4rem; }
+      p, li { font-size: 1.2rem; line-height: 1.65; }
+      pre { font-size: 0.9rem; padding: 14px 12px; } code { font-size: 1.05rem; }
+      .title-fire { font-size: 2.8rem; } .logo-icon { font-size: 4rem; } .subtitle { font-size: 1.3rem; }
+      .tag { font-size: 1.1rem; padding: 5px 14px; }
+      .bp-item { font-size: 1.15rem; } .card p, .metric-card p { font-size: 1.1rem; }
+      .diagram .box { font-size: 1.1rem; } table, th, td { font-size: 1.05rem; }
+    }
+
+    .nav-toggle {
+      display: none; position: fixed; bottom: 16px; right: 16px; background: var(--card-bg);
+      border: 2px solid var(--border-color); border-radius: 50%; width: 44px; height: 44px;
+      font-size: 1.2rem; cursor: pointer; z-index: 200; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px var(--shadow); color: var(--text-muted); transition: background 0.3s, border-color 0.3s;
+    }
+    .nav-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+body{height:auto;overflow:auto;} main{max-width:1140px;margin:auto;padding:40px 28px 80px;} .path-header{padding:34px 0;text-align:center;}.path-header h1{font-size:clamp(2.3rem,5vw,3.5rem);}.path-header p{max-width:850px;margin:14px auto;font-size:1.1rem;}.eyebrow{font-size:.875rem!important;text-transform:uppercase;letter-spacing:.12em;color:var(--text-muted);font-weight:650;}.path-stats{display:flex;justify-content:center;flex-wrap:wrap;gap:36px;margin:28px 0;}.path-stats strong{font-size:2.2rem;display:block;color:var(--accent);}.path-stats span{font-size:.95rem;color:var(--text-muted);}.path-controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:24px 0 38px;}.path-controls button,.home-link{font:inherit;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text);padding:12px 20px;border-radius:9px;cursor:pointer;text-decoration:none;}.path-controls button[aria-pressed="true"]{background:#a94e32;color:white;border-color:#a94e32;}.level-section{margin-bottom:46px;}.level-heading{display:flex;gap:18px;align-items:center;margin:22px 0;}.level-heading h2{font-size:1.6rem;text-align:left;margin-bottom:6px;}.level-heading p{font-size:1rem;color:var(--text-muted);}.level-number{border:1px solid var(--border-color);border-radius:12px;padding:14px;background:var(--accent2);font-size:1.3rem;font-weight:700;}.path-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;}.path-card{display:flex;flex-direction:column;gap:12px;padding:26px;border:1px solid var(--border-color);border-top:4px solid var(--accent);border-radius:14px;background:var(--card-bg);color:var(--text);text-decoration:none;box-shadow:0 3px 12px var(--shadow);}.path-card:hover{border-color:var(--accent);}.path-card h3{font-size:1.4rem;}.path-card p{font-size:1rem;line-height:1.6;}.path-card .card-meta{font-size:.875rem;color:var(--text-muted);}.path-card .card-meta:first-of-type{margin-top:auto;}.path-guide{background:var(--card-bg);border:1px solid var(--border-color);border-radius:12px;padding:24px;margin:24px 0;}.path-guide h2{font-size:1.5rem;text-align:left;}.path-guide p,.path-guide li{font-size:1rem;}.path-guide a{color:var(--text);overflow-wrap:anywhere;}.path-guide summary{font-size:1.1rem;font-weight:650;cursor:pointer;}.path-guide table{max-width:none;}.path-guide td,.path-guide th{font-size:.9rem;}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px;}[hidden]{display:none!important;}@media(max-width:900px){.path-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}@media(max-width:600px){main{padding:28px 16px 60px;}.path-grid{grid-template-columns:1fr;}.path-header{padding-top:45px;}.path-stats{gap:20px;}.path-header p{font-size:1rem;}.path-guide table{display:block;overflow-x:auto;}.path-controls button{padding:10px 16px;}}</style></head><body>
+<button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">&#x263E;</button><main><a class="home-link" href="index.html">All courses</a><header class="path-header"><p class="eyebrow">Learning Hub · Independent study pathway</p><h1>Cybersecurity, from L1 to L4</h1><p>Learn the foundations, inspect evidence, practice investigations and develop security judgment. Each course includes original lessons, worked examples, reproducible exercises and checks with explanations.</p><div class="path-stats"><div><strong>12</strong><span>courses</span></div><div><strong>108</strong><span>modules and labs</span></div><div><strong>216</strong><span>knowledge checks</span></div><div><strong>12</strong><span>capstone projects</span></div></div></header>
+<nav class="path-controls" aria-label="Filter by level"><button data-filter="all" aria-pressed="true">All levels</button><button data-filter="1" aria-pressed="false">L1</button><button data-filter="2" aria-pressed="false">L2</button><button data-filter="3" aria-pressed="false">L3</button><button data-filter="4" aria-pressed="false">L4</button></nav>
+<div class="path-guide"><h2>Choose your starting point</h2><p>New to cyber? Start with Intro to Cyber, then Linux and Python. Web and AI provide complementary foundations. Continue with Network Research before selecting a Level 3 specialization. Move to Level 4 when you can interpret network traffic, authentication events and host evidence.</p><p>Each module has a lab answer check and two knowledge checks. Progress and notes stay in your browser. Export notes from the course review page. The hub’s optional Offline mode saves these courses for reading; external reference sites and local lab tools need their own access or installation.</p></div>
+<section class="level-section" data-level="1"><div class="level-heading"><span class="level-number">L1</span><div><h2>Foundations</h2><p>Build the networking, Linux, programming, web and AI vocabulary used throughout the pathway.</p></div></div><div class="path-grid"><a class="path-card" href="cyber-xe101.html" data-course="XE101"><p class="eyebrow">XE101 · Level 1</p><h3>🛡️ Intro to Cyber</h3><p>Build networking literacy through packet timelines, addressing exercises and evidence-based exposure analysis.</p><p class="card-meta">9 modules · 9 labs · 18 knowledge checks</p><p class="card-meta" data-progress="XE101">Start learning</p></a><a class="path-card" href="cyber-xe103.html" data-course="XE103"><p class="eyebrow">XE103 · Level 1</p><h3>🛡️ Linux Fundamentals</h3><p>Develop practical Linux command-line skills with reproducible files, log pipelines and small Bash programs.</p><p class="card-meta">7 modules · 7 labs · 14 knowledge checks</p><p class="card-meta" data-progress="XE103">Start learning</p></a><a class="path-card" href="cyber-xe105.html" data-course="XE105"><p class="eyebrow">XE105 · Level 1</p><h3>🛡️ Python Fundamentals</h3><p>Learn Python by implementing small, auditable data-processing tools with explicit validation and reproducible fixtures.</p><p class="card-meta">8 modules · 8 labs · 16 knowledge checks</p><p class="card-meta" data-progress="XE105">Start learning</p></a><a class="path-card" href="cyber-xe107.html" data-course="XE107"><p class="eyebrow">XE107 · Level 1</p><h3>🛡️ Web Fundamentals</h3><p>Understand the complete request-to-database path through local HTTP, HTML, JavaScript, PHP and SQL exercises.</p><p class="card-meta">5 modules · 5 labs · 10 knowledge checks</p><p class="card-meta" data-progress="XE107">Start learning</p></a><a class="path-card" href="cyber-xe109.html" data-course="XE109"><p class="eyebrow">XE109 · Level 1</p><h3>🛡️ AI Fundamentals</h3><p>Understand and evaluate AI systems through transparent calculations, synthetic outputs and explicit trust boundaries.</p><p class="card-meta">6 modules · 6 labs · 12 knowledge checks</p><p class="card-meta" data-progress="XE109">Start learning</p></a></div></section><section class="level-section" data-level="2"><div class="level-heading"><span class="level-number">L2</span><div><h2>Network research</h2><p>Connect the foundations to network inspection, service discovery, authentication and defensive controls.</p></div></div><div class="path-grid"><a class="path-card" href="cyber-nx201.html" data-course="NX201"><p class="eyebrow">NX201 · Level 2</p><h3>🌐 Network Research</h3><p>Observe hosts, explain traffic, validate controls, and report evidence.</p><p class="card-meta">10 modules · 10 labs · 20 knowledge checks</p><p class="card-meta" data-progress="NX201">Start learning</p></a></div></section><section class="level-section" data-level="3"><div class="level-heading"><span class="level-number">L3</span><div><h2>Professional practice</h2><p>Choose a specialization: Windows investigation, SOC operations or authorized penetration testing.</p></div></div><div class="path-grid"><a class="path-card" href="cyber-nx212.html" data-course="NX212"><p class="eyebrow">NX212 · Level 3</p><h3>🔎 Windows Forensics</h3><p>Reconstruct Windows activity from preserved, corroborated evidence.</p><p class="card-meta">11 modules · 11 labs · 22 knowledge checks</p><p class="card-meta" data-progress="NX212">Start learning</p></a><a class="path-card" href="cyber-nx220.html" data-course="NX220"><p class="eyebrow">NX220 · Level 3</p><h3>🛡️ SOC Analyst</h3><p>Turn telemetry into tested detections and evidence-led response decisions.</p><p class="card-meta">10 modules · 10 labs · 20 knowledge checks</p><p class="card-meta" data-progress="NX220">Start learning</p></a><a class="path-card" href="cyber-zx301.html" data-course="ZX301"><p class="eyebrow">ZX301 · Level 3</p><h3>🧪 Penetration Testing</h3><p>Plan a bounded assessment, inspect services, reproduce a local access flaw, interpret session evidence and verify fixes.</p><p class="card-meta">9 modules · 9 labs · 18 knowledge checks</p><p class="card-meta" data-progress="ZX301">Start learning</p></a></div></section><section class="level-section" data-level="4"><div class="level-heading"><span class="level-number">L4</span><div><h2>Advanced investigation and security</h2><p>Extend your practice into Linux evidence, network investigations and Active Directory security.</p></div></div><div class="path-grid"><a class="path-card" href="cyber-nx215.html" data-course="NX215"><p class="eyebrow">NX215 · Level 4</p><h3>🔎 Linux Forensics</h3><p>Investigate Linux incidents with preserved evidence, reproducible timelines, file and network artifacts, and live-memory reasoning.</p><p class="card-meta">9 modules · 9 labs · 18 knowledge checks</p><p class="card-meta" data-progress="NX215">Start learning</p></a><a class="path-card" href="cyber-nx216.html" data-course="NX216"><p class="eyebrow">NX216 · Level 4</p><h3>🔎 Network Forensics</h3><p>Reconstruct network incidents across packet captures, encrypted sessions, wireless networks, email, infrastructure and cloud logs.</p><p class="card-meta">14 modules · 14 labs · 28 knowledge checks</p><p class="card-meta" data-progress="NX216">Start learning</p></a><a class="path-card" href="cyber-zx305.html" data-course="ZX305"><p class="eyebrow">ZX305 · Level 4</p><h3>🛡️ Network Security</h3><p>Assess enterprise network and Active Directory security through subnet design, authentication mechanics, read-only inventory and evidence-based attack-path analysis.</p><p class="card-meta">10 modules · 10 labs · 20 knowledge checks</p><p class="card-meta" data-progress="ZX305">Start learning</p></a></div></section>
+<section class="path-guide"><h2>Source scope and independence</h2><p>The 12 courses map to the L1–L4 offerings in the <a href="https://www.thinkcyber-innovations.com/cybersecurity-training-catalog" target="_blank" rel="noopener noreferrer">ThinkCyber Innovations catalog</a>, checked 2026-11-29. Web Fundamentals and AI Fundamentals are listed there on request. Security Awareness is outside the level structure; the Group-only SOC AI and AI Engineering entries are not part of this catalog scope.</p><p>The official public PDFs list all 108 module headings and 330 of 841 advertised topic headings. The remaining 511 headings, private books and Cyberium labs are not publicly disclosed. This pathway teaches the verified public scope with independently authored material; it does not include ThinkCyber delivery, endorsement, commercial lab access or certification.</p><details><summary>Compare the verified source outlines</summary><table><thead><tr><th>Code</th><th>Course</th><th>Modules</th><th>Public / advertised topics</th><th>Official PDF</th></tr></thead><tbody><tr><td>XE101</td><td>Intro to Cyber</td><td>9</td><td>27 / 50</td><td><a href="https://thinkcybergroup.com/assets/syllabus/XE101-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>XE103</td><td>Linux Fundamentals</td><td>7</td><td>28 / 44</td><td><a href="https://thinkcybergroup.com/assets/syllabus/XE103-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>XE105</td><td>Python Fundamentals</td><td>8</td><td>32 / 47</td><td><a href="https://thinkcybergroup.com/assets/syllabus/XE105-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>XE107</td><td>Web Fundamentals</td><td>5</td><td>25 / 39</td><td><a href="https://thinkcybergroup.com/assets/syllabus/XE107-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>XE109</td><td>AI Fundamentals</td><td>6</td><td>24 / 73</td><td><a href="https://thinkcybergroup.com/assets/syllabus/XE109-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261109</a></td></tr><tr><td>NX201</td><td>Network Research</td><td>10</td><td>30 / 73</td><td><a href="https://thinkcybergroup.com/assets/syllabus/NX201-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>NX212</td><td>Windows Forensics</td><td>11</td><td>22 / 82</td><td><a href="https://thinkcybergroup.com/assets/syllabus/NX212-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>NX220</td><td>SOC Analyst</td><td>10</td><td>30 / 73</td><td><a href="https://thinkcybergroup.com/assets/syllabus/NX220-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>ZX301</td><td>Penetration Testing</td><td>9</td><td>27 / 85</td><td><a href="https://thinkcybergroup.com/assets/syllabus/ZX301-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>NX215</td><td>Linux Forensics</td><td>9</td><td>27 / 84</td><td><a href="https://thinkcybergroup.com/assets/syllabus/NX215-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>NX216</td><td>Network Forensics</td><td>14</td><td>28 / 123</td><td><a href="https://thinkcybergroup.com/assets/syllabus/NX216-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr><tr><td>ZX305</td><td>Network Security</td><td>10</td><td>30 / 68</td><td><a href="https://thinkcybergroup.com/assets/syllabus/ZX305-syllabus.pdf" target="_blank" rel="noopener noreferrer">V261012</a></td></tr></tbody></table><p>Network Research has 11 headings on its Innovations page versus 10 in its dated PDF; TCP/IP is included within the traffic module here. Linux Forensics uses the dated PDF sequence and also covers the website’s scripting, live-analysis and security topics. Each course records its specific source differences.</p></details></section>
+</main><script>const PATH_COURSES=[{"code":"XE101","modules":[{"id":"m01","correct":[1,2]},{"id":"m02","correct":[1,2]},{"id":"m03","correct":[0,1]},{"id":"m04","correct":[0,2]},{"id":"m05","correct":[1,2]},{"id":"m06","correct":[1,2]},{"id":"m07","correct":[1,2]},{"id":"m08","correct":[1,0]},{"id":"m09","correct":[1,0]}]},{"code":"XE103","modules":[{"id":"m01","correct":[1,2]},{"id":"m02","correct":[0,0]},{"id":"m03","correct":[1,0]},{"id":"m04","correct":[0,1]},{"id":"m05","correct":[1,0]},{"id":"m06","correct":[0,1]},{"id":"m07","correct":[0,1]}]},{"code":"XE105","modules":[{"id":"m01","correct":[1,1]},{"id":"m02","correct":[1,2]},{"id":"m03","correct":[1,2]},{"id":"m04","correct":[1,0]},{"id":"m05","correct":[0,0]},{"id":"m06","correct":[1,1]},{"id":"m07","correct":[0,1]},{"id":"m08","correct":[0,1]}]},{"code":"XE107","modules":[{"id":"m01","correct":[0,0]},{"id":"m02","correct":[0,1]},{"id":"m03","correct":[1,1]},{"id":"m04","correct":[1,1]},{"id":"m05","correct":[0,1]}]},{"code":"XE109","modules":[{"id":"m01","correct":[1,0]},{"id":"m02","correct":[1,2]},{"id":"m03","correct":[1,1]},{"id":"m04","correct":[1,1]},{"id":"m05","correct":[1,0]},{"id":"m06","correct":[0,1]}]},{"code":"NX201","modules":[{"id":"m01","correct":[1,0]},{"id":"m02","correct":[1,1]},{"id":"m03","correct":[1,0]},{"id":"m04","correct":[2,0]},{"id":"m05","correct":[2,0]},{"id":"m06","correct":[1,1]},{"id":"m07","correct":[1,0]},{"id":"m08","correct":[1,0]},{"id":"m09","correct":[1,0]},{"id":"m10","correct":[0,0]}]},{"code":"NX212","modules":[{"id":"m01","correct":[0,0]},{"id":"m02","correct":[1,0]},{"id":"m03","correct":[1,0]},{"id":"m04","correct":[1,0]},{"id":"m05","correct":[1,0]},{"id":"m06","correct":[0,0]},{"id":"m07","correct":[1,0]},{"id":"m08","correct":[1,0]},{"id":"m09","correct":[1,0]},{"id":"m10","correct":[1,0]},{"id":"m11","correct":[1,0]}]},{"code":"NX220","modules":[{"id":"m01","correct":[1,0]},{"id":"m02","correct":[1,0]},{"id":"m03","correct":[0,0]},{"id":"m04","correct":[1,0]},{"id":"m05","correct":[1,0]},{"id":"m06","correct":[1,0]},{"id":"m07","correct":[1,0]},{"id":"m08","correct":[1,0]},{"id":"m09","correct":[1,0]},{"id":"m10","correct":[0,0]}]},{"code":"ZX301","modules":[{"id":"m01","correct":[1,2]},{"id":"m02","correct":[1,0]},{"id":"m03","correct":[2,0]},{"id":"m04","correct":[1,2]},{"id":"m05","correct":[1,0]},{"id":"m06","correct":[0,1]},{"id":"m07","correct":[1,2]},{"id":"m08","correct":[1,1]},{"id":"m09","correct":[1,0]}]},{"code":"NX215","modules":[{"id":"m01","correct":[1,1]},{"id":"m02","correct":[2,0]},{"id":"m03","correct":[1,2]},{"id":"m04","correct":[1,2]},{"id":"m05","correct":[2,0]},{"id":"m06","correct":[1,2]},{"id":"m07","correct":[0,1]},{"id":"m08","correct":[1,1]},{"id":"m09","correct":[1,1]}]},{"code":"NX216","modules":[{"id":"m01","correct":[1,2]},{"id":"m02","correct":[1,2]},{"id":"m03","correct":[0,1]},{"id":"m04","correct":[1,2]},{"id":"m05","correct":[0,1]},{"id":"m06","correct":[0,1]},{"id":"m07","correct":[1,1]},{"id":"m08","correct":[1,1]},{"id":"m09","correct":[1,2]},{"id":"m10","correct":[1,1]},{"id":"m11","correct":[1,1]},{"id":"m12","correct":[1,1]},{"id":"m13","correct":[1,1]},{"id":"m14","correct":[1,1]}]},{"code":"ZX305","modules":[{"id":"m01","correct":[1,0]},{"id":"m02","correct":[1,1]},{"id":"m03","correct":[0,1]},{"id":"m04","correct":[1,2]},{"id":"m05","correct":[0,1]},{"id":"m06","correct":[0,1]},{"id":"m07","correct":[1,0]},{"id":"m08","correct":[1,1]},{"id":"m09","correct":[1,1]},{"id":"m10","correct":[1,1]}]}];
+function readPreference(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(e){return fallback;}}
+function applyTheme(value){document.documentElement.setAttribute('data-theme',value);document.getElementById('themeToggle').innerHTML=value==='dark'?'&#x2600;':'&#x263E;';}
+applyTheme(readPreference('theme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+document.getElementById('themeToggle').addEventListener('click',()=>{const value=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';applyTheme(value);try{localStorage.setItem('theme',value);}catch(e){}});
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));document.querySelectorAll('[data-level]').forEach(section=>section.hidden=button.dataset.filter!=='all'&&section.dataset.level!==button.dataset.filter);}));
+function updateProgress(){PATH_COURSES.forEach(c=>{try{const state=JSON.parse(localStorage.getItem('learn-cyber:'+c.code+':v1')||'null');if(!state)return;const done=c.modules.filter(m=>state.labs?.[m.id]===true&&m.correct.every((answer,i)=>state.answers?.[m.id+':'+i]===answer)).length;document.querySelector('[data-progress="'+c.code+'"]').textContent=done+' / '+c.modules.length+' modules passed';}catch(e){}});}
+updateProgress();window.addEventListener('pageshow',updateProgress);window.addEventListener('storage',updateProgress);
+</script></body></html>

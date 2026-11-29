@@ -1,0 +1,1114 @@
+{
+  "code": "NX216",
+  "level": 4,
+  "title": "Network Forensics",
+  "filename": "cyber-nx216.html",
+  "icon": "🔎",
+  "description": "Reconstruct network incidents across packet captures, encrypted sessions, wireless networks, email, infrastructure and cloud logs.",
+  "prerequisites": [
+    "TCP/IP, DNS and subnet fundamentals",
+    "Basic Linux/Windows usage and Python 3",
+    "Optional Wireshark or TShark for inspecting the generated offline capture"
+  ],
+  "outcomes": [
+    "Interpret IPv6, routing, NAT and wireless observations in their capture context",
+    "Preserve and analyze packet evidence using filters, reassembly and offline tools",
+    "Distinguish encrypted metadata from authorized decrypted content",
+    "Correlate mail, IDS, router and cloud records without overstating attribution",
+    "Create reproducible packet fixtures and an evidence-backed incident timeline"
+  ],
+  "tools": [
+    "Python 3 standard library",
+    "Wireshark or TShark (optional local capture inspection)",
+    "Scapy (optional offline example)",
+    "Suricata EVE and Cisco/cloud configuration exports"
+  ],
+  "source": {
+    "catalogUrl": "https://www.thinkcyber-innovations.com/cybersecurity-training-catalog",
+    "courseUrl": "https://www.thinkcyber-innovations.com/nx216-network-forensics",
+    "syllabusUrl": "https://thinkcybergroup.com/assets/syllabus/NX216-syllabus.pdf",
+    "version": "V261012",
+    "date": "2026-10-12",
+    "checkedAt": "2026-11-29",
+    "moduleCount": 14,
+    "topicCount": 123,
+    "visibleTopicCount": 28,
+    "limitations": [
+      "The public one-page PDF names all 14 modules but omits 95 of 123 topic headings. Undisclosed lessons, lab tasks and assessments cannot be verified.",
+      "These are original Learning Hub lessons and synthetic exercises. They do not reproduce Cyberium facilities or confer ThinkCyber or City & Guilds certification.",
+      "Module sequence agrees between Innovations page and HQ PDF; Wi-Fi/WiFi is a spelling difference.",
+      "Innovations Cloud Security description includes AWS, Azure and GCP; HQ PDF publicly names AWS EC2, security groups and IAM. Include multi-cloud log reasoning without claiming unseen product labs.",
+      "Website describes Tor/I2P investigation; PDF's displayed DarkNet examples focus on VPN/SSH tunneling. Both can be covered through original analytical exercises."
+    ]
+  },
+  "references": [
+    {
+      "title": "TShark manual",
+      "url": "https://www.wireshark.org/docs/man-pages/tshark.html"
+    },
+    {
+      "title": "Suricata EVE JSON documentation",
+      "url": "https://docs.suricata.io/en/latest/output/eve/eve-json-output.html"
+    },
+    {
+      "title": "Scapy packet construction and PCAP usage",
+      "url": "https://scapy.readthedocs.io/en/latest/usage.html"
+    },
+    {
+      "title": "AWS VPC Flow Logs basics",
+      "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-basics.html"
+    },
+    {
+      "title": "AWS VPC Flow Logs limitations",
+      "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html"
+    },
+    {
+      "title": "Azure virtual network flow logs",
+      "url": "https://learn.microsoft.com/en-us/azure/network-watcher/vnet-flow-logs-overview"
+    },
+    {
+      "title": "Google Cloud VPC Flow Logs",
+      "url": "https://cloud.google.com/vpc/docs/flow-logs"
+    }
+  ],
+  "modules": [
+    {
+      "id": "m01",
+      "sourceTitle": "IPv6",
+      "title": "Read IPv6 evidence in the right scope",
+      "objective": "Normalize IPv6 addresses and distinguish prefix membership from device identity.",
+      "sourceTopics": [
+        "IPv6 simulation",
+        "Address representation"
+      ],
+      "lessons": [
+        {
+          "title": "Address text is not address identity",
+          "body": "IPv6 addresses contain 128 bits, commonly written as hexadecimal groups. Leading zeros may be omitted and one continuous run of zero groups may be compressed. Two different-looking strings can therefore represent the same address. Normalize with an address parser before grouping evidence. A prefix length selects the network portion; a /64 does not mean that only 64 devices exist. The 2001:db8::/32 range in this lesson is reserved for documentation."
+        },
+        {
+          "title": "Neighbor and routing context",
+          "body": "IPv6 uses Neighbor Discovery over ICMPv6 rather than IPv4 ARP. Link-local addresses are meaningful on a link and may require an interface scope to identify the correct path. Router advertisements and address configuration influence what traffic is possible. Blocking every ICMPv6 message can break necessary functions; investigate the specific message and trust boundary. A capture on one VLAN cannot establish what occurred on another VLAN without additional visibility."
+        },
+        {
+          "title": "Transition and attribution limits",
+          "body": "Dual-stack hosts may use IPv4 and IPv6 at different moments. Translation or tunneling can change the addresses visible at a sensor, so collect transition-device configuration and both relevant logs. Temporary IPv6 addresses can change over time and multiple addresses may belong to one host. Correlate address leases, endpoint records and timestamps rather than declaring that one address equals one person. This lab simulates address membership without sending packets."
+        }
+      ],
+      "example": {
+        "title": "Equivalent addresses",
+        "code": "2001:0db8:0042:0000:0000:0000:0000:000a\n2001:db8:42::a\nNetwork: 2001:db8:42::/64",
+        "explanation": "Both strings identify the same address and fall inside the shown prefix. Neither string alone identifies the device owner."
+      },
+      "lab": {
+        "title": "Normalize and count a prefix",
+        "setup": "Python 3 with the standard ipaddress module.",
+        "steps": [
+          "Predict which of the three observations belong to the prefix.",
+          "Run the code and inspect the compressed forms.",
+          "Explain why fe80::a requires link context."
+        ],
+        "code": "import ipaddress\nprefix = ipaddress.ip_network(\"2001:db8:42::/64\")\nobserved = [\"2001:0db8:0042:0:0:0:0:a\", \"2001:db8:42::b\", \"fe80::a\"]\nmatches = [ipaddress.ip_address(s) for s in observed if ipaddress.ip_address(s) in prefix]\nprint(\"count:\", len(matches))\nprint(\"addresses:\", \",\".join(a.compressed for a in matches))\n",
+        "expected": "count: 2; addresses: 2001:db8:42::a,2001:db8:42::b",
+        "solution": "Use parsed addresses rather than string-prefix matching. The two documentation addresses share the /64; the link-local address does not. Address normalization prevents duplicate groups caused by different notation. A link-local observation still needs the interface or segment on which it was observed to support a useful network conclusion.",
+        "check": {
+          "question": "How many observations are in the specified /64?",
+          "answer": "2",
+          "aliases": [
+            "two"
+          ],
+          "explanation": "Exactly the two 2001:db8:42 addresses belong to the prefix."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Two text strings compress to the same IPv6 address. How should an analyst aggregate them?",
+          "options": [
+            "As two hosts",
+            "As one normalized address, retaining original observations",
+            "As one person"
+          ],
+          "correct": 1,
+          "explanation": "Normalization prevents duplicate address groups without proving host or human identity."
+        },
+        {
+          "question": "An IPv6 capture contains no ARP. What does that imply?",
+          "options": [
+            "IPv6 networking is broken",
+            "All neighbors are hidden",
+            "Nothing unusual by itself; IPv6 uses Neighbor Discovery"
+          ],
+          "correct": 2,
+          "explanation": "ARP is an IPv4 mechanism; inspect ICMPv6 and interface context instead."
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "sourceTitle": "Advanced Wireshark",
+      "title": "Move from packets to conversations",
+      "objective": "Reassemble a small supplied stream and explain why packet order, service labels and plaintext fields need validation.",
+      "sourceTopics": [
+        "Cleartext exposure",
+        "Service discovery"
+      ],
+      "lessons": [
+        {
+          "title": "Choose the right analysis unit",
+          "body": "Packet, flow and application transaction answer different questions. A packet is one observation; a TCP stream combines related bytes; an HTTP request may span packets or share a connection with other requests. Capture order may differ from sequence order, and retransmissions can repeat bytes. Wireshark conversation and follow-stream views help organize evidence, but missing segments and out-of-order capture still limit reconstruction. Preserve the original capture before exporting any derived object."
+        },
+        {
+          "title": "Filters and service discovery",
+          "body": "Use endpoint, port, protocol and time filters to narrow a hypothesis. A common port suggests a service but does not prove it: protocol decoding and server behavior provide stronger evidence. Service discovery in forensics can be passive, inferred from observed requests and replies, without scanning a live network. Check whether a display filter hides the beginning of a conversation before concluding that the beginning never occurred."
+        },
+        {
+          "title": "Cleartext exposure is a specific finding",
+          "body": "A readable credential in an application stream demonstrates exposure at the capture point. Base64 is reversible encoding, so an HTTP Basic value remains readable without cryptographic secrets when transport is cleartext. Use only synthetic credentials in training. In a real case, restrict access to the capture and derived artifacts. Evidence of exposure does not prove another party observed or used the credential; report the demonstrated risk and needed follow-up separately."
+        }
+      ],
+      "example": {
+        "title": "Two pieces of one request",
+        "code": "seq=1020: Authorization: Basic ZGVtbzp0cmFpbmluZw==\\r\\n\\r\\n\nseq=1000: GET /demo HTTP/1.1\\r\\n",
+        "explanation": "The demonstration sorts conceptual segments by sequence before decoding the Basic field. A production TCP reassembler must additionally handle byte offsets, overlap, retransmission and gaps."
+      },
+      "lab": {
+        "title": "Recover a synthetic username",
+        "setup": "Python 3; the fragments are a simplified ordered-message model, not a replacement for TCP reassembly.",
+        "steps": [
+          "Run the reconstruction and decoding.",
+          "Reverse the list order and verify the output is unchanged.",
+          "State what would be missing from this model if a fragment were lost."
+        ],
+        "code": "import base64\nfragments = [\n    (1020, \"Authorization: Basic ZGVtbzp0cmFpbmluZw==\\r\\n\\r\\n\"),\n    (1000, \"GET /demo HTTP/1.1\\r\\n\")\n]\nmessage = \"\".join(text for _, text in sorted(fragments))\nfield = next(line for line in message.splitlines() if line.startswith(\"Authorization: Basic \"))\ndecoded = base64.b64decode(field.split()[-1], validate=True).decode()\nprint(\"username:\", decoded.split(\":\", 1)[0])\n",
+        "expected": "username: demo",
+        "solution": "Sorting the fragments reconstructs the supplied message, and Base64 decoding yields demo:training. The username is demo. A real parser needs sequence-length checks and loss handling; the example intentionally assumes complete, nonoverlapping pieces. The result proves that this synthetic value is recoverable from cleartext, not that any real credential was compromised.",
+        "check": {
+          "question": "Which username is encoded in the request?",
+          "answer": "demo",
+          "aliases": [],
+          "explanation": "The decoded training string is demo:training."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A display filter hides the initial SYN. What conclusion is justified?",
+          "options": [
+            "The connection had no handshake",
+            "The filtered view alone cannot establish whether the handshake was captured",
+            "TCP encryption removed the SYN"
+          ],
+          "correct": 1,
+          "explanation": "Filters alter visibility; inspect the complete capture and collection context."
+        },
+        {
+          "question": "Traffic on port 443 is labeled unknown by the decoder. What should happen next?",
+          "options": [
+            "Assume HTTPS with certainty",
+            "Treat it as malicious automatically",
+            "Inspect protocol bytes and configuration before classifying the service"
+          ],
+          "correct": 2,
+          "explanation": "Ports are conventions, not definitive application identities."
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "sourceTitle": "Advanced Networking",
+      "title": "Follow evidence through network topology",
+      "objective": "Apply longest-prefix routing and identify where DNS, VLAN and asymmetric-path evidence should be collected.",
+      "sourceTopics": [
+        "Packet analysis",
+        "DNS/web discovery"
+      ],
+      "lessons": [
+        {
+          "title": "A route is a decision with context",
+          "body": "A router evaluates destination prefixes and selects a matching route according to its forwarding rules. In a simple single-table example, the most specific prefix wins; default routing is the fallback. Enterprise networks add policy routing, VRFs, dynamic routing and equal-cost paths. Document the routing table and its time of capture. A route observed after an incident may differ from the route in effect during the event."
+        },
+        {
+          "title": "Segmentation changes visibility",
+          "body": "VLANs separate broadcast domains; inter-VLAN traffic passes through a routed boundary unless another bridge or tunnel changes the path. A mirror port can miss traffic, drop packets or capture only one direction. Asymmetric routing means requests and responses may traverse different devices. Distinguish a network outage from a collection gap by checking both the topology and sensor placement. OSPF or EIGRP changes matter when they alter the forwarding path or its trust assumptions."
+        },
+        {
+          "title": "DNS and applications create additional joins",
+          "body": "A DNS answer maps a name to addresses at a particular time and vantage point. Caches, split-horizon answers and TTLs can change what different clients see. A Host header or TLS server name can connect an address to an application, but neither alone proves ownership or user intent. Passive web discovery should combine recorded DNS, protocol metadata and asset inventory. This lesson routes a synthetic destination without probing any host."
+        }
+      ],
+      "example": {
+        "title": "A more specific path",
+        "code": "0.0.0.0/0 -> edge\n10.20.0.0/16 -> core\n10.20.30.0/24 -> vlan30\nDestination: 10.20.30.44",
+        "explanation": "All three prefixes match, but the /24 is most specific. Its interface is the relevant next observation point in this simplified table."
+      },
+      "lab": {
+        "title": "Select the most specific route",
+        "setup": "Python 3; a static routing model without policy routing or ECMP.",
+        "steps": [
+          "Compute the matching route manually.",
+          "Run the code.",
+          "Remove the /24 entry and identify the new path and the evidence location it suggests."
+        ],
+        "code": "import ipaddress\nroutes = [(\"0.0.0.0/0\", \"edge\"), (\"10.20.0.0/16\", \"core\"), (\"10.20.30.0/24\", \"vlan30\")]\ndestination = ipaddress.ip_address(\"10.20.30.44\")\nmatches = [(ipaddress.ip_network(net), interface) for net, interface in routes if destination in ipaddress.ip_network(net)]\nselected = max(matches, key=lambda row: row[0].prefixlen)\nprint(selected[1])\n",
+        "expected": "vlan30; after removing the /24, core is selected.",
+        "solution": "The maximum prefix length among matches is 24, selecting vlan30. Removing it leaves the /16 route as the best match. In an investigation, collect forwarding state and traffic evidence at the selected boundary, then check whether return traffic follows the same path. The simplified model cannot decide policy-routing or historical-state questions.",
+        "check": {
+          "question": "Which interface is selected in the original fixture?",
+          "answer": "vlan30",
+          "aliases": [],
+          "explanation": "Its /24 route is more specific than /16 or /0."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A sensor sees requests but no replies. What is a plausible explanation besides no response?",
+          "options": [
+            "Asymmetric routing or a one-direction capture",
+            "DNS always removes reply packets",
+            "TLS makes IP packets disappear"
+          ],
+          "correct": 0,
+          "explanation": "Visibility and path differences can explain missing directionality."
+        },
+        {
+          "question": "Yesterday’s DNS answer differs from today’s. What should the report use for the incident?",
+          "options": [
+            "Only today’s answer",
+            "The answer and cache context observed at the incident time",
+            "Whichever address looks suspicious"
+          ],
+          "correct": 1,
+          "explanation": "DNS is time- and vantage-dependent; contemporaneous evidence is stronger."
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "sourceTitle": "HTTPS",
+      "title": "Investigate encrypted web sessions honestly",
+      "objective": "Separate TLS negotiation metadata, certificate validation and content obtainable only through authorized decryption.",
+      "sourceTopics": [
+        "Authorized decrypted-file analysis",
+        "TLS negotiation"
+      ],
+      "lessons": [
+        {
+          "title": "Metadata survives some encryption boundaries",
+          "body": "TLS encrypts application traffic, but a capture may still expose connection endpoints, timing, sizes and portions of negotiation. Visibility depends on the negotiated protocol and features, so never assume every hostname or certificate is always visible. A client’s offered versions are proposals; the server’s selected version describes the negotiated session. Protocol labels alone do not establish that certificate validation succeeded or that the endpoint was trustworthy."
+        },
+        {
+          "title": "Decryption requires the right material",
+          "body": "Modern ephemeral key exchange generally means a server private key alone cannot retrospectively decrypt a capture. Authorized endpoint session secrets can enable analysis of compatible captured sessions, but collecting them creates sensitive material that must be protected. A TLS-intercepting proxy creates separate trust and privacy considerations. Use the application’s approved test environment and document how plaintext was obtained; do not present a simulated plaintext export as recovered ciphertext."
+        },
+        {
+          "title": "From certificates to extracted evidence",
+          "body": "Check the certificate chain, expected name, validity interval and validation result in the context of the connection. A trusted certificate does not prove benign application behavior. When plaintext is legitimately available, preserve the original encrypted capture, secret provenance and derived object hashes. Detecting downgrade or interception requires comparison with expected behavior and endpoint evidence. One unexpected certificate may reflect an authorized inspection proxy rather than an attacker."
+        }
+      ],
+      "example": {
+        "title": "Offered versus selected",
+        "code": "Client offers: TLS1.2, TLS1.3\nServer selects: TLS1.3\nALPN selected: h2\nPlaintext export: obtained from an authorized test endpoint",
+        "explanation": "The selected fields support TLS 1.3 with HTTP/2 negotiation in this fixture. The plaintext is separately supplied; no cryptographic decryption is performed here."
+      },
+      "lab": {
+        "title": "Inspect session metadata and a plaintext export",
+        "setup": "Python 3. The fixture declares its authorized plaintext origin and contains no session secrets.",
+        "steps": [
+          "Run the consistency check.",
+          "Hash the supplied plaintext bytes.",
+          "Explain why changing the selected version in a dictionary would not model a real TLS handshake."
+        ],
+        "code": "import hashlib\nsession = {\"offered\": [\"TLS1.2\", \"TLS1.3\"], \"selected\": \"TLS1.3\", \"alpn\": \"h2\"}\nplaintext = b\"training report\\n\"\nprint(\"selected:\", session[\"selected\"])\nprint(\"consistent:\", session[\"selected\"] in session[\"offered\"])\nprint(\"object_sha256:\", hashlib.sha256(plaintext).hexdigest())\n",
+        "expected": "selected: TLS1.3; consistent: True; a deterministic SHA-256 of the supplied plaintext.",
+        "solution": "The selected value belongs to the offered set, so the metadata is internally consistent. This does not validate cryptographic negotiation, certificates or record authentication. The digest identifies the separately supplied plaintext object. A real decrypted export must be linked to its session and the authorized decryption method.",
+        "check": {
+          "question": "Which TLS version is selected?",
+          "answer": "TLS1.3",
+          "aliases": [
+            "TLS 1.3",
+            "1.3"
+          ],
+          "explanation": "The fixture explicitly records TLS1.3 as the server selection."
+        }
+      },
+      "quiz": [
+        {
+          "question": "You have a modern ephemeral-TLS capture and only the server private key. What should you promise?",
+          "options": [
+            "Guaranteed plaintext recovery",
+            "No guarantee; session-specific key material may be required",
+            "Automatic extraction of passwords"
+          ],
+          "correct": 1,
+          "explanation": "Forward-secrecy properties prevent assuming that a static server key decrypts past ephemeral sessions."
+        },
+        {
+          "question": "A certificate chains to a trusted authority. What does that establish?",
+          "options": [
+            "The application is harmless",
+            "The user authorized every action",
+            "A validation property, subject to name, time and policy checks"
+          ],
+          "correct": 2,
+          "explanation": "Certificate trust does not establish application intent or user authorization."
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "sourceTitle": "WiFi",
+      "title": "Investigate wireless identity and configuration",
+      "objective": "Find a wireless configuration anomaly while separating an SSID label from authenticated network identity.",
+      "sourceTopics": [
+        "Bands/channels",
+        "Adapter modes"
+      ],
+      "lessons": [
+        {
+          "title": "Channels and capture modes shape evidence",
+          "body": "Wi-Fi operates on frequency bands and channels; a receiver observes only what its hardware and capture configuration can see. Managed mode and monitor mode expose different kinds of information. Channel hopping can miss short exchanges, while a fixed-channel capture cannot describe every channel. Document band, channel, adapter capability and collection time before making claims about absent traffic. Deauthentication and interference can also disrupt a capture without proving a specific attacker."
+        },
+        {
+          "title": "Names are easy to imitate",
+          "body": "An SSID is a network name, not a cryptographic identity. BSSIDs identify radio interfaces but can be copied or changed. Compare observed radios with the approved inventory, security mode, channel, location and controller logs. An unknown radio advertising a familiar SSID is an investigation lead, especially if it changes authentication requirements. It is not conclusive proof of an evil twin because legitimate replacements and guest configurations exist."
+        },
+        {
+          "title": "Security mode changes what can be inferred",
+          "body": "WEP, WPA2 and WPA3 have different protections and historical weaknesses. Capturing a handshake does not guarantee recovery of a network password, and enterprise authentication should not be treated as a shared-password system. Prefer investigating configuration and authentication evidence over promising universal decryption. Use synthetic or owned wireless fixtures for practice; real radio testing needs a defined scope and suitable equipment. This lab compares an approved inventory with observations."
+        }
+      ],
+      "example": {
+        "title": "A familiar name with a different mode",
+        "code": "Approved SSID: TrainingNet, WPA3\nObserved BSSID 02:00:00:00:00:01 -> TrainingNet, WPA3\nObserved BSSID 02:00:00:00:00:99 -> TrainingNet, OPEN",
+        "explanation": "The second radio changes both inventory status and security mode. It deserves investigation, while the SSID match alone does not establish identity."
+      },
+      "lab": {
+        "title": "Identify the wireless anomaly",
+        "setup": "Python 3; the BSSIDs are locally administered synthetic identifiers.",
+        "steps": [
+          "Run the inventory comparison.",
+          "Explain why the security-mode mismatch matters.",
+          "Specify controller or physical-location evidence that would confirm whether the device is authorized."
+        ],
+        "code": "approved = {\"02:00:00:00:00:01\": \"WPA3\"}\nobservations = [\n    {\"bssid\": \"02:00:00:00:00:01\", \"ssid\": \"TrainingNet\", \"mode\": \"WPA3\"},\n    {\"bssid\": \"02:00:00:00:00:99\", \"ssid\": \"TrainingNet\", \"mode\": \"OPEN\"}\n]\nfor row in observations:\n    if row[\"ssid\"] == \"TrainingNet\" and approved.get(row[\"bssid\"]) != row[\"mode\"]:\n        print(row[\"bssid\"], row[\"mode\"])\n",
+        "expected": "02:00:00:00:00:99 OPEN",
+        "solution": "The approved radio matches its expected mode. The second radio is not in the inventory and advertises an open network with the same name. Confirm whether it is a sanctioned guest/replacement radio, compare controller records and location, and preserve observations before containment. MAC and name values alone cannot establish ownership.",
+        "check": {
+          "question": "Which BSSID is flagged?",
+          "answer": "02:00:00:00:00:99",
+          "aliases": [],
+          "explanation": "It is absent from the approved inventory and advertises OPEN mode under the expected SSID."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A monitor-mode adapter is fixed to one channel. What can the capture establish?",
+          "options": [
+            "Activity observed on that channel within its reception limits",
+            "All wireless activity in the building",
+            "The identity of every connected user"
+          ],
+          "correct": 0,
+          "explanation": "Channel and radio limitations bound the evidence."
+        },
+        {
+          "question": "Does a captured WPA handshake guarantee a recovered password?",
+          "options": [
+            "Yes for every mode",
+            "No; security mode, credentials and available evidence matter",
+            "Only if the SSID is familiar"
+          ],
+          "correct": 1,
+          "explanation": "Handshake availability is not a universal decryption capability."
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "sourceTitle": "TShark",
+      "title": "Automate packet analysis with TShark",
+      "objective": "Create a harmless offline capture and derive reproducible fields using the right command-line filter model.",
+      "sourceTopics": [
+        "HTTP extraction",
+        "Encrypted-traffic analysis"
+      ],
+      "lessons": [
+        {
+          "title": "Read files before capturing live",
+          "body": "TShark can analyze an existing capture with -r, which is useful for repeatable work on a preserved copy. A capture filter uses packet-capture syntax and discards nonmatching packets at collection; a display filter such as -Y selects decoded packets for analysis. They are not interchangeable. Save the command, version and input hash alongside the result so that another analyst can reproduce a field export."
+        },
+        {
+          "title": "Export structured results deliberately",
+          "body": "The -T fields mode with selected -e fields supports compact tabular output. Choose delimiters, quoting and occurrence handling to match downstream parsing. A blank field may mean not applicable, absent, encrypted or undecoded; do not silently convert every blank to zero. HTTP object exports are derived evidence and need stream provenance. Encrypted TLS content requires authorized compatible secrets before any claimed HTTP extraction."
+        },
+        {
+          "title": "Build small fixtures for testing",
+          "body": "A synthetic PCAP provides known ground truth for a query without monitoring a real network. The fixture below contains one Ethernet/IPv4/UDP DNS query. It is deliberately minimal: no DNS reply, no HTTP session and no TLS handshake. Confirm the query name using the generator’s known data, then optionally inspect it in TShark. This tests tool handling and filters without implying that a minimal example covers production capture edge cases."
+        }
+      ],
+      "example": {
+        "title": "A reproducible offline query",
+        "code": "tshark -r training-dns.pcap -Y dns -T fields -e dns.qry.name\nExpected: portal.example",
+        "explanation": "The read flag uses a local file and the display filter selects DNS. No live capture or network request occurs."
+      },
+      "lab": {
+        "title": "Generate and inspect one DNS packet",
+        "setup": "Python 3 writes training-dns.pcap in the current exercise directory. Optional: install TShark locally and use the example command.",
+        "steps": [
+          "Run the generator in a disposable exercise directory.",
+          "Open the resulting file in Wireshark or run the displayed TShark command if available.",
+          "Verify the query name and explain why no DNS answer can be inferred."
+        ],
+        "code": "import struct, socket\nfrom pathlib import Path\ndef checksum(data):\n    if len(data) % 2:\n        data += b\"\\x00\"\n    total = sum(struct.unpack(\"!%dH\" % (len(data) // 2), data))\n    while total >> 16:\n        total = (total & 65535) + (total >> 16)\n    return (~total) & 65535\nqname = b\"\\x06portal\\x07example\\x00\"\ndns = struct.pack(\"!HHHHHH\", 0x1234, 0x0100, 1, 0, 0, 0) + qname + struct.pack(\"!HH\", 1, 1)\nudp = struct.pack(\"!HHHH\", 53000, 53, 8 + len(dns), 0) + dns\nsrc, dst = socket.inet_aton(\"192.0.2.10\"), socket.inet_aton(\"192.0.2.53\")\nheader = struct.pack(\"!BBHHHBBH4s4s\", 69, 0, 20 + len(udp), 1, 0, 64, 17, 0, src, dst)\nheader = header[:10] + struct.pack(\"!H\", checksum(header)) + header[12:]\nethernet = bytes.fromhex(\"0200000000530200000000100800\")\npacket = ethernet + header + udp\npcap = struct.pack(\"<IHHIIII\", 0xa1b2c3d4, 2, 4, 0, 0, 65535, 1)\npcap += struct.pack(\"<IIII\", 1700000000, 0, len(packet), len(packet)) + packet\nPath(\"training-dns.pcap\").write_bytes(pcap)\nprint(\"query: portal.example; packets: 1\")\n",
+        "expected": "A valid one-packet Ethernet PCAP containing DNS query portal.example.",
+        "solution": "The generator constructs a DNS A/IN question, wraps it in UDP and IPv4, calculates the IPv4 header checksum, and writes a PCAP record. A zero UDP checksum is permitted for this IPv4 fixture. TShark should display portal.example. The exercise generates no reply and transmits no packet, so it cannot establish resolution success or server reachability.",
+        "check": {
+          "question": "Which DNS name is queried?",
+          "answer": "portal.example",
+          "aliases": [
+            "portal.example."
+          ],
+          "explanation": "The encoded labels are portal and example."
+        }
+      },
+      "quiz": [
+        {
+          "question": "What does -Y do in an offline TShark command?",
+          "options": [
+            "Selects a display filter over decoded packets",
+            "Changes the original packets on disk",
+            "Always captures a live interface"
+          ],
+          "correct": 0,
+          "explanation": "A display filter controls the analysis view; -r selects the local input capture."
+        },
+        {
+          "question": "A TLS capture has no supplied session secrets. Can HTTP object export be assumed?",
+          "options": [
+            "Yes, TLS is only encoding",
+            "No; application plaintext may not be available",
+            "Yes if port 443 is present"
+          ],
+          "correct": 1,
+          "explanation": "Port and protocol identification do not provide decryption material."
+        }
+      ]
+    },
+    {
+      "id": "m07",
+      "sourceTitle": "Packet Crafting",
+      "title": "Construct packets without transmitting them",
+      "objective": "Modify an offline packet field, recalculate its checksum and explain how malformed-packet observations should be validated.",
+      "sourceTopics": [
+        "Scapy help",
+        "Scapy scripting"
+      ],
+      "lessons": [
+        {
+          "title": "Layers make packet structure explicit",
+          "body": "Packet tools represent Ethernet, IP and transport headers as distinct layers. Scapy’s help and field inspection reveal defaults and available options; reading a script should include checking whether it only constructs objects or actually sends them. A packet object and a saved PCAP are safe offline artifacts when their data is synthetic. Sending or replaying traffic is a separate operation with a separate scope, which this lesson does not perform."
+        },
+        {
+          "title": "Changing a field has consequences",
+          "body": "Length and checksum fields relate to other bytes. Modifying an IPv4 TTL changes the header checksum even though the application payload is unchanged. A transport checksum has a different coverage area and may include a pseudoheader. A packet editor must either recompute dependent fields or clearly mark the object as deliberately malformed. Invalid checksums in captures can also arise from host offloading or capture position, so they are not automatic evidence of an attack."
+        },
+        {
+          "title": "Use crafted fixtures to test analysis",
+          "body": "Offline fixtures help verify whether a decoder, parser or detection rule handles a specific feature. State exactly what is changed and the expected result. Do not generalize from a two-packet fixture to complete network-device behavior. Tools such as Scapy and Hping3 can support network testing, but their sending functions are unnecessary for this exercise. The supplied standard-library script lets every learner check header math without installing a packet library."
+        }
+      ],
+      "example": {
+        "title": "Equivalent Scapy intent",
+        "code": "from scapy.all import IP, UDP, Raw, wrpcap\npacket = IP(dst=\"198.51.100.10\", ttl=32)/UDP(dport=9999)/Raw(b\"training\")\nwrpcap(\"offline-only.pcap\", [packet])",
+        "explanation": "This optional Scapy example creates a local PCAP. It contains no send or sendp call. Inspecting help and defaults is still necessary before adapting a script that came from somewhere else."
+      },
+      "lab": {
+        "title": "Recalculate an IPv4 checksum",
+        "setup": "Python 3 only. The code constructs header bytes in memory and never opens a network socket.",
+        "steps": [
+          "Run the code and inspect the TTL.",
+          "Change the TTL to 64 and rerun.",
+          "Verify that the recomputed header checksums validate in both cases."
+        ],
+        "code": "import struct\ndef checksum(data):\n    total = sum(struct.unpack(\"!10H\", data))\n    while total >> 16:\n        total = (total & 65535) + (total >> 16)\n    return (~total) & 65535\nttl = 32\nheader = struct.pack(\"!BBHHHBBH4s4s\", 69, 0, 20, 1, 0, ttl, 17, 0,\n                     bytes([192, 0, 2, 10]), bytes([198, 51, 100, 10]))\nheader = header[:10] + struct.pack(\"!H\", checksum(header)) + header[12:]\nprint(\"ttl:\", header[8])\nprint(\"checksum_valid:\", checksum(header) == 0)\n",
+        "expected": "ttl: 32 and checksum_valid: True",
+        "solution": "The TTL byte is at offset eight of this IPv4 header. The checksum is inserted at offsets ten and eleven. Recomputing across the complete header returns zero when the one’s-complement checksum is valid. The fixture has only an IP header, so it is a header-math example rather than a complete UDP exchange.",
+        "check": {
+          "question": "What TTL does the original generated header contain?",
+          "answer": "32",
+          "aliases": [],
+          "explanation": "The ttl variable is written into the ninth byte of the IPv4 header."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A Scapy script ends with wrpcap and contains no sending call. What does it do?",
+          "options": [
+            "Transmits every packet to the destination",
+            "Writes packet data to a local capture file",
+            "Installs a network driver"
+          ],
+          "correct": 1,
+          "explanation": "Object creation and PCAP writing do not themselves send packets."
+        },
+        {
+          "question": "A capture contains invalid TCP checksums from the local host. What should be considered?",
+          "options": [
+            "Only deliberate corruption",
+            "Checksum offloading and capture position as well as malformed traffic",
+            "That IP addresses are encrypted"
+          ],
+          "correct": 1,
+          "explanation": "Offload behavior can produce apparent checksum errors at some capture points."
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "sourceTitle": "Email Analysis",
+      "title": "Trace email through trusted evidence",
+      "objective": "Interpret authentication alignment and safely decode a harmless attachment without treating sender-controlled headers as proof.",
+      "sourceTopics": [
+        "Email captures",
+        "Mail DNS records"
+      ],
+      "lessons": [
+        {
+          "title": "Follow the trust boundary in headers",
+          "body": "Email headers contain both sender-provided claims and lines added by receiving infrastructure. A From address is a displayed identity, not proof of origin. Received lines must be interpreted from the trusted receiving boundary outward; an attacker can prepend misleading lines before that boundary. Message identifiers and timestamps can aid correlation but are not automatically trustworthy. Preserve the original message bytes and record the mailbox or gateway source."
+        },
+        {
+          "title": "Authentication results answer different questions",
+          "body": "SPF concerns authorized sending infrastructure for an envelope-related domain, while DKIM validates a signature associated with a signing domain. DMARC additionally considers alignment with the visible From domain. A passing SPF or DKIM result for an unrelated domain does not by itself authenticate the displayed sender. Use results added by the trusted receiving service, and consider forwarding and legitimate mail services before deciding whether a failure implies fraud."
+        },
+        {
+          "title": "Attachments are evidence, not programs to run",
+          "body": "MIME identifies message parts and their encodings. Base64 decoding is data transformation, not execution and not decryption. Extract attachment bytes into controlled analysis storage, record their type and hash, and avoid opening active content on an ordinary workstation. DNS records such as MX and authentication-policy TXT records describe delivery and policy context; record their observation time because they can change. The lab uses a plain-text attachment and supplied authentication results."
+        }
+      ],
+      "example": {
+        "title": "A mismatch despite two passes",
+        "code": "From domain: billing.example\nTrusted gateway: spf=pass smtp.mailfrom=mailer.other.example\nTrusted gateway: dkim=pass header.d=mailer.other.example\nTrusted gateway: dmarc=fail header.from=billing.example",
+        "explanation": "The passing domains do not align with the visible sender in this fixture. The supplied gateway therefore records DMARC failure; actual policy evaluation has more detail than this simplified comparison."
+      },
+      "lab": {
+        "title": "Inspect a synthetic message",
+        "setup": "Python 3 email parser. This message is invented and the attachment contains only text.",
+        "steps": [
+          "Run the parser without opening a mail client.",
+          "Read the trusted authentication result and decoded attachment.",
+          "Explain which claims would need gateway corroboration in a real forwarded message."
+        ],
+        "code": "from email import policy\nfrom email.parser import BytesParser\nraw = b\"\"\"From: Accounts <accounts@billing.example>\nTo: analyst@receiver.example\nAuthentication-Results: mx.receiver.example; spf=pass smtp.mailfrom=mailer.other.example; dkim=pass header.d=mailer.other.example; dmarc=fail header.from=billing.example\nMIME-Version: 1.0\nContent-Type: text/plain\nContent-Disposition: attachment; filename=\"note.txt\"\nContent-Transfer-Encoding: base64\n\nVHJhaW5pbmcgb25seS4K\n\"\"\"\nmessage = BytesParser(policy=policy.default).parsebytes(raw)\nprint(message[\"Authentication-Results\"])\nprint(message.get_payload(decode=True).decode().strip())\n",
+        "expected": "The authentication header includes dmarc=fail; decoded attachment text is Training only.",
+        "solution": "The parser decodes the MIME payload but executes nothing. In the supplied trusted result, DMARC fails because the passing identities are unrelated to the displayed From domain. In a real investigation, confirm which gateway inserted Authentication-Results and use its own logs; a copied header inside an untrusted message is only a claim.",
+        "check": {
+          "question": "What DMARC result is supplied by the fixture?",
+          "answer": "fail",
+          "aliases": [
+            "dmarc=fail"
+          ],
+          "explanation": "The Authentication-Results field explicitly contains dmarc=fail."
+        }
+      },
+      "quiz": [
+        {
+          "question": "SPF passes for an unrelated envelope domain. Does that authenticate the displayed From domain?",
+          "options": [
+            "Always",
+            "No; alignment and the trusted evaluation context matter",
+            "Only if the message has an attachment"
+          ],
+          "correct": 1,
+          "explanation": "SPF and displayed identity are different; DMARC alignment helps connect them."
+        },
+        {
+          "question": "A Base64 attachment is decoded into bytes. Has it been executed?",
+          "options": [
+            "Yes, decoding executes its content",
+            "No, decoding alone is a data transformation",
+            "Yes if the filename ends in .exe"
+          ],
+          "correct": 1,
+          "explanation": "Decoding and executing are distinct operations; later opening may introduce risk."
+        }
+      ]
+    },
+    {
+      "id": "m09",
+      "sourceTitle": "Routers",
+      "title": "Recover network identity across NAT",
+      "objective": "Join a translated connection to its internal origin using ports, protocol and time.",
+      "sourceTopics": [
+        "Source NAT",
+        "Linux filtering"
+      ],
+      "lessons": [
+        {
+          "title": "NAT changes the observation",
+          "body": "A source-NAT gateway can replace an internal address and source port with an external pair. Several hosts may therefore appear under the same public address. Attribution needs the translation mapping for the relevant time, protocol and connection tuple. A public IP without its port and timestamp often cannot identify the internal endpoint. Destination NAT creates a related problem in the opposite direction, so record the sensor’s side of the translation boundary."
+        },
+        {
+          "title": "Router state supplies context",
+          "body": "Routing tables, access-control lists, connection tracking and configuration history explain what traffic could pass. Linux packet-filtering rules are evaluated in chains and hooks, so a line copied without its table and direction can be misleading. A logged allow decision is not proof of successful application authentication. Preserve configuration snapshots, counters and time settings, and compare them with change records before interpreting unexpected routes or permitted ports."
+        },
+        {
+          "title": "Investigate redirection with corroboration",
+          "body": "DNS changes and route changes can redirect traffic legitimately or maliciously. BGP observations describe routing announcements, not the identity or intent of an end user. Compare expected prefixes, peers, configuration history and observed paths. For a host investigation, start with the smallest reliable join: an external tuple to a translation record, then to an endpoint record. The fixture demonstrates that join without connecting to a router."
+        }
+      ],
+      "example": {
+        "title": "Two clients, one public address",
+        "code": "10.0.0.10:42001 -> 203.0.113.9:51001\n10.0.0.20:42002 -> 203.0.113.9:51002\nObserved TCP source: 203.0.113.9:51002 at 10:00 UTC",
+        "explanation": "The external source port distinguishes the two simultaneous mappings. The public address alone does not."
+      },
+      "lab": {
+        "title": "Resolve a translated source",
+        "setup": "Python 3; all mappings are synthetic and valid only for the supplied observation interval.",
+        "steps": [
+          "Find the mapping matching both public address and port.",
+          "Run the script.",
+          "Remove the port from the evidence and explain why the answer becomes ambiguous."
+        ],
+        "code": "mappings = [\n    {\"internal\": \"10.0.0.10\", \"public\": \"203.0.113.9\", \"port\": 51001, \"protocol\": \"tcp\"},\n    {\"internal\": \"10.0.0.20\", \"public\": \"203.0.113.9\", \"port\": 51002, \"protocol\": \"tcp\"}\n]\nobservation = {\"public\": \"203.0.113.9\", \"port\": 51002, \"protocol\": \"tcp\"}\nfor row in mappings:\n    if all(row[key] == observation[key] for key in observation):\n        print(row[\"internal\"])\n",
+        "expected": "10.0.0.20",
+        "solution": "Match all supplied tuple fields, not only the public IP. The second mapping is the unique result during the stated interval. In a real record, include destination fields and time boundaries because ports can be reused. The result identifies an internal address, which must still be correlated with host and user evidence.",
+        "check": {
+          "question": "Which internal address matches the observation?",
+          "answer": "10.0.0.20",
+          "aliases": [],
+          "explanation": "It maps to public TCP source port 51002."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A report identifies an employee using only the company NAT address. What is missing?",
+          "options": [
+            "Nothing",
+            "Translation/time/endpoint and identity evidence",
+            "A different browser"
+          ],
+          "correct": 1,
+          "explanation": "A shared gateway does not uniquely identify a host or person."
+        },
+        {
+          "question": "A router ACL allowed TCP 443. What does that prove?",
+          "options": [
+            "The application login succeeded",
+            "The payload was harmless",
+            "A network policy permitted that traffic under its evaluation context"
+          ],
+          "correct": 2,
+          "explanation": "Network permission and application outcome are separate."
+        }
+      ]
+    },
+    {
+      "id": "m10",
+      "sourceTitle": "Suricata",
+      "title": "Turn Suricata alerts into investigations",
+      "objective": "Correlate EVE alert and HTTP records and distinguish a rule match from a confirmed compromise.",
+      "sourceTopics": [
+        "Rule testing",
+        "HTTP threat evidence"
+      ],
+      "lessons": [
+        {
+          "title": "Understand the sensor’s role",
+          "body": "Suricata can emit alerts, protocol metadata, flow information and anomalies in EVE JSON. Deployment position and operating mode determine whether it only observes or can enforce blocking. An alert action indicating allowed does not mean the behavior was benign; it can mean a rule alerted without blocking. Capture loss, encrypted payloads and parser limits constrain visibility. Record the sensor configuration and rule revision with the evidence."
+        },
+        {
+          "title": "Write a narrow, testable rule",
+          "body": "A useful rule describes the protocol field and condition that matter. Searching a URI buffer for a training marker is more specific than matching those bytes anywhere in a packet. Define a unique signature identifier, revision and expected positive/negative fixtures. A rule match detects its condition, not intent. Tune with representative benign traffic, and keep the original result available when suppressions or thresholds are applied."
+        },
+        {
+          "title": "Correlate before concluding",
+          "body": "The flow_id field can connect alert and protocol records emitted by the same sensor context. Cross-sensor work may use Community ID when configured consistently, but neither identifier replaces timestamp and endpoint checks. Enrich the alert with the HTTP method, hostname, URI and response where visible, then compare endpoint evidence. Record why the activity is actionable and which uncertainty remains; a dashboard severity is prioritization metadata, not proof."
+        }
+      ],
+      "example": {
+        "title": "A harmless marker rule",
+        "code": "alert http any any -> any any (msg:\"TRAINING marker\"; flow:to_server,established; http.uri; content:\"/training-marker\"; sid:1000001; rev:1;)",
+        "explanation": "The rule targets an HTTP URI in an established client-to-server flow. It is a teaching example for offline validation, not a production rule set or evidence of malicious content."
+      },
+      "lab": {
+        "title": "Join EVE records by flow",
+        "setup": "Python 3. The records are a small synthetic EVE-style export from one sensor.",
+        "steps": [
+          "Run the join and inspect the URI associated with the alert.",
+          "Add an unrelated HTTP record with another flow ID and verify it is excluded.",
+          "Explain why the allowed action does not dismiss the alert."
+        ],
+        "code": "records = [\n    {\"event_type\": \"alert\", \"flow_id\": 7001, \"alert\": {\"signature\": \"TRAINING marker\", \"action\": \"allowed\"}},\n    {\"event_type\": \"http\", \"flow_id\": 7001, \"http\": {\"url\": \"/training-marker\", \"http_method\": \"GET\"}},\n    {\"event_type\": \"http\", \"flow_id\": 7002, \"http\": {\"url\": \"/health\", \"http_method\": \"GET\"}}\n]\nalert_flows = {r[\"flow_id\"] for r in records if r[\"event_type\"] == \"alert\"}\nfor row in records:\n    if row[\"event_type\"] == \"http\" and row[\"flow_id\"] in alert_flows:\n        print(row[\"http\"][\"url\"])\n",
+        "expected": "/training-marker",
+        "solution": "The alert and the marker request share flow_id 7001. The health request is a different flow and is excluded. The alert signals a rule condition; the action allowed says nothing by itself about whether the application operation was safe. A real analysis should verify sensor identity, tuple, time and rule context before a join or verdict.",
+        "check": {
+          "question": "Which URI belongs to the alerted flow?",
+          "answer": "/training-marker",
+          "aliases": [
+            "training-marker"
+          ],
+          "explanation": "The HTTP record for flow 7001 contains /training-marker."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A Suricata alert says action=allowed. What does that mean?",
+          "options": [
+            "The activity was approved by a human",
+            "The alert did not necessarily block the traffic",
+            "The rule cannot have matched"
+          ],
+          "correct": 1,
+          "explanation": "Detection and enforcement are separate; operating mode and other rules determine traffic handling."
+        },
+        {
+          "question": "A new rule matches every health check. What is the best response?",
+          "options": [
+            "Suppress every alert permanently",
+            "Refine the condition with positive and negative test traffic",
+            "Declare all health checks compromised"
+          ],
+          "correct": 1,
+          "explanation": "Rule quality needs representative validation and measured tuning."
+        }
+      ]
+    },
+    {
+      "id": "m11",
+      "sourceTitle": "Cisco",
+      "title": "Read Cisco configuration as evidence",
+      "objective": "Identify an insecure management setting and distinguish running state from configuration persistence.",
+      "sourceTopics": [
+        "Configuration/access protection",
+        "IOS CLI"
+      ],
+      "lessons": [
+        {
+          "title": "CLI output has a collection context",
+          "body": "Cisco IOS commands expose current configuration, startup configuration, interface state, routes and logs. Record the command, device identity, privilege context and collection time. A truncated terminal session can hide relevant lines, and secrets may be present in exports. Preserve originals with restricted access and redact only working or reporting copies. Do not change a device merely to simplify an investigation unless the incident response plan authorizes the change."
+        },
+        {
+          "title": "Running and startup states answer different questions",
+          "body": "The running configuration describes current operation; the startup configuration describes what is intended to load after reboot. They can differ after an unsaved change. Comparing them identifies a persistence question, not automatically a malicious act. Management-plane controls include permitted transports, source restrictions, authentication, authorization and accounting. Protecting access requires checking the complete path rather than assuming that enabling SSH automatically disables Telnet."
+        },
+        {
+          "title": "Logs and telemetry add history",
+          "body": "Syslog, accounting records, SNMP and controller telemetry can help establish who changed a configuration and when. Time synchronization and retention determine whether the sequence can be reconstructed. Prefer secure SNMP configuration and restrict management access, but document actual observed settings rather than prescribing a blind replacement. A configuration snapshot shows state at acquisition; it does not prove the same state existed during an earlier event."
+        }
+      ],
+      "example": {
+        "title": "An unsaved management change",
+        "code": "startup: transport input ssh\nrunning: transport input telnet ssh\nBoth snapshots: line vty 0 4",
+        "explanation": "The running state permits Telnet while the startup state does not. A reboot may change the behavior; capture the discrepancy and its authorization before taking action."
+      },
+      "lab": {
+        "title": "Compare management transports",
+        "setup": "Python 3. These snippets are synthetic configuration exports, not commands to apply to a device.",
+        "steps": [
+          "Run the set comparison.",
+          "Identify the transport added in the running configuration.",
+          "List the AAA and change-log evidence needed to explain the difference."
+        ],
+        "code": "startup = \"transport input ssh\"\nrunning = \"transport input telnet ssh\"\nstartup_modes = set(startup.split()[2:])\nrunning_modes = set(running.split()[2:])\nprint(\"added:\", \",\".join(sorted(running_modes - startup_modes)))\n",
+        "expected": "added: telnet",
+        "solution": "Parse the allowed transports after the command prefix and subtract the startup set. Telnet is newly permitted at runtime. The comparison does not show whether the service is reachable from an untrusted network or whether the change is authorized. Check source ACLs, AAA policy, accounting logs and the change record before remediation.",
+        "check": {
+          "question": "Which transport was added at runtime?",
+          "answer": "telnet",
+          "aliases": [],
+          "explanation": "It appears only in the running transport list."
+        }
+      },
+      "quiz": [
+        {
+          "question": "SSH is enabled on a device. Can Telnet still be permitted?",
+          "options": [
+            "No, they are mutually exclusive",
+            "Yes, the configured transport list may allow both",
+            "Only after a power failure"
+          ],
+          "correct": 1,
+          "explanation": "Enabling one management protocol does not necessarily disable another."
+        },
+        {
+          "question": "Running and startup configurations differ. What is established?",
+          "options": [
+            "An attacker certainly persisted",
+            "The snapshots represent different current and reboot states",
+            "The device has no audit logs"
+          ],
+          "correct": 1,
+          "explanation": "The difference needs change context; it does not establish intent."
+        }
+      ]
+    },
+    {
+      "id": "m12",
+      "sourceTitle": "Cloud Security",
+      "title": "Correlate cloud control and network planes",
+      "objective": "Connect a security-group change with network observations while respecting the limits of flow logs and cloud identity.",
+      "sourceTopics": [
+        "EC2/security groups",
+        "IAM"
+      ],
+      "lessons": [
+        {
+          "title": "Separate configuration, identity and traffic",
+          "body": "An EC2 instance, its network interface, security groups and IAM identities play different roles. A security group controls network permissions; an IAM policy controls authorized API actions. A cloud audit event can identify the principal recorded for a configuration change, while a flow record describes observed network traffic. Neither source alone proves what application data was accessed. Correlate resource identifiers and timestamps rather than assuming that matching addresses explain every layer."
+        },
+        {
+          "title": "Flow logs are summarized evidence",
+          "body": "AWS VPC Flow Logs provide connection metadata and policy outcomes, not packet payloads or an immediate real-time feed. Collection and publication delays, unsupported traffic categories and address translation affect interpretation. An ACCEPT record does not mean a user authenticated; REJECT does not establish the intent behind a connection attempt. Preserve log configuration and aggregation intervals with the dataset so that a missing row is not mistaken for proof of no activity."
+        },
+        {
+          "title": "Apply the method across providers",
+          "body": "Azure virtual network flow logs and Google Cloud VPC Flow Logs provide related network evidence with different schemas and collection behavior. Google’s documentation describes sampling and aggregation, so record those settings when estimating activity. Pair network logs with each provider’s control-plane audit records and endpoint/application evidence. In hybrid environments, normalize time and resource mappings across VPNs, NAT and on-premises sensors. This lab uses a simplified AWS-style change and a matching synthetic flow."
+        }
+      ],
+      "example": {
+        "title": "A public ingress change",
+        "code": "10:00 UTC: principal=training-role action=AuthorizeSecurityGroupIngress group=sg-lab tcp/22 source=0.0.0.0/0\n10:02 UTC: interface=eni-lab destination=10.0.1.8 port=22 action=ACCEPT",
+        "explanation": "The change and flow support an exposure timeline. They do not prove an SSH login, the human behind the principal, or the payload of the connection."
+      },
+      "lab": {
+        "title": "Identify the newly exposed service",
+        "setup": "Python 3; synthetic control-plane and network records only. No cloud account is required.",
+        "steps": [
+          "Run the policy/flow correlation.",
+          "Identify the accepted port after the change.",
+          "List one identity log and one application log needed to establish actual access."
+        ],
+        "code": "change = {\"group\": \"sg-lab\", \"source\": \"0.0.0.0/0\", \"port\": 22, \"time\": 1000}\nflow = {\"group\": \"sg-lab\", \"port\": 22, \"action\": \"ACCEPT\", \"time\": 1002}\nif (change[\"source\"] == \"0.0.0.0/0\" and flow[\"group\"] == change[\"group\"]\n        and flow[\"port\"] == change[\"port\"] and flow[\"time\"] > change[\"time\"]):\n    print(\"exposed_port:\", flow[\"port\"])\n",
+        "expected": "exposed_port: 22",
+        "solution": "The records share the group and port, and the accepted flow occurs after the public-source rule change. Port 22 is the observed exposure. Retrieve the control-plane audit identity/session context, instance SSH authentication logs and relevant endpoint records to assess actual use. In production, use full timestamps, interface-to-group history and exact protocol/rule ranges.",
+        "check": {
+          "question": "Which port is newly exposed in this fixture?",
+          "answer": "22",
+          "aliases": [
+            "tcp/22",
+            "TCP 22"
+          ],
+          "explanation": "Both the public ingress change and subsequent accepted flow specify port 22."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A VPC flow record says ACCEPT on TCP 22. What does it prove?",
+          "options": [
+            "Successful SSH authentication",
+            "Observed traffic accepted under the recorded network context",
+            "The IAM principal opened a shell"
+          ],
+          "correct": 1,
+          "explanation": "Network acceptance does not expose the application authentication result."
+        },
+        {
+          "question": "A sampled flow dataset has no row for an event. What should an analyst do?",
+          "options": [
+            "Conclude no traffic existed",
+            "Check coverage, sampling, timing and other evidence",
+            "Invent a missing packet capture"
+          ],
+          "correct": 1,
+          "explanation": "Flow logs can omit traffic because of sampling, unsupported paths or collection delay; corroborate absence with other evidence."
+        }
+      ]
+    },
+    {
+      "id": "m13",
+      "sourceTitle": "DarkNet",
+      "title": "Understand anonymity and tunnel evidence",
+      "objective": "Distinguish VPN, SSH and Tor/I2P visibility and report attribution limits without assuming that anonymity use is malicious.",
+      "sourceTopics": [
+        "VPN protocols",
+        "SSH tunnels"
+      ],
+      "lessons": [
+        {
+          "title": "Tunnels change the visible endpoints",
+          "body": "A VPN encapsulates traffic through another network endpoint; an SSH tunnel can forward selected application traffic through an authenticated SSH connection. A perimeter sensor may see the tunnel endpoint and encrypted volume while an endpoint sensor can see the originating process and local destination. Split routing and application configuration can leave some traffic outside a tunnel. The visible gateway is therefore not automatically the application’s final destination."
+        },
+        {
+          "title": "Anonymity networks add different trust boundaries",
+          "body": "Tor uses multiple relays to reduce direct linkage between a client and a destination. A Tor exit address identifies a relay observation, not the original client. Onion-service traffic does not require a conventional public exit in the same way as ordinary clearnet access. I2P has its own routing and service model. These properties constrain what network logs alone can establish; they do not imply that every use is criminal or that an investigator can reliably trace every user."
+        },
+        {
+          "title": "Investigate behavior, not labels",
+          "body": "Establish the policy context and observed behavior: which process configured a proxy, what data was accessed, and whether the activity was authorized. Correlate local proxy settings, process/socket evidence, gateway logs and application records within the legitimate scope. Preserve potential evidence without visiting unknown services or assuming content from an IP label. The lab models a local application, a tunnel process and an outer connection to show where evidence changes."
+        }
+      ],
+      "example": {
+        "title": "Two views of one connection",
+        "code": "Endpoint: browser -> 127.0.0.1:9050\nEndpoint: proxy-process -> 198.51.100.50:443\nPerimeter: host -> 198.51.100.50:443\nApplication destination: not supplied",
+        "explanation": "The perimeter sees the outer connection. It cannot derive the unseen application destination from this fixture alone."
+      },
+      "lab": {
+        "title": "Compare endpoint and perimeter visibility",
+        "setup": "Python 3; a visibility model only, with no proxy or network connection created.",
+        "steps": [
+          "Run the code and inspect the outer endpoint.",
+          "Identify which destination remains unknown.",
+          "Explain which endpoint/application evidence could add context without claiming universal deanonymization."
+        ],
+        "code": "endpoint = {\"application\": \"browser\", \"local_proxy\": \"127.0.0.1:9050\"}\nouter = {\"process\": \"proxy-process\", \"remote\": \"198.51.100.50:443\"}\nprint(\"perimeter_sees:\", outer[\"remote\"])\nprint(\"application_destination:\", \"unknown\")\n",
+        "expected": "perimeter_sees: 198.51.100.50:443; application_destination: unknown",
+        "solution": "The outer address is the only remote endpoint supplied. Browser/proxy records or authorized application logs might identify the original destination, but the perimeter tuple cannot. Tunnel usage should be evaluated against policy and behavior. An IP reputation label is an investigative lead, not attribution to the tunnel’s original user.",
+        "check": {
+          "question": "What is the application destination in the supplied evidence?",
+          "answer": "unknown",
+          "aliases": [
+            "not supplied",
+            "not known"
+          ],
+          "explanation": "The fixture intentionally provides only the local proxy and outer connection."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A source address belongs to a Tor exit. Who has been identified?",
+          "options": [
+            "The original person with certainty",
+            "A relay endpoint observed by the destination",
+            "The owner of the browser profile"
+          ],
+          "correct": 1,
+          "explanation": "An exit observation does not uniquely identify the original client."
+        },
+        {
+          "question": "Is an SSH tunnel always a full-device VPN?",
+          "options": [
+            "Yes, every packet must pass through it",
+            "No, it can forward selected application traffic",
+            "Only on Linux"
+          ],
+          "correct": 1,
+          "explanation": "Tunnel scope depends on forwarding and routing configuration."
+        }
+      ]
+    },
+    {
+      "id": "m14",
+      "sourceTitle": "Network Attacks",
+      "title": "Recognize attack patterns without overclaiming",
+      "objective": "Detect conflicting address-resolution observations and distinguish malformed traffic, overload and capture artifacts.",
+      "sourceTopics": [
+        "ICMP abuse",
+        "ARP poisoning"
+      ],
+      "lessons": [
+        {
+          "title": "Look for mechanisms and prerequisites",
+          "body": "ARP associates IPv4 addresses with link-layer addresses on a segment. An unexpected claim for the gateway can redirect local traffic when hosts accept it, but address changes can also accompany failover or maintenance. A man-in-the-middle hypothesis needs topology and endpoint corroboration. Preserve the competing claims, timing and known gateway inventory before deciding whether to isolate a host or adjust switch protections. Do not generate poisoning traffic to prove a production observation."
+        },
+        {
+          "title": "Volume alone does not define denial of service",
+          "body": "A sudden rate increase can reflect abuse, a retry storm, a flash crowd or a measurement change. Compare service impact, baselines, source diversity, protocol behavior and load-balancer metrics. Historical attacks such as Ping of Death exploited malformed reassembly or implementation behavior; an anomalous length in a capture may instead reflect truncation or decoding issues. Analyze stored evidence and parser results without sending oversized or malformed traffic."
+        },
+        {
+          "title": "Mitigation needs a verification plan",
+          "body": "Choose controls based on the confirmed mechanism: validated segmentation and switch protections for local resolution risks, capacity or filtering measures for traffic overload, and patched protocol implementations for known defects. Capture the before/after observations and monitor application health. A useful incident report gives a bounded timeline and confidence level, plus what remains unobserved. It should not identify an attacker merely from one source address or one detection signature."
+        }
+      ],
+      "example": {
+        "title": "A competing gateway claim",
+        "code": "09:00 10.0.0.1 -> 02:00:00:00:00:01\n09:01 10.0.0.1 -> 02:00:00:00:00:fe\nInventory gateway MAC: 02:00:00:00:00:01",
+        "explanation": "The second claim differs from inventory. Confirm whether failover or a planned replacement explains it before declaring malicious poisoning."
+      },
+      "lab": {
+        "title": "Flag the unexpected mapping",
+        "setup": "Python 3; a stored ARP-observation model that sends no packets.",
+        "steps": [
+          "Run the comparison against the gateway inventory.",
+          "Identify the unexpected MAC.",
+          "Write two corroborating checks: one network-side and one endpoint-side."
+        ],
+        "code": "gateway = \"10.0.0.1\"\nexpected = \"02:00:00:00:00:01\"\nobserved = [\n    {\"time\": \"09:00\", \"ip\": gateway, \"mac\": expected},\n    {\"time\": \"09:01\", \"ip\": gateway, \"mac\": \"02:00:00:00:00:fe\"}\n]\nfor row in observed:\n    if row[\"ip\"] == gateway and row[\"mac\"] != expected:\n        print(row[\"mac\"])\n",
+        "expected": "02:00:00:00:00:fe",
+        "solution": "The second mapping conflicts with the expected gateway MAC. Check switch port/MAC records and gateway failover history, then inspect affected endpoint neighbor tables and traffic paths. The observation is a candidate resolution anomaly; it does not alone prove interception or identify the person responsible.",
+        "check": {
+          "question": "Which MAC conflicts with the gateway inventory?",
+          "answer": "02:00:00:00:00:fe",
+          "aliases": [],
+          "explanation": "The second observation differs from the inventory’s gateway MAC."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A traffic spike coincides with a product launch. What distinguishes abuse from demand?",
+          "options": [
+            "Only the peak packet count",
+            "Baseline, protocol behavior, source context and service impact",
+            "The color of the dashboard"
+          ],
+          "correct": 1,
+          "explanation": "Rate is one signal; causality and mechanism need additional context."
+        },
+        {
+          "question": "A new gateway MAC appears during documented failover. What is the right interpretation?",
+          "options": [
+            "Always ARP poisoning",
+            "Potentially expected; verify the failover and path evidence",
+            "Proof that all packets were decrypted"
+          ],
+          "correct": 1,
+          "explanation": "Infrastructure changes can explain address-resolution changes without malicious interception."
+        }
+      ]
+    }
+  ],
+  "capstone": {
+    "title": "Reconstruct a hybrid network incident",
+    "scenario": "Use the course fixtures to evaluate a public TCP/22 rule change followed by an accepted cloud flow, an HTTP marker alert, a shared NAT address and an unexpected gateway MAC. A separate email has an unaligned visible sender. The task is to build an evidence-backed investigation, not assume these independent clues belong to one attacker.",
+    "deliverables": [
+      "A sensor/topology map showing NAT, cloud and capture boundaries",
+      "A timeline with explicit UTC, tuple and resource-ID joins",
+      "An evidence table distinguishing plaintext, encrypted metadata and unavailable data",
+      "A response plan with confirmation tests and measurable success criteria"
+    ],
+    "rubric": [
+      {
+        "criterion": "Correct topology and correlation",
+        "points": 30
+      },
+      {
+        "criterion": "Evidence preservation and reproducibility",
+        "points": 25
+      },
+      {
+        "criterion": "Encryption and attribution limits",
+        "points": 25
+      },
+      {
+        "criterion": "Remediation and verification",
+        "points": 20
+      }
+    ],
+    "solution": "Start with separate evidence groups and link them only when time, endpoints and resource identifiers agree. The security-group change plus accepted flow establishes exposure, not an SSH login. The NAT tuple identifies 10.0.0.20 only within the supplied mapping interval. The Suricata marker is a benign training rule match; obtain application context before assigning impact. The gateway MAC discrepancy requires failover and switch evidence. The mail authentication mismatch supports phishing triage but does not link the sender to the network events. Preserve captures, exports and commands; seek endpoint authentication and process evidence. Close only after validating the intended ingress policy, management access, sensor coverage and application health."
+  },
+  "glossary": [
+    {
+      "term": "Capture vantage point",
+      "definition": "The network location and collection configuration that determine which traffic a sensor can observe."
+    },
+    {
+      "term": "Display filter",
+      "definition": "An analysis expression selecting decoded packets from a capture without changing the preserved original."
+    },
+    {
+      "term": "NAT mapping",
+      "definition": "A time-bounded relationship between original and translated connection addresses and ports."
+    },
+    {
+      "term": "EVE JSON",
+      "definition": "Suricata’s structured event output for alerts, protocol information, flows and other sensor observations."
+    },
+    {
+      "term": "DMARC alignment",
+      "definition": "The relationship required between the visible From domain and a successfully authenticated SPF or DKIM identity."
+    },
+    {
+      "term": "Flow log",
+      "definition": "A summarized network-connection record whose fields and collection coverage depend on the provider and configuration."
+    }
+  ]
+}

@@ -463,7 +463,8 @@
     </div>
   </div>
 
-  <div class="course-count" id="courseCount"></div>
+  <div style="max-width:1200px;margin:24px auto;text-align:center;padding:18px;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg)"><a href="cybersecurity-pathway.html" style="color:var(--text);font-size:1.1rem;font-weight:600">Cybersecurity L1–L4 pathway</a><p style="margin-top:8px;color:var(--text-muted);font-size:.95rem">12 courses · 108 modules · practical labs and knowledge checks</p></div>
+<div class="course-count" id="courseCount"></div>
   <div class="courses" id="courseGrid"></div>
   <div class="course-table" id="courseTable"></div>
 
@@ -477,6 +478,20 @@
 
 <script>
 const COURSES = [
+  // CYBERSECURITY_COURSES_START
+  {"name":"L1 · Intro to Cyber (XE101)","href":"cyber-xe101.html","icon":"🛡️","desc":"Build networking literacy through packet timelines, addressing exercises and evidence-based exposure analysis.","tags":["Cybersecurity","L1","XE101"],"published":"2026-11-29","slides":43,"modules":9},
+  {"name":"L1 · Linux Fundamentals (XE103)","href":"cyber-xe103.html","icon":"🛡️","desc":"Develop practical Linux command-line skills with reproducible files, log pipelines and small Bash programs.","tags":["Cybersecurity","L1","XE103"],"published":"2026-11-29","slides":35,"modules":7},
+  {"name":"L1 · Python Fundamentals (XE105)","href":"cyber-xe105.html","icon":"🛡️","desc":"Learn Python by implementing small, auditable data-processing tools with explicit validation and reproducible fixtures.","tags":["Cybersecurity","L1","XE105"],"published":"2026-11-29","slides":39,"modules":8},
+  {"name":"L1 · Web Fundamentals (XE107)","href":"cyber-xe107.html","icon":"🛡️","desc":"Understand the complete request-to-database path through local HTTP, HTML, JavaScript, PHP and SQL exercises.","tags":["Cybersecurity","L1","XE107"],"published":"2026-11-29","slides":27,"modules":5},
+  {"name":"L1 · AI Fundamentals (XE109)","href":"cyber-xe109.html","icon":"🛡️","desc":"Understand and evaluate AI systems through transparent calculations, synthetic outputs and explicit trust boundaries.","tags":["Cybersecurity","L1","XE109"],"published":"2026-11-29","slides":31,"modules":6},
+  {"name":"L2 · Network Research (NX201)","href":"cyber-nx201.html","icon":"🌐","desc":"Observe hosts, explain traffic, validate controls, and report evidence.","tags":["Cybersecurity","L2","NX201"],"published":"2026-11-29","slides":47,"modules":10},
+  {"name":"L3 · Windows Forensics (NX212)","href":"cyber-nx212.html","icon":"🔎","desc":"Reconstruct Windows activity from preserved, corroborated evidence.","tags":["Cybersecurity","L3","NX212"],"published":"2026-11-29","slides":51,"modules":11},
+  {"name":"L3 · SOC Analyst (NX220)","href":"cyber-nx220.html","icon":"🛡️","desc":"Turn telemetry into tested detections and evidence-led response decisions.","tags":["Cybersecurity","L3","NX220"],"published":"2026-11-29","slides":47,"modules":10},
+  {"name":"L3 · Penetration Testing (ZX301)","href":"cyber-zx301.html","icon":"🧪","desc":"Plan a bounded assessment, inspect services, reproduce a local access flaw, interpret session evidence and verify fixes.","tags":["Cybersecurity","L3","ZX301"],"published":"2026-11-29","slides":43,"modules":9},
+  {"name":"L4 · Linux Forensics (NX215)","href":"cyber-nx215.html","icon":"🔎","desc":"Investigate Linux incidents with preserved evidence, reproducible timelines, file and network artifacts, and live-memory reasoning.","tags":["Cybersecurity","L4","NX215"],"published":"2026-11-29","slides":43,"modules":9},
+  {"name":"L4 · Network Forensics (NX216)","href":"cyber-nx216.html","icon":"🔎","desc":"Reconstruct network incidents across packet captures, encrypted sessions, wireless networks, email, infrastructure and cloud logs.","tags":["Cybersecurity","L4","NX216"],"published":"2026-11-29","slides":63,"modules":14},
+  {"name":"L4 · Network Security (ZX305)","href":"cyber-zx305.html","icon":"🛡️","desc":"Assess enterprise network and Active Directory security through subnet design, authentication mechanics, read-only inventory and evidence-based attack-path analysis.","tags":["Cybersecurity","L4","ZX305"],"published":"2026-11-29","slides":47,"modules":10},
+  // CYBERSECURITY_COURSES_END
   {name:"Sanity", href:"sanity.html", icon:"&#x1F4DD;", desc:"Structured content mental model: Sanity Studio schemas, document vs object types, GROQ queries and projections, Content Lake, visual editing, next-sanity, and Portable Text.", tags:["Sanity","GROQ","Headless CMS"], published:"2026-09-10"},
   {name:"React Fundamentals", href:"react-fundamentals.html", icon:"&#x269B;", desc:"JSX, functional components, props, state, and the core hooks (useState, useEffect, useContext). Composition, events, conditional rendering, and lists with keys for developers who already know JavaScript.", tags:["React","JSX","Hooks"], published:"2026-09-09"},
   {name:"Biome Fundamentals", href:"biome.html", icon:"&#x1F33F;", desc:"Practical Biome mental model for JS/TS teams: one toolchain for lint + format, biome.json, check/lint/format, ESLint/Prettier migration, and CI with biome ci.", tags:["Biome","Linting","Formatting"], published:"2026-09-09"},
@@ -603,7 +618,7 @@ function filterCourses() {
         <h2>${c.name}</h2>
         <p>${c.desc}</p>
         <div class="tag-row">${c.tags.map(t => '<span class="tag">' + t + '</span>').join('')}</div>
-        <div class="slide-count">20 slides &middot; ${c.published}</div>
+        <div class="slide-count">${c.slides || 20} slides${c.modules ? " &middot; " + c.modules + " modules" : ""} &middot; ${c.published}</div>
       </a>
     `).join('');
   } else {
@@ -642,7 +657,7 @@ const RESPONSE_TIMEOUT = 60000;
 const OFFLINE_PITCH = 'Save every course to this device so the hub works with no connection.';
 
 // Pages that belong in the offline bundle but are not entries in COURSES.
-const EXTRA_PAGES = ['./', 'index.html', 'glossary.html', 'glossary-terms.js', 'favicon.svg', 'claw-code-diagrams.html'];
+const EXTRA_PAGES = ['./', 'index.html', 'glossary.html', 'glossary-terms.js', 'favicon.svg', 'claw-code-diagrams.html', 'cybersecurity-pathway.html', 'cybersecurity-pathway.html', 'cybersecurity-pathway.html'];
 
 // The highlight.js bundle that glossary-terms.js lazy-loads on every course
 // page. Without these, code blocks lose their syntax colours offline.

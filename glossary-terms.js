@@ -1,4 +1,63 @@
 const GLOSSARY_TERMS = [
+  // CYBERSECURITY_GLOSSARY_START
+  {"t":"Hash","d":"A fixed-size digest calculated from input bytes.","tags":["Cybersecurity","XE101"]},
+  {"t":"Encoding","d":"A reversible representation change that does not itself provide secrecy.","tags":["Cybersecurity","XE101"]},
+  {"t":"Five-tuple","d":"Source address, destination address, source port, destination port and transport protocol.","tags":["Cybersecurity","XE101"]},
+  {"t":"OSINT","d":"Analysis of publicly available information with provenance and uncertainty retained.","tags":["Cybersecurity","XE101"]},
+  {"t":"Standard input","d":"The input stream a process reads by default.","tags":["Cybersecurity","XE103"]},
+  {"t":"Pipeline","d":"A connection that feeds one process’s standard output into another process’s standard input.","tags":["Cybersecurity","XE103"]},
+  {"t":"Exit status","d":"A numeric completion result used by calling programs to distinguish outcomes.","tags":["Cybersecurity","XE103"]},
+  {"t":"Loopback","d":"A network interface and address scope for communication within the same host.","tags":["Cybersecurity","XE103"]},
+  {"t":"umask","d":"A process setting that removes permission bits from requested defaults when files are created.","tags":["Cybersecurity","XE103"]},
+  {"t":"Mutable","d":"An object whose contents can change after creation.","tags":["Cybersecurity","XE105"]},
+  {"t":"Return value","d":"The value a function passes to its caller when it finishes.","tags":["Cybersecurity","XE105"]},
+  {"t":"Exception","d":"A structured signal that normal execution could not continue as expected.","tags":["Cybersecurity","XE105"]},
+  {"t":"Context manager","d":"An object used with a with block to manage setup and cleanup, such as closing files.","tags":["Cybersecurity","XE105"]},
+  {"t":"Deterministic","d":"Producing the same result from the same defined input and conditions.","tags":["Cybersecurity","XE105"]},
+  {"t":"HTTP","d":"A request/response application protocol used by web clients and servers.","tags":["Cybersecurity","XE107"]},
+  {"t":"Output escaping","d":"Encoding data appropriately for the context where it is inserted.","tags":["Cybersecurity","XE107"]},
+  {"t":"Parameterized query","d":"A database operation separating SQL structure from supplied values.","tags":["Cybersecurity","XE107"]},
+  {"t":"Cookie","d":"A browser-managed value attached to requests according to defined scope and attributes.","tags":["Cybersecurity","XE107"]},
+  {"t":"UNION","d":"A SQL operation combining compatible result sets while removing duplicate rows.","tags":["Cybersecurity","XE107"]},
+  {"t":"Token","d":"A model-specific unit of text or other encoded input used during processing.","tags":["Cybersecurity","XE109"]},
+  {"t":"Embedding","d":"A vector representation useful for comparing patterns such as semantic similarity.","tags":["Cybersecurity","XE109"]},
+  {"t":"Precision","d":"The fraction of predicted positive examples that are actually positive in a labelled evaluation.","tags":["Cybersecurity","XE109"]},
+  {"t":"Recall","d":"The fraction of actual positive examples that the system identifies.","tags":["Cybersecurity","XE109"]},
+  {"t":"Prompt injection","d":"An attempt to turn input content into unauthorized control over an AI workflow.","tags":["Cybersecurity","XE109"]},
+  {"t":"Quantization","d":"Representing model values with fewer bits to change memory and computation tradeoffs.","tags":["Cybersecurity","XE109"]},
+  {"t":"Grounding","d":"Linking an output’s claims to relevant supplied or retrieved evidence.","tags":["Cybersecurity","XE109"]},
+  {"t":"Vantage point","d":"The location and network path from which an observation is collected.","tags":["Cybersecurity","NX201"]},
+  {"t":"Offline guessing","d":"Testing candidate secrets against a stored verifier without contacting the original authentication service.","tags":["Cybersecurity","NX201"]},
+  {"t":"Stateful firewall","d":"A firewall that tracks connection state when evaluating traffic.","tags":["Cybersecurity","NX201"]},
+  {"t":"Carving","d":"Recovering candidate objects from raw bytes using structural patterns, often without original file-system metadata.","tags":["Cybersecurity","NX212"]},
+  {"t":"Hive","d":"A persistent unit of Windows Registry data containing keys and values.","tags":["Cybersecurity","NX212"]},
+  {"t":"Provenance","d":"The documented origin, collection process, and transformations of evidence.","tags":["Cybersecurity","NX212"]},
+  {"t":"Detection hypothesis","d":"A testable statement about behavior and the telemetry that would reveal it.","tags":["Cybersecurity","NX220"]},
+  {"t":"Ingestion lag","d":"The delay between an event occurring and its arrival in the analysis system.","tags":["Cybersecurity","NX220"]},
+  {"t":"False positive","d":"An alert judged not to represent the condition the detection is intended to identify.","tags":["Cybersecurity","NX220"]},
+  {"t":"Rules of engagement","d":"The agreed targets, techniques, limits, contacts and stop conditions for a security assessment.","tags":["Cybersecurity","ZX301"]},
+  {"t":"Canary resource","d":"A deliberately created harmless object used to demonstrate a specific access or detection condition.","tags":["Cybersecurity","ZX301"]},
+  {"t":"Minimal proof","d":"A bounded reproducible observation sufficient to establish a security impact without unnecessary side effects.","tags":["Cybersecurity","ZX301"]},
+  {"t":"Service enumeration","d":"Protocol-aware observation that describes an exposed service beyond its port number.","tags":["Cybersecurity","ZX301"]},
+  {"t":"Symlink traversal","d":"Following a symbolic link to an object whose resolved location may cross an intended filesystem boundary.","tags":["Cybersecurity","ZX301"]},
+  {"t":"Retest evidence","d":"Recorded observations showing whether a correction prevents the original issue while preserving expected behavior.","tags":["Cybersecurity","ZX301"]},
+  {"t":"Evidence provenance","d":"A documented chain connecting an artifact to its collection source, time, method and later transformations.","tags":["Cybersecurity","NX215"]},
+  {"t":"Audit event serial","d":"A Linux audit identifier used with host and timestamp context to group records belonging to one event.","tags":["Cybersecurity","NX215"]},
+  {"t":"File carving","d":"Recovery of surviving file structures from raw bytes without relying entirely on directory metadata.","tags":["Cybersecurity","NX215"]},
+  {"t":"Volatile evidence","d":"State such as memory, processes and sockets that can change rapidly or disappear when a system stops.","tags":["Cybersecurity","NX215"]},
+  {"t":"Capture vantage point","d":"The network location and collection configuration that determine which traffic a sensor can observe.","tags":["Cybersecurity","NX216"]},
+  {"t":"Display filter","d":"An analysis expression selecting decoded packets from a capture without changing the preserved original.","tags":["Cybersecurity","NX216"]},
+  {"t":"NAT mapping","d":"A time-bounded relationship between original and translated connection addresses and ports.","tags":["Cybersecurity","NX216"]},
+  {"t":"EVE JSON","d":"Suricata’s structured event output for alerts, protocol information, flows and other sensor observations.","tags":["Cybersecurity","NX216"]},
+  {"t":"DMARC alignment","d":"The relationship required between the visible From domain and a successfully authenticated SPF or DKIM identity.","tags":["Cybersecurity","NX216"]},
+  {"t":"Flow log","d":"A summarized network-connection record whose fields and collection coverage depend on the provider and configuration.","tags":["Cybersecurity","NX216"]},
+  {"t":"VLSM","d":"Allocation of subnets with different prefix lengths to fit different address-capacity requirements.","tags":["Cybersecurity","ZX305"]},
+  {"t":"NTLM challenge-response","d":"Authentication evidence generated for a challenge; it is distinct from a plaintext password and a stored password hash.","tags":["Cybersecurity","ZX305"]},
+  {"t":"Privilege path","d":"A sequence of membership or permission relationships that may confer access to a sensitive capability.","tags":["Cybersecurity","ZX305"]},
+  {"t":"Effective audit policy","d":"The audit settings actually applied to a system, which must be verified together with event collection.","tags":["Cybersecurity","ZX305"]},
+  {"t":"Pass-the-hash","d":"Use of suitable password-derived hash material in authentication without recovering the original plaintext password.","tags":["Cybersecurity","ZX305"]},
+  {"t":"HMAC","d":"A keyed message-authentication construction that lets parties holding a shared secret check message integrity and origin within that trust model.","tags":["Cybersecurity","ZX305"]},
+  // CYBERSECURITY_GLOSSARY_END
   {t:"Branch", d:"A parallel line of development in Git. Branches let you work on features or fixes without affecting the main codebase.", tags:["Git"]},
   {t:"Cherry-pick", d:"Apply a specific Commit from one Branch onto another without performing a full Merge.", tags:["Git"]},
   {t:"Clone", d:"Create a local copy of a Remote Git repository, including all history and branches.", tags:["Git"]},
@@ -701,8 +760,9 @@ const GLOSSARY_TERMS = [
       // Process text nodes in p, li, td elements (not code/pre)
       const elements = slide.querySelectorAll('p, li, td, .card h3, .metric-card h3, .bp-item');
       elements.forEach(el => {
-        // Skip if inside <pre> or <code>
-        if (el.closest('pre') || el.closest('code')) return;
+        // Keep reference links and controls clickable. Rewriting their text into
+        // glossary links would let the tooltip handler cancel their own action.
+        if (el.closest('pre, code, a, button') || el.querySelector('a, button')) return;
         // Skip elements that are purely structural
         if (el.children.length > 0 && el.textContent.trim().length === 0) return;
 
@@ -826,30 +886,34 @@ const GLOSSARY_TERMS = [
 
     // Patch showSlide to update URL hash
     var skipPush = false;
-    window.showSlide = function(index) {
-      origShowSlide(index);
+    window.showSlide = function(index, ...args) {
+      origShowSlide(index, ...args);
       var slideNum = Math.max(0, Math.min(index, slides.length - 1)) + 1;
-      if (!skipPush && history.pushState) {
+      if (!skipPush && history.pushState && window.location.hash !== '#slide-' + slideNum) {
         history.pushState({slide: slideNum}, '', '#slide-' + slideNum);
       }
     };
 
-    // Restore slide from hash on page load
-    var hash = window.location.hash;
-    if (hash && hash.startsWith('#slide-')) {
-      var num = parseInt(hash.replace('#slide-', ''), 10);
-      if (num > 0 && num <= slides.length) {
-        window.showSlide(num - 1);
-      }
+    function indexFromHash() {
+      var match = window.location.hash.match(/^#slide-(\d+)$/);
+      var num = match ? Number(match[1]) : 0;
+      return num > 0 && num <= slides.length ? num - 1 : 0;
+    }
+
+    // Restore a deep link without pushing a duplicate browser-history entry.
+    // Leave the initial overview alone so courses can preserve a resume point.
+    var initialIndex = indexFromHash();
+    if (window.location.hash) origShowSlide(initialIndex);
+    if (history.replaceState) {
+      history.replaceState(Object.assign({}, history.state, {slide: initialIndex + 1}), '', window.location.href);
     }
 
     // Handle browser back/forward
     window.addEventListener('popstate', function(e) {
-      if (e.state && e.state.slide) {
-        skipPush = true;
-        window.showSlide(e.state.slide - 1);
-        skipPush = false;
-      }
+      var num = e.state && e.state.slide;
+      var index = Number.isInteger(num) && num > 0 && num <= slides.length ? num - 1 : indexFromHash();
+      skipPush = true;
+      try { window.showSlide(index); } finally { skipPush = false; }
     });
   })();
 

@@ -1,0 +1,702 @@
+{
+  "code": "XE105",
+  "level": 1,
+  "title": "Python Fundamentals",
+  "filename": "cyber-xe105.html",
+  "icon": "🛡️",
+  "description": "Learn Python by implementing small, auditable data-processing tools with explicit validation and reproducible fixtures.",
+  "prerequisites": [
+    "Basic computer skills",
+    "Python 3 installed locally; all exercises use the standard library"
+  ],
+  "outcomes": [
+    "Choose types that preserve record meaning",
+    "Use builtins, methods and functions correctly",
+    "Parse and validate external values",
+    "Aggregate data with explicit rejection rules",
+    "Read and write separate evidence reports",
+    "Build a complete deterministic analysis utility"
+  ],
+  "tools": [
+    "Python 3",
+    "pathlib",
+    "json",
+    "hashlib",
+    "secrets",
+    "tempfile"
+  ],
+  "source": {
+    "catalogUrl": "https://www.thinkcyber-innovations.com/cybersecurity-training-catalog",
+    "courseUrl": "https://www.thinkcyber-innovations.com/xe105-python-fundamentals",
+    "syllabusUrl": "https://thinkcybergroup.com/assets/syllabus/XE105-syllabus.pdf",
+    "version": "V261012",
+    "date": "2026-10-12",
+    "checkedAt": "2026-11-29",
+    "moduleCount": 8,
+    "topicCount": 47,
+    "visibleTopicCount": 32,
+    "limitations": [
+      "15 topic headings omitted by PDF",
+      "Proprietary exercises unavailable",
+      "Python version unspecified",
+      "Innovations describes module 2 as defining functions; HQ PDF module 2 describes builtins and methods. Course should cover both, retain module 7 for deeper reusable functions."
+    ]
+  },
+  "references": [
+    {
+      "title": "Python language tutorial",
+      "url": "https://docs.python.org/3/tutorial/"
+    },
+    {
+      "title": "Python control flow and functions",
+      "url": "https://docs.python.org/3/tutorial/controlflow.html"
+    },
+    {
+      "title": "Python input and output",
+      "url": "https://docs.python.org/3/tutorial/inputoutput.html"
+    },
+    {
+      "title": "Python secrets module",
+      "url": "https://docs.python.org/3/library/secrets.html"
+    }
+  ],
+  "modules": [
+    {
+      "id": "m01",
+      "sourceTitle": "Variables",
+      "title": "Represent evidence with Python values",
+      "objective": "Choose appropriate scalar and collection types for a small security record.",
+      "sourceTopics": [
+        "variables/printing/types",
+        "arithmetic",
+        "boolean comparisons",
+        "strings"
+      ],
+      "lessons": [
+        {
+          "title": "A variable names a value",
+          "body": "Python assignment associates a name with an object. Strings represent text, integers represent whole numbers, floats approximate many real values, and booleans represent True or False. A numeric-looking account identifier may need to remain a string to preserve leading zeroes. print displays values for inspection but is not the same as returning a result from a function or saving structured evidence."
+        },
+        {
+          "title": "Collections encode relationships",
+          "body": "A list preserves an ordered sequence, a tuple is an immutable sequence, and a dictionary maps keys to values. Use a dictionary for named fields such as source and outcome instead of remembering numeric positions. Mutating a list changes that object, so two names referring to the same list can observe the change. Copying or constructing a new collection makes ownership clearer when records pass between processing steps."
+        },
+        {
+          "title": "Arithmetic and comparisons need explicit meaning",
+          "body": "Use arithmetic for measurements and comparisons for decisions. The operator == compares equality, while = assigns. Boolean expressions can combine conditions such as a denied result and a high event count. Avoid assuming a nonempty string containing the word false becomes False; Python treats nonempty strings as truthy. Parse external representations explicitly before making an access or triage decision."
+        }
+      ],
+      "example": {
+        "title": "Build a typed event",
+        "code": "event = {'source': '192.0.2.8', 'attempts': 4, 'blocked': True}\nrate = event['attempts'] / 2\nprint(rate, event['blocked'] and event['attempts'] >= 3)",
+        "explanation": "The output is 2.0 True. Division produces a numeric rate, and the boolean expression requires both blocked=True and at least three attempts. This is a toy rule, not a validated detection."
+      },
+      "lab": {
+        "title": "Compute a small inventory summary",
+        "setup": "Use Python 3; no packages or network access needed.",
+        "steps": [
+          "Create the supplied inventory list.",
+          "Add the event counts while preserving the textual identifiers.",
+          "Inspect the type of the first asset ID and explain the leading zero."
+        ],
+        "code": "records = [{'id': '007', 'events': 3}, {'id': '008', 'events': 5}]\ntotal = records[0]['events'] + records[1]['events']\nprint(total, records[0]['id'], type(records[0]['id']).__name__)",
+        "expected": "8 007 str.",
+        "solution": "Integer event counts sum to eight. The identifier remains a string, retaining its formatting. Converting it to an integer would produce seven and lose the leading zeroes, potentially breaking joins to an inventory that treats identifiers as exact text.",
+        "check": {
+          "question": "What is the total event count?",
+          "answer": "8",
+          "aliases": [
+            "eight"
+          ],
+          "explanation": "Three plus five is eight."
+        }
+      },
+      "quiz": [
+        {
+          "question": "An identifier is \"00042\". Which representation best preserves its exact identity?",
+          "options": [
+            "Integer 42",
+            "String \"00042\"",
+            "Float 42.0"
+          ],
+          "correct": 1,
+          "explanation": "An identifier may have meaningful formatting; numeric conversion loses leading zeroes."
+        },
+        {
+          "question": "bool(\"false\") evaluates to what in Python?",
+          "options": [
+            "False because of the spelling",
+            "True because it is nonempty",
+            "A parsing exception"
+          ],
+          "correct": 1,
+          "explanation": "String truthiness depends on emptiness, not English meaning. Parse expected input values explicitly."
+        }
+      ]
+    },
+    {
+      "id": "m02",
+      "sourceTitle": "Basic Functions",
+      "title": "Compose builtins and small functions",
+      "objective": "Normalize a list using methods, builtins and a function with an explicit return.",
+      "sourceTopics": [
+        "list helpers",
+        "string methods",
+        "builtins/sequences",
+        "ord/chr"
+      ],
+      "lessons": [
+        {
+          "title": "Builtins and methods provide different interfaces",
+          "body": "len, sorted, min and max are builtins that accept objects. A method is accessed through an object, such as text.strip() or items.append(). Some methods return a transformed value; others mutate the object and return None. In particular, list.sort() changes the original list, whereas sorted() creates a new sorted list. Read this behavior before assigning the result to a variable."
+        },
+        {
+          "title": "Normalize with a purpose",
+          "body": "String methods can strip surrounding whitespace, change case and split defined delimiters. Do not normalize identifiers blindly: case may be meaningful in the source system. For an approved case-insensitive hostname comparison, lowercasing can be appropriate; for an arbitrary password it would change the secret. Keep the raw value alongside a normalized field when auditability matters, and document why the transformation preserves meaning."
+        },
+        {
+          "title": "Define a reusable operation",
+          "body": "def introduces a function with named parameters. return sends a value back to its caller; printing merely writes output. ord maps one character to its Unicode code point, and chr reverses that mapping for a valid code point. A code point is not necessarily one UTF-8 byte. Keep functions small enough that their input, output and side effects can be explained with a concrete example."
+        }
+      ],
+      "example": {
+        "title": "Compare mutation and return values",
+        "code": "values = [4, 1, 3]\nresult = values.sort()\nprint(values, result)\nprint(ord('A'), chr(66))",
+        "explanation": "The first line prints [1, 3, 4] None: sorting mutated the list. The second prints 65 B. Unicode code points do not establish how many bytes an encoded string occupies."
+      },
+      "lab": {
+        "title": "Normalize two fixture labels",
+        "setup": "Use Python 3 and only the provided strings. Treat this synthetic label format as case-insensitive.",
+        "steps": [
+          "Write a function that strips whitespace and lowercases its parameter.",
+          "Apply it to the two inputs.",
+          "Compare the results and explain why return is needed for reuse."
+        ],
+        "code": "def normalize_label(value):\n    return value.strip().lower()\nlabels = ['  ALERT ', 'Alert']\nnormalized = [normalize_label(x) for x in labels]\nprint(normalized)\nprint(len(set(normalized)))",
+        "expected": "Both become alert; there is one distinct normalized label.",
+        "solution": "strip removes outer whitespace and lower changes case. The function returns text so callers can compare or store it. set removes duplicate normalized values. This rule is valid for the declared label format; do not silently apply it to case-sensitive credentials or other identifiers.",
+        "check": {
+          "question": "How many distinct normalized labels remain?",
+          "answer": "1",
+          "aliases": [
+            "one"
+          ],
+          "explanation": "Both input labels normalize to the same string."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A function prints a number but has no return statement. What value does its caller receive?",
+          "options": [
+            "The printed number automatically",
+            "None",
+            "The variable name"
+          ],
+          "correct": 1,
+          "explanation": "Output and return values are separate channels; functions without an explicit return value produce None."
+        },
+        {
+          "question": "items.sort() is assigned to ordered. What is ordered?",
+          "options": [
+            "A new sorted copy",
+            "The count of items",
+            "None"
+          ],
+          "correct": 2,
+          "explanation": "list.sort mutates the list and returns None. Use sorted(items) when you need a new list."
+        }
+      ]
+    },
+    {
+      "id": "m03",
+      "sourceTitle": "Slicing and Casting",
+      "title": "Parse sequences without guessing their types",
+      "objective": "Use indexing, slicing and explicit conversions to extract a validated value.",
+      "sourceTopics": [
+        "conversion",
+        "concatenation/repetition",
+        "string transformation",
+        "indexing"
+      ],
+      "lessons": [
+        {
+          "title": "Indexes and slices have precise boundaries",
+          "body": "Python sequences are indexed from zero. Negative indexes count backward, so text[-1] is the last character. A slice start:stop includes start but excludes stop; a step can skip positions or reverse a sequence. Out-of-range single indexes raise an error, while slices generally clamp to available boundaries. This difference matters when parsing short or malformed input."
+        },
+        {
+          "title": "Conversions can reject invalid data",
+          "body": "int converts a suitable string to an integer, but arbitrary text or a decimal representation such as 4.2 will not parse as an integer directly. Catch the expected exception where the data enters the program and report the offending record. Do not use broad exception suppression that silently drops failures. A number parsed successfully may still be outside the permitted business range."
+        },
+        {
+          "title": "Text operations are not numeric operations",
+          "body": "The expression \"4\" + \"2\" produces \"42\", while 4 + 2 produces six. Repeating a string creates copies of its text; it does not multiply its numeric meaning. Methods such as split and partition can be clearer than fixed offsets when fields have variable lengths. Use fixed slices only when the input contract guarantees the layout, and validate prefixes before relying on them."
+        }
+      ],
+      "example": {
+        "title": "Extract a fixed-format code",
+        "code": "token = 'CASE-0042'\nnumber_text = token[5:]\nprint(number_text, int(number_text))\nprint(token[:4], token[-1])",
+        "explanation": "The suffix is 0042 and its numeric value is 42. The prefix is CASE and the final character is 2. Conversion intentionally discards display formatting, so retain the original when it matters."
+      },
+      "lab": {
+        "title": "Validate a port field",
+        "setup": "Use the exact fixture in Python 3.",
+        "steps": [
+          "Split the field at the first equals sign.",
+          "Convert the suffix to an integer.",
+          "Check the inclusive valid port range and preserve the original text."
+        ],
+        "code": "field = 'port=8443'\nname, separator, raw = field.partition('=')\nif name != 'port' or not separator:\n    raise ValueError('invalid field')\nport = int(raw)\nprint(port, 1 <= port <= 65535)",
+        "expected": "8443 True.",
+        "solution": "partition preserves a predictable three-part result. The prefix check ensures the number belongs to the expected field, then int validates integer syntax and the range check validates the allowed interval. Syntax validation alone would also accept a negative integer, which is not a valid port here.",
+        "check": {
+          "question": "What integer port is extracted?",
+          "answer": "8443",
+          "aliases": [],
+          "explanation": "The suffix after port= is the integer 8443."
+        }
+      },
+      "quiz": [
+        {
+          "question": "What does \"abcdef\"[1:4] return?",
+          "options": [
+            "abcd",
+            "bcd",
+            "bcde"
+          ],
+          "correct": 1,
+          "explanation": "Start index one is included; stop index four is excluded."
+        },
+        {
+          "question": "int(\"-1\") succeeds. Is -1 therefore a valid TCP port?",
+          "options": [
+            "Yes, parsing establishes all validity",
+            "Only when written as a string",
+            "No, range validation is a separate step"
+          ],
+          "correct": 2,
+          "explanation": "Conversion checks representation. Domain rules must still reject invalid values."
+        }
+      ]
+    },
+    {
+      "id": "m04",
+      "sourceTitle": "Loops",
+      "title": "Aggregate records with clear loop rules",
+      "objective": "Count qualifying events while handling invalid or intentionally skipped records.",
+      "sourceTopics": [
+        "conditional aggregation",
+        "break/continue",
+        "character codes",
+        "list iteration"
+      ],
+      "lessons": [
+        {
+          "title": "Iteration should match the data structure",
+          "body": "A for loop visits each item in an iterable such as a list or file. A while loop repeats while a condition holds and needs a clear progress condition to avoid running forever. For event processing, a for loop often expresses intent directly. Initialize totals before the loop, update them only for qualifying records and decide explicitly how missing or malformed records affect the result."
+        },
+        {
+          "title": "Control statements change coverage",
+          "body": "continue skips the rest of the current iteration; break ends the loop entirely. Confusing them can silently omit later evidence. If one malformed record should be reported and skipped, continue may fit; stopping at the first expected sentinel may require break. State the policy so a reviewer understands which records were processed and which were excluded. Count exclusions separately where data quality matters."
+        },
+        {
+          "title": "Characters and numbers are different inputs",
+          "body": "Looping through a string visits characters. ord can turn a character into its code point, but adding those values measures codes, not the numeric value of the text. Use numeric conversion for quantities and explicit predicates for character classification. A secure parser should have a defined accepted format rather than guessing that any mixture of letters and digits is meaningful."
+        }
+      ],
+      "example": {
+        "title": "Count only denied decisions",
+        "code": "decisions = ['allow', 'deny', 'deny', 'unknown']\ncount = 0\nfor decision in decisions:\n    if decision != 'deny':\n        continue\n    count += 1\nprint(count)",
+        "explanation": "The result is two. continue excludes non-denied records without ending the loop, so a later deny is still counted. This is a count of labels in the fixture, not an incident severity score."
+      },
+      "lab": {
+        "title": "Sum valid nonnegative counts",
+        "setup": "Use Python 3 and the supplied list.",
+        "steps": [
+          "Loop over the strings and convert valid integers.",
+          "Skip invalid text and negative counts while tracking rejected records.",
+          "Print the accepted total and rejection count."
+        ],
+        "code": "rows = ['3', 'bad', '5', '-2', '0']\ntotal = rejected = 0\nfor raw in rows:\n    try:\n        number = int(raw)\n    except ValueError:\n        rejected += 1\n        continue\n    if number < 0:\n        rejected += 1\n        continue\n    total += number\nprint(total, rejected)",
+        "expected": "8 2.",
+        "solution": "The accepted counts are three, five and zero. bad fails conversion, while negative two fails the declared domain rule. Both are counted as rejected. Using break at the first bad record would incorrectly omit the later five and zero, producing an incomplete summary.",
+        "check": {
+          "question": "What is the accepted total?",
+          "answer": "8",
+          "aliases": [
+            "eight"
+          ],
+          "explanation": "3 + 5 + 0 equals eight."
+        }
+      },
+      "quiz": [
+        {
+          "question": "One malformed row should be skipped while later rows are processed. Which statement fits?",
+          "options": [
+            "break",
+            "continue",
+            "return from the whole script"
+          ],
+          "correct": 1,
+          "explanation": "continue advances to the next iteration; break would terminate the loop."
+        },
+        {
+          "question": "An analyst sums ord(c) for c in \"12\" and expects twelve. Why is that wrong?",
+          "options": [
+            "ord returns character code points",
+            "Python cannot represent twelve",
+            "Strings have no characters"
+          ],
+          "correct": 0,
+          "explanation": "The code points for 1 and 2 are not the positional numeric interpretation of the string."
+        }
+      ]
+    },
+    {
+      "id": "m05",
+      "sourceTitle": "I/O",
+      "title": "Read and write files with an explicit contract",
+      "objective": "Process UTF-8 data, preserve the source and write a separate structured result.",
+      "sourceTopics": [
+        "file-text processing",
+        "formatting",
+        "combined I/O scripts",
+        "numeric files"
+      ],
+      "lessons": [
+        {
+          "title": "A file operation has a mode and encoding",
+          "body": "Opening with r reads, while w creates or truncates a file. Never point a write operation at the original evidence by accident. A with block closes the file when processing ends, including many error paths. Specify an encoding such as UTF-8 rather than relying on a platform default. Binary mode is appropriate when exact bytes, rather than decoded text, are the object of analysis."
+        },
+        {
+          "title": "Parse the actual format",
+          "body": "Use csv for CSV and json for JSON instead of ad hoc splitting when quoting or escaping can appear. For a controlled one-integer-per-line format, strip whitespace, validate each row and record errors explicitly. Formatting output with an f-string is useful for humans, while structured JSON makes downstream processing less ambiguous. A parse error is evidence about input quality, not a reason to silently fabricate a default value."
+        },
+        {
+          "title": "Keep analysis reproducible",
+          "body": "Store the source path, relevant processing choices and result in a separate report. Use a temporary directory for practice and small fixtures whose expected result can be checked manually. Streaming one line at a time avoids loading very large files unnecessarily. Close files before another process reads the report, and distinguish a successfully written report from the correctness of the interpretation it contains."
+        }
+      ],
+      "example": {
+        "title": "Read numeric lines",
+        "code": "from pathlib import Path\nfrom tempfile import TemporaryDirectory\nwith TemporaryDirectory() as directory:\n    path = Path(directory) / 'counts.txt'\n    path.write_text('2\\n4\\n6\\n', encoding='utf-8')\n    with path.open(encoding='utf-8') as stream:\n        values = [int(line.strip()) for line in stream]\n    print(sum(values))",
+        "explanation": "The sum is twelve. TemporaryDirectory isolates the fixture and cleans it up on exit. The example assumes every row is valid because the fixture is controlled; unknown input requires validation."
+      },
+      "lab": {
+        "title": "Write a separate JSON report",
+        "setup": "Use Python 3 standard-library pathlib, tempfile and json.",
+        "steps": [
+          "Create the fixture in a temporary directory.",
+          "Read counts and calculate both record count and total.",
+          "Write the result to a different filename and read it back."
+        ],
+        "code": "import json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nwith TemporaryDirectory() as directory:\n    source = Path(directory) / 'input.txt'\n    source.write_text('7\\n2\\n1\\n', encoding='utf-8')\n    counts = [int(x) for x in source.read_text(encoding='utf-8').splitlines()]\n    report = {'records': len(counts), 'total': sum(counts)}\n    target = Path(directory) / 'report.json'\n    target.write_text(json.dumps(report), encoding='utf-8')\n    print(json.loads(target.read_text(encoding='utf-8')))",
+        "expected": "A report containing records=3 and total=10.",
+        "solution": "The three rows sum to ten, and the output uses report.json rather than overwriting input.txt. Reading the JSON back verifies its serialization, not the trustworthiness of an arbitrary source. A production parser should report invalid rows and enforce the intended data range.",
+        "check": {
+          "question": "What total is written into the report?",
+          "answer": "10",
+          "aliases": [
+            "ten"
+          ],
+          "explanation": "Seven plus two plus one equals ten."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A script opens the original evidence path with mode w. What may happen?",
+          "options": [
+            "The existing content can be truncated",
+            "The file is always read-only",
+            "A backup is automatically created"
+          ],
+          "correct": 0,
+          "explanation": "Write mode can replace existing contents; derive reports into separate paths."
+        },
+        {
+          "question": "A CSV field contains a quoted comma. What should parse it?",
+          "options": [
+            "A format-aware CSV reader",
+            "Every line split at each comma without quoting rules",
+            "A hash function"
+          ],
+          "correct": 0,
+          "explanation": "CSV quoting rules make naive delimiter-only splitting unreliable for quoted fields."
+        }
+      ]
+    },
+    {
+      "id": "m06",
+      "sourceTitle": "Modules",
+      "title": "Use modules for reliable small utilities",
+      "objective": "Select standard-library modules for duplicate detection, timing and secure randomness.",
+      "sourceTopics": [
+        "duplicate detection",
+        "password generation",
+        "random",
+        "time"
+      ],
+      "lessons": [
+        {
+          "title": "Imports create explicit dependencies",
+          "body": "A module organizes reusable definitions. Import only what the program needs and avoid naming a local file after a standard-library module, which can shadow the expected import. The standard library covers paths, hashing, JSON, random data and time. Third-party packages add capability but also versioning and provenance obligations; use an isolated environment and review dependencies instead of installing an arbitrary package to perform a simple builtin task."
+        },
+        {
+          "title": "Randomness depends on the purpose",
+          "body": "random is useful for simulations and reproducible synthetic data, especially when a fixed seed helps debugging. Security tokens and generated passwords require unpredictable randomness, so use secrets. Do not print real secrets into logs or demonstrations. time can represent timestamps and delays; use a monotonic clock for elapsed durations so a wall-clock adjustment does not make an operation appear to take negative time."
+        },
+        {
+          "title": "Duplicate detection is an evidence workflow",
+          "body": "Files can be grouped by size, then a content digest, and finally byte comparison where exact certainty is required. Equal names do not prove equal content, and equal digests are evidence within a chosen algorithm’s limitations. A duplicate-finder should report candidates before deleting anything. Keep file paths and digest values as data, avoid shell construction and restrict the scan to the explicitly selected workspace."
+        }
+      ],
+      "example": {
+        "title": "Distinguish two kinds of randomness",
+        "code": "import random, secrets\nprint(random.Random(7).randint(1, 10))\ntoken = secrets.token_hex(16)\nprint(len(token))",
+        "explanation": "The seeded simulation produces 6, while the token value varies. Its hexadecimal length is 32 because 16 random bytes each become two hex characters. The example prints only the length, not the secret."
+      },
+      "lab": {
+        "title": "Group synthetic files by content",
+        "setup": "Use Python 3 with hashlib; all content is in memory.",
+        "steps": [
+          "Compute a SHA-256 digest for each byte string.",
+          "Group filenames sharing a digest.",
+          "Count duplicate groups without deleting anything."
+        ],
+        "code": "import hashlib\nfiles = {'a.txt': b'alpha', 'b.txt': b'alpha', 'c.txt': b'beta'}\ngroups = {}\nfor name, content in files.items():\n    digest = hashlib.sha256(content).hexdigest()\n    groups.setdefault(digest, []).append(name)\nduplicates = [names for names in groups.values() if len(names) > 1]\nprint(duplicates)\nprint(len(duplicates))",
+        "expected": "One duplicate group containing a.txt and b.txt.",
+        "solution": "The first two byte strings are identical, so they have the same digest. c.txt has different content. In a filesystem tool, compare candidate bytes before a destructive deduplication decision and keep deletion outside the reporting function. File names alone were not used to decide equality.",
+        "check": {
+          "question": "How many duplicate-content groups are found?",
+          "answer": "1",
+          "aliases": [
+            "one"
+          ],
+          "explanation": "Only a.txt and b.txt share the same content."
+        }
+      },
+      "quiz": [
+        {
+          "question": "Which module should generate a password-reset token?",
+          "options": [
+            "random with a public fixed seed",
+            "secrets",
+            "time.sleep"
+          ],
+          "correct": 1,
+          "explanation": "Security-sensitive randomness should be unpredictable; simulation generators are not the appropriate source."
+        },
+        {
+          "question": "A duplicate finder reports matching hashes. What is the best default action?",
+          "options": [
+            "Delete files immediately",
+            "Report candidate groups for review",
+            "Rename the whole disk"
+          ],
+          "correct": 1,
+          "explanation": "Discovery and deletion are separate decisions; exact content and retention requirements should be checked first."
+        }
+      ]
+    },
+    {
+      "id": "m07",
+      "sourceTitle": "Functions",
+      "title": "Design functions that reject bad inputs",
+      "objective": "Build a pure validation function with clear parameters, scope and return values.",
+      "sourceTopics": [
+        "stored data types",
+        "function interpretation",
+        "validation",
+        "return values"
+      ],
+      "lessons": [
+        {
+          "title": "An interface clarifies responsibility",
+          "body": "A function’s parameters describe required inputs; defaults make selected inputs optional. Keyword arguments improve readability when several values have similar types. Return a result that callers can use, and keep printing at the outer presentation layer. A function that both modifies global state and prints a report is harder to test because its effects are spread across channels rather than stated in a small contract."
+        },
+        {
+          "title": "Scope and mutability change behavior",
+          "body": "Local variables belong to a call, while module-level names can be shared across calls. Avoid changing shared state when a returned value is sufficient. Mutable default arguments are created once when the function is defined, so a default list can unexpectedly accumulate values across calls. Use None as a sentinel and create a fresh list inside when per-call storage is intended."
+        },
+        {
+          "title": "Exceptions should be specific",
+          "body": "Validate syntax and domain rules at the boundary. Raise a clear ValueError for an out-of-range value and catch only the failures the caller can meaningfully handle. Returning zero for every error can make invalid data look legitimate. When a function returns multiple values, use a consistent tuple or named structure and document what each means. Read a function by tracing inputs, branches, side effects and return paths."
+        }
+      ],
+      "example": {
+        "title": "Return a validated result",
+        "code": "def rate(count, seconds=60):\n    if count < 0 or seconds <= 0:\n        raise ValueError('count must be nonnegative and seconds positive')\n    return count / seconds\nprint(rate(30, seconds=15))",
+        "explanation": "The rate is 2.0 events per second. Validation rejects invalid domains before division. The function returns a number and does not need global variables or output side effects."
+      },
+      "lab": {
+        "title": "Implement a bounded score function",
+        "setup": "Use Python 3. The toy scoring rule is deliberately defined in the fixture.",
+        "steps": [
+          "Run the function on the three supplied counts.",
+          "Explain which calls use the default threshold.",
+          "Test a negative value separately and confirm it raises ValueError."
+        ],
+        "code": "def classify_count(count, threshold=5):\n    if count < 0:\n        raise ValueError('negative count')\n    return 'review' if count >= threshold else 'routine'\nresults = [classify_count(2), classify_count(5), classify_count(8, threshold=10)]\nprint(results)\nprint(results.count('review'))",
+        "expected": "The labels are routine, review, routine; one requires review.",
+        "solution": "The default threshold is five for the first two calls. The third supplies ten, so eight remains below it. This function encodes a declared exercise rule, not a universal security policy. Invalid negative counts should fail explicitly instead of being classified as routine.",
+        "check": {
+          "question": "How many fixture results are review?",
+          "answer": "1",
+          "aliases": [
+            "one"
+          ],
+          "explanation": "Only the count of five reaches the threshold used for its call."
+        }
+      },
+      "quiz": [
+        {
+          "question": "A default parameter is an empty list and calls append to it. What can happen?",
+          "options": [
+            "The same list is reused across calls",
+            "A fresh list is always created",
+            "Python forbids lists"
+          ],
+          "correct": 0,
+          "explanation": "Mutable defaults are evaluated at definition time. Create per-call state inside the function."
+        },
+        {
+          "question": "A validator catches every exception and returns zero. Why is that risky?",
+          "options": [
+            "It guarantees correctness",
+            "It can hide programming errors and invalid input as normal data",
+            "It makes the source file longer"
+          ],
+          "correct": 1,
+          "explanation": "Specific failures should be surfaced or handled intentionally rather than masked by a plausible value."
+        }
+      ]
+    },
+    {
+      "id": "m08",
+      "sourceTitle": "Practice",
+      "title": "Assemble a small evidence-processing program",
+      "objective": "Combine parsing, functions, modules and deterministic reporting into a complete local task.",
+      "sourceTopics": [
+        "numeric parsing",
+        "text parsing",
+        "system inventory",
+        "VM/Python setup"
+      ],
+      "lessons": [
+        {
+          "title": "Separate collection from interpretation",
+          "body": "A practical utility can have three stages: acquire bounded input, parse and validate records, then produce a report. Keeping these stages separate allows the parser to be tested with an in-memory fixture and the same interpretation to be reused on a file. Record how many rows were accepted and rejected so totals can be reconciled. Avoid claiming complete environmental coverage from a tiny local snapshot."
+        },
+        {
+          "title": "Inspect the environment without exposing secrets",
+          "body": "Python can obtain selected system information through platform and os. Only collect fields relevant to the task; dumping all environment variables can reveal credentials. Use pathlib for explicit paths and subprocess with argument lists if a system command is truly required. This course’s final utility needs no shell subprocess or elevated permissions. A local interpreter and a temporary file are sufficient for the exercise."
+        },
+        {
+          "title": "Make the result testable",
+          "body": "An integrated report should include stable keys, deterministic ordering where useful and a stated rule for invalid rows. Before using real logs, test duplicates, blank lines, malformed input and boundary values. A working script is not evidence that its assumptions match every real data source. Document the accepted format and expected failure behavior so a teammate can decide whether the program applies to a new dataset."
+        }
+      ],
+      "example": {
+        "title": "Define a parser boundary",
+        "code": "def parse_record(line):\n    decision, raw_count = line.split(',')\n    if decision not in {'allow', 'deny'}:\n        raise ValueError('unknown decision')\n    count = int(raw_count)\n    if count < 0:\n        raise ValueError('negative count')\n    return decision, count\nprint(parse_record('deny,3'))",
+        "explanation": "The function returns (deny, 3). It uses a deliberately simple two-field fixture contract; real quoted CSV should use csv.reader. Unknown labels, malformed fields and negative counts are rejected."
+      },
+      "lab": {
+        "title": "Build an auditable deny summary",
+        "setup": "Use Python 3. Copy the parse_record function from the example before the following code, excluding the example’s final print call.",
+        "steps": [
+          "Process all five rows through parse_record.",
+          "Accumulate accepted deny counts while counting rejected rows.",
+          "Serialize the report with sorted JSON keys and reconcile the totals."
+        ],
+        "code": "import json\nrows = ['deny,3', 'allow,7', 'bad,2', 'deny,4', 'deny,-1']\naccepted = rejected = denied = 0\nfor row in rows:\n    try:\n        decision, count = parse_record(row)\n    except ValueError:\n        rejected += 1\n        continue\n    accepted += 1\n    if decision == 'deny':\n        denied += count\nprint(json.dumps({'accepted': accepted, 'rejected': rejected, 'denied': denied}, sort_keys=True))",
+        "expected": "accepted=3, denied=7, rejected=2.",
+        "solution": "The valid deny rows contribute three and four. allow,7 is accepted but contributes no deny count. The unknown label and negative count are rejected. Accepted plus rejected equals the five input rows, giving a simple reconciliation check. The report distinguishes record count from the sum of counts within records.",
+        "check": {
+          "question": "What is the total denied count?",
+          "answer": "7",
+          "aliases": [
+            "seven"
+          ],
+          "explanation": "Only valid deny rows contribute: three plus four."
+        }
+      },
+      "quiz": [
+        {
+          "question": "The report accepted three rows and rejected two from a five-row fixture. What does this check support?",
+          "options": [
+            "Every input row was accounted for in these categories",
+            "The data must represent all real incidents",
+            "The detector has zero false positives"
+          ],
+          "correct": 0,
+          "explanation": "Reconciliation checks processing coverage of the fixture, not external completeness or detection accuracy."
+        },
+        {
+          "question": "A utility needs only the OS name. Should it dump all environment variables?",
+          "options": [
+            "Yes, more data is always better",
+            "No, collect the necessary field only",
+            "Only if it saves a JSON file"
+          ],
+          "correct": 1,
+          "explanation": "Environment variables may contain secrets and irrelevant data; collection should match the task."
+        }
+      ]
+    }
+  ],
+  "capstone": {
+    "title": "Deliver an auditable log summarizer",
+    "scenario": "Build a local Python program accepting a file of decision,count records. Allowed labels are allow and deny; counts must be nonnegative integers. Include malformed rows in the test fixture.",
+    "deliverables": [
+      "Parser function with clear errors and no hidden global state",
+      "JSON summary containing accepted, rejected and denied totals",
+      "Reproducible fixture and manually calculated expected result",
+      "A short handoff describing the format, assumptions and unsupported cases"
+    ],
+    "rubric": [
+      {
+        "criterion": "Correct technical reasoning",
+        "points": 25
+      },
+      {
+        "criterion": "Reproducible evidence",
+        "points": 25
+      },
+      {
+        "criterion": "Appropriate limitations and controls",
+        "points": 25
+      },
+      {
+        "criterion": "Clear final report",
+        "points": 25
+      }
+    ],
+    "solution": "Use a pure parser and a separate file-processing loop. Reject malformed rows explicitly and preserve the raw input. For the module-eight fixture, expect accepted=3, rejected=2 and denied=7. Do not convert parsing failures to zero or count allow records toward the deny total. Store the report separately, test empty input and negative counts, and use the csv module if the format grows to permit quoting or embedded delimiters."
+  },
+  "glossary": [
+    {
+      "term": "Mutable",
+      "definition": "An object whose contents can change after creation."
+    },
+    {
+      "term": "Return value",
+      "definition": "The value a function passes to its caller when it finishes."
+    },
+    {
+      "term": "Exception",
+      "definition": "A structured signal that normal execution could not continue as expected."
+    },
+    {
+      "term": "Context manager",
+      "definition": "An object used with a with block to manage setup and cleanup, such as closing files."
+    },
+    {
+      "term": "Module",
+      "definition": "A named collection of Python code that can be imported."
+    },
+    {
+      "term": "Deterministic",
+      "definition": "Producing the same result from the same defined input and conditions."
+    }
+  ]
+}

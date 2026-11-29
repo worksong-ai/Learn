@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/svg+xml" href="favicon.svg"><title>Web Fundamentals · XE107 · Learning Hub</title><meta name="description" content="Understand the complete request-to-database path through local HTTP, HTML, JavaScript, PHP and SQL exercises."><style>
+    :root {
+      --bg: #FAF9F7;
+      --bg-slide: #F5F0EB;
+      --accent: #DA7756;
+      --accent2: #F0EBE5;
+      --text: #2D2B28;
+      --text-muted: #6B6560;
+      --code-bg: #2D2B28;
+      --success: #5A9A6E;
+      --warning: #DA7756;
+      --card-bg: #fff;
+      --border-color: #D9D2CB;
+      --shadow: rgba(0,0,0,0.06);
+      --code-text: #E8E2DC;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1A1915;
+      --bg-slide: #1A1915;
+      --accent: #DA7756;
+      --accent2: #302C28;
+      --text: #E8E2DC;
+      --text-muted: #9B9590;
+      --code-bg: #131210;
+      --success: #6EBF84;
+      --warning: #DA7756;
+      --card-bg: #252220;
+      --border-color: #3D3935;
+      --shadow: rgba(0,0,0,0.3);
+      --code-text: #E8E2DC;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); overflow-x: hidden; overflow-y: hidden; height: 100vh; height: 100dvh;
+    }
+
+    .deck { width: 100vw; height: 100vh; height: 100dvh; position: relative; }
+    .slide {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      justify-content: flex-start; align-items: center; padding: 80px 80px 80px;
+      opacity: 0; pointer-events: none; transition: opacity 0.5s ease; background: var(--bg); overflow-y: scroll; -webkit-overflow-scrolling: touch;
+    }
+    .slide.active { opacity: 1; pointer-events: auto; }
+
+    h1 { font-size: 3.2rem; margin-bottom: 0.5em; text-align: center; }
+    h2 { font-size: 2.4rem; margin-bottom: 0.6em; color: var(--accent); text-align: center; }
+    h3 { font-size: 1.6rem; margin-bottom: 0.5em; color: var(--warning); }
+    p, li { font-size: 1.25rem; line-height: 1.7; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 0.35em 0; padding-left: 1.5em; position: relative; }
+    li::before { content: '\25B8'; position: absolute; left: 0; color: var(--accent); }
+    .subtitle { color: var(--text-muted); font-size: 1.4rem; text-align: center; }
+
+    code, pre { font-family: "Fira Code", "Cascadia Code", "Consolas", monospace; background: var(--code-bg); color: #E8E2DC; border-radius: 6px; }
+    code { padding: 2px 7px; font-size: 1.1rem; color: var(--accent); background: var(--accent2); }
+    pre { padding: 24px 28px; font-size: 0.95rem; line-height: 1.6; overflow-x: auto; width: 100%; max-width: 900px; border-left: 4px solid var(--accent); }
+
+    .content { max-width: 1000px; width: 100%; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 100%; max-width: 1000px; }
+    .card { background: var(--card-bg); border-radius: 12px; padding: 28px; box-shadow: 0 2px 8px var(--shadow); }
+    .card h3 { margin-bottom: 12px; }
+    .highlight { color: var(--accent); font-weight: 600; }
+    .green { color: var(--success); }
+    .tag { display: inline-block; background: var(--accent2); padding: 4px 14px; border-radius: 20px; font-size: 0.95rem; margin: 4px; color: var(--accent); font-weight: 600; }
+
+    .diagram { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 20px 0; }
+    .diagram .box { background: var(--card-bg); border: 2px solid var(--accent); border-radius: 10px; padding: 16px 24px; text-align: center; font-weight: 600; min-width: 130px; box-shadow: 0 2px 8px var(--shadow); }
+    .diagram .arrow { font-size: 1.8rem; color: var(--accent); }
+
+    table { border-collapse: collapse; width: 100%; max-width: 900px; margin: 12px 0; }
+    th, td { padding: 12px 18px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 1.1rem; }
+    th { color: var(--accent); font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--accent); transition: width 0.4s ease; z-index: 100; }
+    .nav { position: fixed; bottom: 24px; right: 32px; display: flex; gap: 10px; z-index: 100; }
+    .nav button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    .nav button:hover { background: #C4654A; }
+
+    .theme-toggle {
+      position: fixed; top: 16px; right: 16px; background: var(--card-bg); border: 2px solid var(--border-color);
+      border-radius: 50%; width: 44px; height: 44px; font-size: 1.3rem; cursor: pointer; z-index: 200;
+      display: flex; align-items: center; justify-content: center; transition: background 0.3s, border-color 0.3s;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
+
+    .close-btn {
+      position: fixed; top: 16px; left: 16px; background: var(--card-bg); border: 2px solid var(--border-color);
+      border-radius: 50%; width: 44px; height: 44px; font-size: 1.4rem; cursor: pointer; z-index: 200;
+      display: flex; align-items: center; justify-content: center; transition: background 0.3s, border-color 0.3s;
+      box-shadow: 0 2px 8px var(--shadow); text-decoration: none; color: var(--text-muted); line-height: 1;
+    }
+    .close-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .back-link {
+      display: inline-block; margin-top: 24px; padding: 14px 32px; background: var(--accent); color: #fff;
+      text-decoration: none; border-radius: 10px; font-size: 1.15rem; font-weight: 600; transition: background 0.2s;
+    }
+    .back-link:hover { background: #C4654A; }
+    .slide-counter { position: fixed; bottom: 28px; left: 32px; color: var(--text-muted); font-size: 0.95rem; z-index: 100; background: var(--card-bg); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 2px 8px var(--shadow); }
+
+    .title-fire { font-size: 5rem; margin-bottom: 0.1em; }
+    .logo-icon { font-size: 6rem; margin-bottom: 20px; display: block; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    .slide.active .animate { animation: fadeInUp 0.6s ease both; }
+    .slide.active .animate:nth-child(2) { animation-delay: 0.15s; }
+    .slide.active .animate:nth-child(3) { animation-delay: 0.3s; }
+    .slide.active .animate:nth-child(4) { animation-delay: 0.45s; }
+    .slide.active .animate:nth-child(5) { animation-delay: 0.6s; }
+
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 950px; width: 100%; }
+    .metric-card { background: var(--card-bg); border-radius: 12px; padding: 24px; border-top: 4px solid var(--accent); box-shadow: 0 2px 8px var(--shadow); }
+    .metric-card h3 { font-size: 1.3rem; }
+    .metric-card p { font-size: 1.05rem; color: var(--text-muted); margin-top: 6px; }
+    .metric-card code { font-size: 0.9rem; }
+
+    .bp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 950px; width: 100%; }
+    .bp-item { background: var(--card-bg); border-radius: 10px; padding: 18px 22px; font-size: 1.1rem; box-shadow: 0 2px 8px var(--shadow); }
+    .bp-item span { color: var(--accent); font-weight: 700; margin-right: 8px; }
+
+    @media (max-width: 768px) {
+      body { font-size: 18px; }
+      .slide { padding: 30px 24px; justify-content: flex-start; padding-top: 50px; padding-bottom: 60px; overflow-y: scroll; -webkit-overflow-scrolling: touch; }
+      h1 { font-size: 2.8rem; } h2 { font-size: 2.2rem; } h3 { font-size: 1.6rem; }
+      p, li { font-size: 1.3rem; line-height: 1.7; word-break: break-word; }
+      .title-fire { font-size: 3.5rem; } .logo-icon { font-size: 5rem; } .subtitle { font-size: 1.5rem; }
+      code { font-size: 1.05rem; padding: 3px 6px; word-break: break-all; }
+      pre { padding: 18px 16px; font-size: 1rem; line-height: 1.5; max-width: 100%; word-wrap: break-word; white-space: pre-wrap; }
+      .two-col { grid-template-columns: 1fr; gap: 18px; }
+      .metric-grid { grid-template-columns: 1fr; gap: 14px; }
+      .bp-grid { grid-template-columns: 1fr; gap: 12px; }
+      .card { padding: 20px; overflow-x: auto; word-break: break-word; } .card h3 { font-size: 1.4rem; } .card p { font-size: 1.2rem; }
+      .metric-card { padding: 20px; } .metric-card h3 { font-size: 1.4rem; } .metric-card p { font-size: 1.15rem; } .metric-card code { font-size: 1rem; }
+      .bp-item { padding: 16px 18px; font-size: 1.25rem; }
+      .diagram { flex-direction: column; gap: 8px; }
+      .diagram .arrow { transform: rotate(90deg); font-size: 1.6rem; }
+      .diagram .box { min-width: 80%; padding: 14px 20px; font-size: 1.2rem; }
+      table { font-size: 0.95rem; display: block; overflow-x: auto; max-width: 100%; } th, td { padding: 10px 12px; font-size: 0.95rem; white-space: normal; }
+      .nav-toggle { display: flex; }
+      .nav { display: none; }
+      .close-btn { display: none; }
+      .slide-counter { display: block; bottom: 18px; left: 16px; font-size: 0.85rem; background: var(--card-bg); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 2px 8px var(--shadow); }
+      [data-nav="visible"] .nav { display: flex; position: fixed; bottom: 14px; right: 68px; }
+      [data-nav="visible"] .close-btn { display: flex; }
+      [data-nav="visible"] .slide { padding-bottom: 120px; }
+      .content { max-width: 100%; }
+    }
+    @media (max-width: 480px) {
+      .slide { padding: 24px 16px; padding-top: 40px; padding-bottom: 60px; }
+      h1 { font-size: 2.4rem; } h2 { font-size: 1.9rem; } h3 { font-size: 1.4rem; }
+      p, li { font-size: 1.2rem; line-height: 1.65; }
+      pre { font-size: 0.9rem; padding: 14px 12px; } code { font-size: 1.05rem; }
+      .title-fire { font-size: 2.8rem; } .logo-icon { font-size: 4rem; } .subtitle { font-size: 1.3rem; }
+      .tag { font-size: 1.1rem; padding: 5px 14px; }
+      .bp-item { font-size: 1.15rem; } .card p, .metric-card p { font-size: 1.1rem; }
+      .diagram .box { font-size: 1.1rem; } table, th, td { font-size: 1.05rem; }
+    }
+
+    .nav-toggle {
+      display: none; position: fixed; bottom: 16px; right: 16px; background: var(--card-bg);
+      border: 2px solid var(--border-color); border-radius: 50%; width: 44px; height: 44px;
+      font-size: 1.2rem; cursor: pointer; z-index: 200; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px var(--shadow); color: var(--text-muted); transition: background 0.3s, border-color 0.3s;
+    }
+    .nav-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+
+/* These additions keep the hub's established palette and slide vocabulary. */
+.slide { display:none; padding:104px 7vw 100px; opacity:1; transition:none; }
+.slide.active { display:flex; }
+.slide .content { max-width:1080px; }
+.slide h2 { max-width:1080px; font-size:2rem; }
+.slide h3 { font-size:1.3rem; }
+.slide p,.slide li { font-size:1.05rem; line-height:1.75; }
+.slide p+p { margin-top:12px; }
+.slide li p { margin:0; }
+.slide .card { margin-bottom:18px; border:1px solid var(--border-color); }
+.slide .two-col { gap:20px; max-width:none; align-items:start; }
+.slide code { font-size:.95em; overflow-wrap:anywhere; }
+.slide pre { max-width:none; font-size:.9rem; white-space:pre; overflow:auto; line-height:1.6; }
+.slide pre code { padding:0; background:none; color:var(--code-text); white-space:pre; word-break:normal; overflow-wrap:normal; font-size:inherit; }
+.slide ol { padding-left:1.5rem; }
+.slide ol li { padding-left:.25rem; list-style:decimal; }
+.slide ol li::before { display:none; }
+.eyebrow { text-transform:uppercase; letter-spacing:.12em; font-size:.9rem!important; color:var(--text-muted); font-weight:650; }
+.hero { text-align:center; padding:28px 0; }
+.hero h1 { font-size:clamp(2rem,5vw,3.4rem); }
+.hero .subtitle { max-width:840px; margin:12px auto; }
+.hero .logo-icon { font-size:3.5rem; margin-bottom:16px; }
+.hero-actions,.button-row { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:24px 0; }
+.btn,.module-link,.quiz-option,.copy-code { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--border-color); background:var(--card-bg); color:var(--text); padding:12px 18px; }
+.btn.primary { background:#a94e32; border-color:#a94e32; color:white; }
+.btn:hover,.module-link:hover { border-color:var(--accent); }
+.btn:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.course-toolbar { position:fixed; top:16px; left:78px; right:78px; height:48px; display:flex; align-items:center; gap:12px; z-index:120; background:var(--bg); }
+.course-toolbar label { font-size:.9rem; color:var(--text-muted); }
+.course-toolbar select { max-width:440px; width:100%; min-width:0; padding:10px 30px 10px 12px; border:1px solid var(--border-color); border-radius:8px; color:var(--text); background:var(--card-bg); font-size:.95rem; }
+.module-status { color:var(--text-muted); white-space:nowrap; font-size:.875rem; }
+.path-link { font-size:.95rem; color:var(--text); white-space:nowrap; }
+.notice { border-left:4px solid var(--accent); background:var(--accent2); padding:18px 22px; border-radius:0 8px 8px 0; margin:18px 0; }
+.muted,.source-note { color:var(--text-muted); }
+.source-note { font-size:.9rem!important; margin-top:12px!important; }
+.module-list { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.module-link { display:flex; flex-direction:column; text-align:left; gap:5px; width:100%; }
+.module-link small { color:var(--text-muted); font-size:.875rem; }
+.module-link[data-complete="true"] { border-color:var(--success); }
+.source-table { width:100%; max-width:none; margin-top:16px; }
+.source-table td,.source-table th { font-size:.95rem; }
+.source-table td { vertical-align:top; }
+.source-table td:first-child { width:26%; }
+.code-wrap { position:relative; margin:16px 0; }
+.copy-code { position:absolute; top:8px; right:8px; padding:5px 10px; font-size:.875rem; background:var(--code-bg); color:var(--code-text); }
+.code-wrap pre { padding-top:48px; }
+details { margin:18px 0; border:1px solid var(--border-color); border-radius:10px; padding:16px 20px; background:var(--card-bg); }
+summary { cursor:pointer; font-weight:650; font-size:1rem; }
+details[open] summary { margin-bottom:16px; }
+.lab-check { margin:20px 0; padding:22px; border:1px solid var(--border-color); border-radius:10px; background:var(--card-bg); }
+.lab-check label { display:block; font-weight:600; line-height:1.6; margin-bottom:10px; }
+.lab-input-row { display:flex; gap:10px; align-items:stretch; }
+.lab-input-row input { flex:1; min-width:0; padding:12px; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border-color); border-radius:8px; }
+.feedback { margin-top:12px!important; font-weight:550; }
+.feedback.success { color:var(--success); }
+.quiz-card { border:1px solid var(--border-color); background:var(--card-bg); padding:24px; margin:20px 0; border-radius:12px; }
+.quiz-options { display:grid; gap:10px; margin:16px 0; }
+.quiz-option { display:flex; align-items:start; gap:12px; width:100%; text-align:left; line-height:1.6; padding:14px 18px; }
+.quiz-option .choice-letter { font-weight:700; color:var(--text-muted); }
+.quiz-option.chosen { border:2px solid var(--accent); }
+.quiz-option.correct { border-color:var(--success); }
+.quiz-option.wrong { border-color:#b34c37; }
+.quiz-result:empty { display:none; }
+.module-completion { font-weight:600; margin:20px 0; }
+.note-label { display:block; margin:24px 0 8px; font-weight:600; }
+.module-notes { width:100%; min-height:110px; resize:vertical; font:inherit; line-height:1.6; padding:14px; color:var(--text); background:var(--card-bg); border:1px solid var(--border-color); border-radius:8px; }
+.reference-list a,.notice a,.slide a { color:var(--text); text-underline-offset:3px; overflow-wrap:anywhere; }
+.metrics { display:flex; flex-wrap:wrap; gap:22px; justify-content:center; margin:24px 0; }
+.metric { padding:18px 24px; background:var(--card-bg); border:1px solid var(--border-color); border-radius:10px; min-width:130px; }
+.metric strong { display:block; font-size:1.8rem; color:var(--accent); }
+.metric span { color:var(--text-muted); font-size:.9rem; }
+.summary-status { padding:20px; background:var(--accent2); border-radius:10px; margin:22px 0; }
+.small { font-size:.875rem!important; }
+.slide-counter { font-size:.875rem; }
+.nav button { background:#a94e32; }
+.nav button:disabled { opacity:.45; cursor:default; }
+.print-only { display:none; }
+@media (prefers-reduced-motion:reduce) { .slide.active .animate { animation:none; } * { scroll-behavior:auto!important; } }
+@media (max-width:768px) {
+  .slide { padding:120px 20px 100px; }
+  .slide h2 { font-size:1.8rem; }
+  .slide p,.slide li { font-size:1.05rem; }
+  .slide pre { font-size:.85rem; }
+  .course-toolbar { top:66px; left:16px; right:16px; height:40px; }
+  .course-toolbar label,.course-toolbar .path-link { display:none; }
+  .course-toolbar select { max-width:none; }
+  .module-status { font-size:.875rem; }
+  .module-list { grid-template-columns:1fr; }
+  .nav-toggle { display:flex; }
+  .close-btn { display:flex; }
+  .nav { display:flex; bottom:16px; right:68px; }
+  .nav button { padding:10px 14px; }
+  .slide-counter { bottom:22px; }
+  [data-nav="hidden"] .nav { display:none; }
+  [data-nav="visible"] .slide { padding-bottom:110px; }
+  .slide .two-col { grid-template-columns:1fr; }
+  .lab-input-row { flex-direction:column; }
+  .metrics { gap:10px; }
+  .metric { padding:14px; min-width:100px; }
+  .quiz-card { padding:18px; }
+}
+@media print {
+  body,.deck { overflow:visible!important; height:auto!important; }
+  .slide { position:static!important; display:block!important; opacity:1!important; padding:24px!important; overflow:visible!important; page-break-before:always; }
+  .slide:first-child { page-break-before:auto; }
+  .progress,.nav,.close-btn,.theme-toggle,.nav-toggle,.course-toolbar,.slide-counter,.copy-code,.button-row,.hero-actions { display:none!important; }
+  .animate { animation:none!important; }
+  details>* { display:block!important; }
+  .print-only { display:block; }
+  pre { white-space:pre-wrap!important; }
+}
+</style></head><body>
+<div class="progress" id="progress"></div><a href="index.html" class="close-btn" aria-label="Back to all courses">&times;</a>
+<button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle theme">&#x263E;</button><button class="nav-toggle" id="navToggle" onclick="toggleNav()" aria-label="Toggle navigation" aria-expanded="true">&#x2630;</button>
+<nav class="course-toolbar" aria-label="Course sections"><a href="cybersecurity-pathway.html" class="path-link">Cyber pathway</a><label for="moduleJump">Jump to</label><select id="moduleJump" aria-label="Jump to course section"><option value="0">Course overview</option><option value="1">Learning plan</option><option value="2">Module map</option><option value="3">01 · Follow a web request across its boundaries</option><option value="7">02 · Build a form that treats input as data</option><option value="11">03 · Make browser behavior explicit</option><option value="15">04 · Validate server inputs before using them</option><option value="19">05 · Query a database with clear data boundaries</option><option value="23">Capstone project</option><option value="24">Sources and coverage</option><option value="25">Further study</option><option value="26">Course review</option></select><span class="module-status" id="moduleStatus"></span></nav>
+<main class="deck" id="deck"><div class="slide active" data-kind="title" data-module=""><div class="content animate"><div class="hero"><p class="eyebrow">Cybersecurity pathway · Level 1 · XE107</p>
+      <span class="logo-icon">🛡️</span><h1>Web Fundamentals</h1>
+      <p class="subtitle">Understand the complete request-to-database path through local HTTP, HTML, JavaScript, PHP and SQL exercises.</p>
+      <div class="metrics"><div class="metric"><strong>5</strong><span>learning modules</span></div><div class="metric"><strong>5</strong><span>original labs</span></div><div class="metric"><strong>10</strong><span>knowledge checks</span></div><div class="metric"><strong>1</strong><span>capstone project</span></div></div>
+      <div class="hero-actions"><button class="btn primary" data-jump="1">Start course</button><button class="btn" data-resume hidden>Resume learning</button><a class="btn" href="cybersecurity-pathway.html">Explore the pathway</a></div>
+      <p class="small muted">Original Learning Hub material aligned to the public XE107 subject outline. Independent of ThinkCyber; no vendor certification or Cyberium access is included.</p></div></div></div><div class="slide" data-kind="orientation" data-module=""><h2 class="animate" tabindex="-1">Your learning plan</h2><div class="content animate"><div class="two-col"><div class="card"><h3>What you will be able to do</h3><ul><li><p>Interpret HTTP requests, responses and caching</p></li><li><p>Explain form encoding and server-side validation</p></li><li><p>Build safe DOM interactions</p></li><li><p>Separate input validation from output escaping</p></li><li><p>Recognize shell and SQL trust boundaries</p></li><li><p>Create and query a small relational dataset</p></li></ul></div><div><div class="card"><h3>Before you start</h3><ul><li><p>Basic computer skills</p></li><li><p>Python 3 and a browser for local labs</p></li><li><p>PHP is optional for executing the PHP example</p></li></ul></div><div class="card"><h3>Tools and materials</h3><ul><li><p>Browser developer tools</p></li><li><p>Python 3 http.server and sqlite3</p></li><li><p>curl</p></li><li><p>Optional PHP CLI</p></li><li><p>Optional owned-lab Wireshark and OpenBSD netcat</p></li></ul></div></div></div>
+      <div class="notice"><p>Each module follows four steps: learn the concepts, inspect a worked example, complete the practical task, and answer two knowledge checks. Use the supplied data or an isolated system you own. Commands are learning material; this page does not execute them.</p><p>Pass the lab answer and both questions to mark a module complete. The capstone is assessed with a separate self-review rubric.</p></div>
+      <p class="storage-status source-note"></p></div></div><div class="slide" data-kind="map" data-module=""><h2 class="animate" tabindex="-1">Module map</h2><div class="content animate"><p>Choose a module or follow the sequence. The source outline lists 5 modules; all are represented here.</p><div class="module-list" style="margin-top:20px"><button class="module-link" data-jump="3" data-id="m01"><strong>01 · Follow a web request across its boundaries</strong><small>HTTP</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="7" data-id="m02"><strong>02 · Build a form that treats input as data</strong><small>HTML</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="11" data-id="m03"><strong>03 · Make browser behavior explicit</strong><small>JavaScript</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="15" data-id="m04"><strong>04 · Validate server inputs before using them</strong><small>PHP</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="19" data-id="m05"><strong>05 · Query a database with clear data boundaries</strong><small>SQL</small><small class="module-state">Open module</small></button></div><p class="source-note">Scope checked 2026-11-29 · Public outline V261012. The source comparison near the end records unpublished topics and source differences.</p></div></div><div class="slide" data-kind="lesson" data-module="m01"><h2 class="animate" tabindex="-1">Follow a web request across its boundaries</h2><div class="content animate"><p class="eyebrow">Module 1 of 5 · HTTP</p><div class="notice"><p>Interpret HTTP messages, cookies, TLS and caching using a reproducible local exchange.</p></div><section class="card"><h3>HTTP has a message contract</h3><p>A request identifies a method, target and headers, and may carry a body. A response supplies a status, headers and optional content. GET normally retrieves a representation; POST submits data for processing. Status codes distinguish broad outcomes but do not explain every business result. Browser developer tools show the application’s request sequence, while curl and wget provide command-line ways to inspect the same protocol without rendering a page.</p></section><section class="card"><h3>Transport protection and session state differ</h3><p>HTTPS wraps HTTP in TLS, protecting the connection when identity verification succeeds. A session cookie associates requests with server-side or signed state; it is not automatically safe merely because it exists. Secure, HttpOnly and SameSite attributes address different risks. Do not paste live session cookies into training material. Wireshark can inspect a local plaintext HTTP exercise, but encrypted production traffic requires appropriate visibility and authorization.</p></section><section class="card"><h3>Caching changes what you observe</h3><p>A cache can serve a stored response instead of fetching new content. Headers such as Cache-Control and validators influence reuse and revalidation. Distinguish the browser’s displayed page, the network request and the origin’s current state. A 304 response tells the client to reuse a cached representation after validation; it is not a fresh full body. Sensitive authenticated responses need deliberate cache policy rather than accidental defaults.</p></section></div></div><div class="slide" data-kind="example" data-module="m01"><h2 class="animate" tabindex="-1">Read a small HTTP exchange</h2><div class="content animate"><p class="eyebrow">Module 1 of 5 · HTTP</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>GET /report HTTP/1.1
+Host: portal.example
+If-None-Match: &quot;v2&quot;
+
+HTTP/1.1 304 Not Modified
+ETag: &quot;v2&quot;
+Cache-Control: private, max-age=0</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The client presented a validator and received confirmation that its cached representation remains usable. The 304 response does not carry a replacement report body. private limits shared-cache storage; it does not encrypt local browser storage.</p></div><p class="source-note">Public topic mapping: Wireshark traffic · curl/wget · devtools · TLS · cookies/sessions/cache</p></div></div><div class="slide" data-kind="lab" data-module="m01"><h2 class="animate" tabindex="-1">Inspect a local HTTP server</h2><div class="content animate"><p class="eyebrow">Module 1 of 5 · HTTP</p><div class="notice"><h3>Setup</h3><p>Use Python 3 and curl in two terminals on your own machine. Create a fresh temporary directory; the server binds only loopback.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code># Terminal A, inside a new temporary directory:
+printf &#x27;%s\n&#x27; &#x27;training page&#x27; &gt; index.html
+python3 -m http.server 8765 --bind 127.0.0.1
+# Terminal B:
+curl -I http://127.0.0.1:8765/index.html</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Create index.html containing the text training page.</p></li><li><p>Start the supplied loopback server in that directory.</p></li><li><p>In another terminal run the curl command and inspect status and headers.</p></li><li><p>Stop the server with Ctrl+C when done.</p></li></ol><h3>Expected result</h3><p>A successful HEAD response uses status 200 and returns headers without the page body.</p></div><form class="lab-check" data-lab="m01"><label for="answer-m01">What status code is expected for the existing fixture file?</label><div class="lab-input-row"><input id="answer-m01" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>curl -I sends HEAD, so the server supplies metadata rather than the representation body. A normal curl request without -I retrieves training page. The example deliberately uses plaintext only on loopback; it does not demonstrate certificate validation. Browser Network tools or an authorized loopback capture can correlate the same exchange.</p></details>
+          <label class="note-label" for="note-m01">Your investigation notes</label><textarea class="module-notes" id="note-m01" data-note="m01" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m01"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 1 of 5 · HTTP</p><section class="quiz-card" data-quiz="m01:0"><h3>1. A response has HttpOnly on its cookie. What does this primarily restrict?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>JavaScript access to that cookie</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>Every network connection</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>All CSRF risks automatically</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m01:1"><h3>2. The browser receives 304. What should it normally do?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>Reuse the validated cached representation</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>Treat it as a fresh full response body</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Assume the user is unauthorized</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m01"></p></div></div><div class="slide" data-kind="lesson" data-module="m02"><h2 class="animate" tabindex="-1">Build a form that treats input as data</h2><div class="content animate"><p class="eyebrow">Module 2 of 5 · HTML</p><div class="notice"><p>Explain document structure, form submission and safe text rendering.</p></div><section class="card"><h3>Markup defines structure and semantics</h3><p>An HTML document has a head for metadata and a body for content. Headings, labels, buttons and form controls convey meaning to browsers and assistive technology. CSS handles presentation, and SVG represents vector graphics; neither makes an untrusted input safe by itself. Inspecting a downloaded site’s source can reveal forms and script references, but source files alone may not show behavior implemented by the server.</p></section><section class="card"><h3>Forms create requests</h3><p>A form’s action selects the destination and method selects how data is submitted. Named controls contribute fields; labels help people identify them. GET places form data in the query string and can expose it through URLs and logs, so it should not carry secrets. POST changes where data appears but does not encrypt it. Use HTTPS and server-side validation. A controlled netcat listener can display a toy request, but never collect actual credentials this way.</p></section><section class="card"><h3>Reflection is not automatically safe</h3><p>If user text is inserted into HTML as markup, characters such as angle brackets can create elements rather than display literally. Context-appropriate escaping and safe DOM text APIs keep data in the intended role. Browser-side validation improves usability but an arbitrary client can bypass it. Security decisions belong on the server, which must validate inputs and authorize access independently of the page’s appearance.</p></section></div></div><div class="slide" data-kind="example" data-module="m02"><h2 class="animate" tabindex="-1">A minimal local form</h2><div class="content animate"><p class="eyebrow">Module 2 of 5 · HTML</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>&lt;!doctype html&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;title&gt;Training form&lt;/title&gt;
+&lt;form action=&quot;/search&quot; method=&quot;get&quot;&gt;
+  &lt;label for=&quot;query&quot;&gt;Query&lt;/label&gt;
+  &lt;input id=&quot;query&quot; name=&quot;q&quot; value=&quot;blue team&quot;&gt;
+  &lt;button&gt;Search&lt;/button&gt;
+&lt;/form&gt;</code></pre></div><div class="card"><h3>Read the evidence</h3><p>Submitting sends a query field named q. The input’s id connects its label; the name determines the submitted key. The form requires a server route to handle /search; opening the file alone does not implement that route.</p></div><p class="source-note">Public topic mapping: forms · reflected injection · netcat capture · source investigation · document structure</p></div></div><div class="slide" data-kind="lab" data-module="m02"><h2 class="animate" tabindex="-1">Read a synthetic form submission</h2><div class="content animate"><p class="eyebrow">Module 2 of 5 · HTML</p><div class="notice"><h3>Setup</h3><p>Use the HTML example and the request fixture below; no endpoint is contacted. Optional local inspection can use browser developer tools on an owned demo server.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>GET /search?q=blue+team HTTP/1.1
+Host: 127.0.0.1:8081
+
+Optional owned-lab listener, OpenBSD nc: nc -l 127.0.0.1 8081</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Identify the submitted field and decode its space representation.</p></li><li><p>Explain why the label’s for value is not the submitted key.</p></li><li><p>Describe how to render the value back as literal text rather than HTML.</p></li></ol><h3>Expected result</h3><p>The field q has the value blue team. A literal-text rendering must not interpret input as markup.</p></div><form class="lab-check" data-lab="m02"><label for="answer-m02">What is the submitted field name?</label><div class="lab-input-row"><input id="answer-m02" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>In application/x-www-form-urlencoded data, plus represents a space. name=q controls the key, while id=query serves document relationships. If showing the value in the browser, assign textContent or apply the correct escaping for its output context. A netcat listener only shows raw bytes and is not a complete web server.</p></details>
+          <label class="note-label" for="note-m02">Your investigation notes</label><textarea class="module-notes" id="note-m02" data-note="m02" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m02"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 2 of 5 · HTML</p><section class="quiz-card" data-quiz="m02:0"><h3>1. A client removes a required attribute before submitting. What must still protect the endpoint?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>Server-side validation</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>The original CSS</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>A longer HTML title</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m02:1"><h3>2. A page should display the literal text &lt;b&gt;hello&lt;/b&gt;. Which DOM property is appropriate?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>innerHTML for untrusted text</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>textContent</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>document.cookie</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m02"></p></div></div><div class="slide" data-kind="lesson" data-module="m03"><h2 class="animate" tabindex="-1">Make browser behavior explicit</h2><div class="content animate"><p class="eyebrow">Module 3 of 5 · JavaScript</p><div class="notice"><p>Use events, functions and DOM APIs without confusing strings, numbers or execution context.</p></div><section class="card"><h3>The DOM is a live document model</h3><p>JavaScript can locate an element, read its values and update its content. querySelector selects by CSS syntax; textContent writes literal text. Form control values are strings, even when the visible value looks numeric. Convert and validate them before arithmetic. The expression &quot;2&quot; + &quot;3&quot; concatenates text, while Number(&quot;2&quot;) + Number(&quot;3&quot;) produces five. A conversion can also produce NaN, which needs explicit rejection.</p></section><section class="card"><h3>Events connect actions to functions</h3><p>An event listener invokes a function when a click or input event occurs. preventDefault can stop a form’s default navigation so a local demonstration handles the event itself. Keep the calculation separate from the event handler so it can be tested directly. Client-side code can improve feedback, but it must not become the only place that checks authorization or trusts business values.</p></section><section class="card"><h3>Scope limits unintended state</h3><p>let and const use block scope; const prevents reassignment of the binding but does not freeze an object’s contents. Loops can process a list of records, and functions can return a derived result without changing shared state. Avoid creating HTML strings from untrusted values and assigning them to innerHTML. Use explicit text nodes and structured data, keeping content separate from executable markup.</p></section></div></div><div class="slide" data-kind="example" data-module="m03"><h2 class="animate" tabindex="-1">A deterministic count function</h2><div class="content animate"><p class="eyebrow">Module 3 of 5 · JavaScript</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>const values = [2, 3, 4];
+function total(items) {
+  let sum = 0;
+  for (const item of items) sum += item;
+  return sum;
+}
+console.log(total(values));</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The function returns nine. sum is local to the call, so later calls begin at zero. const protects the values binding from reassignment, but the array itself could still be mutated by other code.</p></div><p class="source-note">Public topic mapping: DOM · types/conversion · scope/loops · functions · events</p></div></div><div class="slide" data-kind="lab" data-module="m03"><h2 class="animate" tabindex="-1">Create a safe local total button</h2><div class="content animate"><p class="eyebrow">Module 3 of 5 · JavaScript</p><div class="notice"><h3>Setup</h3><p>Save the complete HTML fixture as a local .html file and open it in a browser. It performs no network requests.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>&lt;!doctype html&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;title&gt;Local total lab&lt;/title&gt;
+&lt;input id=&quot;left&quot; value=&quot;12&quot; aria-label=&quot;Left number&quot;&gt;
+&lt;input id=&quot;right&quot; value=&quot;8&quot; aria-label=&quot;Right number&quot;&gt;
+&lt;button id=&quot;calculate&quot;&gt;Calculate&lt;/button&gt;
+&lt;output id=&quot;result&quot;&gt;&lt;/output&gt;
+&lt;script&gt;
+document.querySelector(&#x27;#calculate&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+  const left = Number(document.querySelector(&#x27;#left&#x27;).value);
+  const right = Number(document.querySelector(&#x27;#right&#x27;).value);
+  document.querySelector(&#x27;#result&#x27;).textContent =
+    Number.isFinite(left) &amp;&amp; Number.isFinite(right) ? String(left + right) : &#x27;Invalid number&#x27;;
+});
+&lt;/script&gt;</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Open the page and click Calculate.</p></li><li><p>Inspect the output element in developer tools.</p></li><li><p>Change one numeric value to invalid text and confirm the validation message appears.</p></li></ol><h3>Expected result</h3><p>The initial inputs produce 20; invalid text produces Invalid number.</p></div><form class="lab-check" data-lab="m03"><label for="answer-m03">What total do the initial inputs produce?</label><div class="lab-input-row"><input id="answer-m03" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>Number converts the two values before addition. Number.isFinite rejects NaN and infinities. textContent places the result as text. For a real form, also define whether empty strings are allowed: Number(&quot;&quot;) becomes zero, so domain validation may need an explicit nonempty check.</p></details>
+          <label class="note-label" for="note-m03">Your investigation notes</label><textarea class="module-notes" id="note-m03" data-note="m03" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m03"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 3 of 5 · JavaScript</p><section class="quiz-card" data-quiz="m03:0"><h3>1. const settings = {} is declared. Can settings.theme later change?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>No, const deeply freezes objects</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>Yes, const prevents reassignment of the binding, not object mutation</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Only on a server</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m03:1"><h3>2. An input value is &quot;4&quot; and code adds 1 without conversion. What is the result?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>5</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>41 as text</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>A mandatory exception</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m03"></p></div></div><div class="slide" data-kind="lesson" data-module="m04"><h2 class="animate" tabindex="-1">Validate server inputs before using them</h2><div class="content animate"><p class="eyebrow">Module 4 of 5 · PHP</p><div class="notice"><p>Distinguish PHP input parsing, output escaping and safe process boundaries.</p></div><section class="card"><h3>The server receives untrusted representations</h3><p>PHP can read request parameters from GET or POST collections. Their origin is still the client, regardless of whether a browser form generated them. A variable may contain a string, number, boolean, array or null; check the expected shape before applying business rules. Prefer explicit comparisons when type coercion would blur meaning. Authentication identifies a requester, while authorization determines which operation that requester may perform.</p></section><section class="card"><h3>Validation and escaping solve different problems</h3><p>Validation checks whether input belongs to the allowed domain, such as an integer in a range. Escaping makes a value safe in a specific output context, such as HTML text. A validated display name can still contain characters needing HTML escaping. htmlspecialchars with an explicit UTF-8 policy is appropriate for ordinary HTML text contexts; JavaScript, URLs and SQL have different handling requirements. Do not use one generic sanitizer everywhere.</p></section><section class="card"><h3>Do not turn request text into shell code</h3><p>PHP can launch system commands, but concatenating a request parameter into a shell command crosses a dangerous boundary. Prefer a language API that directly performs the needed operation. If a process is necessary, use a narrow fixed executable and carefully designed argument handling, with least privilege and explicit error checks. SQL parameters likewise keep values separate from query structure; neither escaping HTML nor hiding the form protects a database query.</p></section></div></div><div class="slide" data-kind="example" data-module="m04"><h2 class="animate" tabindex="-1">Validate and display a bounded count</h2><div class="content animate"><p class="eyebrow">Module 4 of 5 · PHP</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>&lt;?php
+$raw = &quot;12&quot;;
+$count = filter_var($raw, FILTER_VALIDATE_INT);
+if ($count === false || $count &lt; 0 || $count &gt; 100) {
+    throw new InvalidArgumentException(&quot;count out of range&quot;);
+}
+echo htmlspecialchars(&quot;Count: &quot; . $count, ENT_QUOTES | ENT_SUBSTITUTE, &quot;UTF-8&quot;);
+?&gt;</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The output is Count: 12. Strict comparison to false preserves zero as a valid integer. The range check is separate from parsing, and HTML escaping addresses output representation rather than request authorization.</p></div><p class="source-note">Public topic mapping: forms/methods · types · comparisons · validation/escaping · shell-execution risk</p></div></div><div class="slide" data-kind="lab" data-module="m04"><h2 class="animate" tabindex="-1">Review three server decisions</h2><div class="content animate"><p class="eyebrow">Module 4 of 5 · PHP</p><div class="notice"><h3>Setup</h3><p>Use the synthetic review cards. If PHP is installed, save the example as count.php and execute php count.php with no web server.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>A: Parse count as integer; require 0 &lt;= count &lt;= 100.
+B: Concatenate request[&#x27;host&#x27;] into a shell ping command.
+C: Escape a display label as HTML text before rendering.</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Identify which card validates the field’s allowed range.</p></li><li><p>Identify the card that mistakenly turns user data into shell syntax.</p></li><li><p>Explain why escaping a response does not repair that process-execution boundary.</p></li></ol><h3>Expected result</h3><p>A validates the domain; B crosses a shell-code boundary; C handles HTML output context.</p></div><form class="lab-check" data-lab="m04"><label for="answer-m04">Which card introduces the shell-injection risk?</label><div class="lab-input-row"><input id="answer-m04" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>A rejects invalid values but still needs authorization for the operation. B should be redesigned around an appropriate API or tightly controlled execution interface, not fixed with HTML escaping. C protects a particular output context and does not validate the business meaning of the label.</p></details>
+          <label class="note-label" for="note-m04">Your investigation notes</label><textarea class="module-notes" id="note-m04" data-note="m04" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m04"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 4 of 5 · PHP</p><section class="quiz-card" data-quiz="m04:0"><h3>1. An integer parser returns 0 for valid input and false for failure. Which comparison preserves zero?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>A loose falsy check only</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>Strict comparison with false</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Convert both to empty strings</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m04:1"><h3>2. HTML escaping is applied before concatenating a value into SQL. Is that the right protection?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>Yes, all escaping is interchangeable</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>No, use parameterized queries for SQL values</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Only if the page uses CSS</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m04"></p></div></div><div class="slide" data-kind="lesson" data-module="m05"><h2 class="animate" tabindex="-1">Query a database with clear data boundaries</h2><div class="content animate"><p class="eyebrow">Module 5 of 5 · SQL</p><div class="notice"><p>Create a small schema, aggregate records and distinguish UNION behavior from parameter binding.</p></div><section class="card"><h3>A schema defines the stored facts</h3><p>A relational database stores rows in tables with named columns and declared types or constraints. Creating a database and creating a table are different administrative operations. Use keys to identify rows and constraints to reject invalid states. Text columns can hold large content, but capacity does not justify storing unbounded or sensitive input indiscriminately. Select only the columns and rows needed for the question rather than exporting an entire production table.</p></section><section class="card"><h3>Queries combine and summarize records</h3><p>INSERT adds rows; SELECT retrieves or derives them. WHERE filters before an aggregate, and GROUP BY partitions the result. UNION combines compatible result sets and removes duplicates; UNION ALL retains them. This difference affects event counts when multiple collections overlap. A query result answers the chosen schema and filters, not an abstract truth independent of missing rows or collection assumptions.</p></section><section class="card"><h3>Keep values out of SQL syntax</h3><p>Parameterized execution sends values separately from query structure, preventing a value from becoming an instruction. Parameters normally cannot stand for arbitrary table or column identifiers; select allowed identifiers through a controlled mapping. Database engines differ in syntax and type behavior. Our lab uses SQLite in Python for a self-contained exercise; the underlying principles transfer, but production PostgreSQL or other engines require their own documented behavior.</p></section></div></div><div class="slide" data-kind="example" data-module="m05"><h2 class="animate" tabindex="-1">Understand UNION deduplication</h2><div class="content animate"><p class="eyebrow">Module 5 of 5 · SQL</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>SELECT 1 AS case_id
+UNION
+SELECT 1 AS case_id;
+
+-- UNION ALL would retain both rows.</code></pre></div><div class="card"><h3>Read the evidence</h3><p>UNION returns one row containing 1 because it removes duplicates. UNION ALL returns two rows. Use the appropriate operation based on whether repeated evidence represents a duplicate collection or a distinct event.</p></div><p class="source-note">Public topic mapping: large text · UNION · database management · table management · insertion/selection</p></div></div><div class="slide" data-kind="lab" data-module="m05"><h2 class="animate" tabindex="-1">Create and query an in-memory evidence table</h2><div class="content animate"><p class="eyebrow">Module 5 of 5 · SQL</p><div class="notice"><h3>Setup</h3><p>Use Python 3 with its standard-library sqlite3 module; no database service or network is required.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>import sqlite3
+with sqlite3.connect(&#x27;:memory:&#x27;) as db:
+    db.execute(&#x27;CREATE TABLE events (id INTEGER PRIMARY KEY, outcome TEXT, n INTEGER)&#x27;)
+    db.executemany(&#x27;INSERT INTO events VALUES (?, ?, ?)&#x27;, [(1, &#x27;deny&#x27;, 3), (2, &#x27;allow&#x27;, 8), (3, &#x27;deny&#x27;, 4)])
+    total = db.execute(&#x27;SELECT SUM(n) FROM events WHERE outcome = ?&#x27;, (&#x27;deny&#x27;,)).fetchone()[0]
+    print(total)
+    print(len(db.execute(&#x27;SELECT 1 UNION SELECT 1&#x27;).fetchall()))
+    print(len(db.execute(&#x27;SELECT 1 UNION ALL SELECT 1&#x27;).fetchall()))</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Create the table and insert the three fixture rows using parameters.</p></li><li><p>Sum counts for the deny outcome.</p></li><li><p>Run the UNION and UNION ALL counts and compare them.</p></li></ol><h3>Expected result</h3><p>The outputs are 7, 1 and 2.</p></div><form class="lab-check" data-lab="m05"><label for="answer-m05">What is the total count for deny?</label><div class="lab-input-row"><input id="answer-m05" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>The deny rows contain three and four, summing to seven. The outcome is bound as a value rather than interpolated into SQL. UNION removes the duplicate constant, while UNION ALL preserves both. In a real investigation, define whether duplicate rows represent replayed collection or genuinely separate events before deduplicating.</p></details>
+          <label class="note-label" for="note-m05">Your investigation notes</label><textarea class="module-notes" id="note-m05" data-note="m05" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m05"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 5 of 5 · SQL</p><section class="quiz-card" data-quiz="m05:0"><h3>1. Two datasets overlap and UNION is used. What happens to identical result rows?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>They are removed as duplicates</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>They are always counted twice</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>The table is deleted</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m05:1"><h3>2. A user chooses a report column. Can a SQL value placeholder safely replace any column name?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>Yes, placeholders are arbitrary SQL macros</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>No, choose identifiers from an explicit allowlist</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Only if the input is Base64</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m05"></p></div></div><div class="slide" data-kind="capstone" data-module=""><h2 class="animate" tabindex="-1">Design a safe local incident form</h2><div class="content animate"><div class="notice"><p>A training page accepts a case label and nonnegative event count, displays a confirmation and saves the record in a local database. Describe each trust boundary and implement the pieces available in your local environment.</p></div><div class="two-col"><div class="card"><h3>Deliverables</h3><ol><li><p>HTML form with labels and documented request format</p></li><li><p>JavaScript feedback using numeric validation and textContent</p></li><li><p>Server validation and context-appropriate output handling design</p></li><li><p>Parameterized database insert and an aggregate query with a fixture result</p></li></ol></div><div class="card"><h3>Self-review rubric</h3><table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody><tr><td>Correct technical reasoning</td><td>25</td></tr><tr><td>Reproducible evidence</td><td>25</td></tr><tr><td>Appropriate limitations and controls</td><td>25</td></tr><tr><td>Clear final report</td><td>25</td></tr></tbody></table><p class="small">Score your evidence against each criterion. This project is not automatically graded.</p></div></div><details><summary>Model approach and review notes</summary><p>Treat browser values as untrusted strings. Validate shape and range on the server even if client checks exist. Display labels as literal text, never as markup. Use bound SQL values and fixed approved table identifiers. No shell execution is needed. Explain that HTTPS protects transport but does not replace validation or authorization, and choose an explicit caching/session policy. Demonstrate the database step with the SQLite fixture while documenting any production-engine differences.</p></details><label class="note-label" for="capstone-notes">Your capstone record</label><textarea id="capstone-notes" class="module-notes" data-note="capstone" placeholder="Record your results and rubric score."></textarea></div></div><div class="slide" data-kind="sources" data-module=""><h2 class="animate" tabindex="-1">Source and coverage record</h2><div class="content animate"><div class="notice"><p><strong>What is verified:</strong> 5 public module headings and 25 displayed topic headings from the dated official outline. The supplier advertises 39 topics in total; 14 headings are not disclosed in that outline.</p><p>These independent lessons cover the public scope with new explanations, synthetic examples and exercises. Undisclosed topics, paid books, proprietary labs, simulator access and certification are outside the verified mapping.</p></div>
+      <p><a href="https://www.thinkcyber-innovations.com/cybersecurity-training-catalog" target="_blank" rel="noopener noreferrer">Innovations course listing</a> · <a href="https://thinkcybergroup.com/assets/syllabus/XE107-syllabus.pdf" target="_blank" rel="noopener noreferrer">Official public syllabus PDF</a> · Version V261012, dated 2026-10-12; checked 2026-11-29.</p>
+      <details><summary>Source differences and limits</summary><ul><li><p>14 topic headings omitted</p></li><li><p>Only HQ supplemental syllabus; Innovations lists course without dedicated page</p></li><li><p>Hours and private labs not verified</p></li></ul></details>
+      <table class="source-table"><thead><tr><th>Public module</th><th>Public topics covered</th><th>Original lesson</th></tr></thead><tbody><tr><td>HTTP</td><td>Wireshark traffic; curl/wget; devtools; TLS; cookies/sessions/cache</td><td>Follow a web request across its boundaries</td></tr><tr><td>HTML</td><td>forms; reflected injection; netcat capture; source investigation; document structure</td><td>Build a form that treats input as data</td></tr><tr><td>JavaScript</td><td>DOM; types/conversion; scope/loops; functions; events</td><td>Make browser behavior explicit</td></tr><tr><td>PHP</td><td>forms/methods; types; comparisons; validation/escaping; shell-execution risk</td><td>Validate server inputs before using them</td></tr><tr><td>SQL</td><td>large text; UNION; database management; table management; insertion/selection</td><td>Query a database with clear data boundaries</td></tr></tbody></table></div></div><div class="slide" data-kind="references" data-module=""><h2 class="animate" tabindex="-1">Further study and key terms</h2><div class="content animate"><ul class="reference-list"><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview" target="_blank" rel="noopener noreferrer">MDN HTTP overview</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core" target="_blank" rel="noopener noreferrer">MDN core web-development modules</a></li><li><a href="https://www.php.net/manual/en/security.database.sql-injection.php" target="_blank" rel="noopener noreferrer">PHP database security</a></li><li><a href="https://www.postgresql.org/docs/current/tutorial.html" target="_blank" rel="noopener noreferrer">PostgreSQL tutorial</a></li></ul><h3 style="margin-top:28px">Key terms</h3><div class="card"><h3>HTTP</h3><p>A request/response application protocol used by web clients and servers.</p></div><div class="card"><h3>DOM</h3><p>The browser’s structured representation of a document.</p></div><div class="card"><h3>Output escaping</h3><p>Encoding data appropriately for the context where it is inserted.</p></div><div class="card"><h3>Parameterized query</h3><p>A database operation separating SQL structure from supplied values.</p></div><div class="card"><h3>Cookie</h3><p>A browser-managed value attached to requests according to defined scope and attributes.</p></div><div class="card"><h3>UNION</h3><p>A SQL operation combining compatible result sets while removing duplicate rows.</p></div></div></div><div class="slide" data-kind="complete" data-module=""><div class="content animate"><div class="hero"><h2>Course review</h2><p>You have reached the end of the material. Use your evidence and the checks to assess your progress.</p><div class="summary-status" id="completionSummary" role="status"></div><div class="button-row"><button class="btn primary" data-jump="2">Review module progress</button><button class="btn" data-export>Export study notes</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a><a class="btn" href="index.html">All courses</a></div><p class="storage-status source-note"></p><p class="small muted">Completion records are personal study aids, not a professional certification or an assessment of workplace readiness.</p></div></div></div></main><div class="slide-counter" id="counter" aria-live="polite">1 / 27</div><div class="nav"><button id="prevButton" onclick="navigate(-1)">Prev</button><button id="nextButton" onclick="navigate(1)">Next</button></div>
+<script>const COURSE={"code":"XE107","title":"Web Fundamentals","modules":[{"id":"m01","title":"Follow a web request across its boundaries","start":3,"check":{"question":"What status code is expected for the existing fixture file?","answer":"200","aliases":["http 200"],"explanation":"The requested index.html exists and the local server can serve it."},"quiz":[{"question":"A response has HttpOnly on its cookie. What does this primarily restrict?","options":["JavaScript access to that cookie","Every network connection","All CSRF risks automatically"],"correct":0,"explanation":"HttpOnly limits script access, while transport protection and cross-site request behavior require other controls."},{"question":"The browser receives 304. What should it normally do?","options":["Reuse the validated cached representation","Treat it as a fresh full response body","Assume the user is unauthorized"],"correct":0,"explanation":"304 supports conditional caching; authorization failures use different semantics."}]},{"id":"m02","title":"Build a form that treats input as data","start":7,"check":{"question":"What is the submitted field name?","answer":"q","aliases":[],"explanation":"The named input contributes the q key in the query string."},"quiz":[{"question":"A client removes a required attribute before submitting. What must still protect the endpoint?","options":["Server-side validation","The original CSS","A longer HTML title"],"correct":0,"explanation":"Browser controls are under client control and cannot enforce server trust boundaries."},{"question":"A page should display the literal text \u003cb>hello\u003c/b>. Which DOM property is appropriate?","options":["innerHTML for untrusted text","textContent","document.cookie"],"correct":1,"explanation":"textContent inserts text rather than interpreting the value as HTML markup."}]},{"id":"m03","title":"Make browser behavior explicit","start":11,"check":{"question":"What total do the initial inputs produce?","answer":"20","aliases":["twenty"],"explanation":"Twelve plus eight equals twenty after numeric conversion."},"quiz":[{"question":"const settings = {} is declared. Can settings.theme later change?","options":["No, const deeply freezes objects","Yes, const prevents reassignment of the binding, not object mutation","Only on a server"],"correct":1,"explanation":"Binding immutability and object immutability are different concepts."},{"question":"An input value is \"4\" and code adds 1 without conversion. What is the result?","options":["5","41 as text","A mandatory exception"],"correct":1,"explanation":"The plus operator concatenates when one operand is a string in this case."}]},{"id":"m04","title":"Validate server inputs before using them","start":15,"check":{"question":"Which card introduces the shell-injection risk?","answer":"B","aliases":["b","card b"],"explanation":"B constructs command syntax from client-controlled data."},"quiz":[{"question":"An integer parser returns 0 for valid input and false for failure. Which comparison preserves zero?","options":["A loose falsy check only","Strict comparison with false","Convert both to empty strings"],"correct":1,"explanation":"Strict comparison distinguishes the integer zero from the boolean failure sentinel."},{"question":"HTML escaping is applied before concatenating a value into SQL. Is that the right protection?","options":["Yes, all escaping is interchangeable","No, use parameterized queries for SQL values","Only if the page uses CSS"],"correct":1,"explanation":"Output contexts differ. HTML escaping does not separate SQL code from values."}]},{"id":"m05","title":"Query a database with clear data boundaries","start":19,"check":{"question":"What is the total count for deny?","answer":"7","aliases":["seven"],"explanation":"The WHERE filter selects counts three and four."},"quiz":[{"question":"Two datasets overlap and UNION is used. What happens to identical result rows?","options":["They are removed as duplicates","They are always counted twice","The table is deleted"],"correct":0,"explanation":"UNION deduplicates its result; UNION ALL preserves all rows."},{"question":"A user chooses a report column. Can a SQL value placeholder safely replace any column name?","options":["Yes, placeholders are arbitrary SQL macros","No, choose identifiers from an explicit allowlist","Only if the input is Base64"],"correct":1,"explanation":"Value parameters and query identifiers have different roles; use controlled identifier selection."}]}]};
+
+const STORE_KEY='learn-cyber:'+COURSE.code+':v1';
+let state={answers:{},labs:{},notes:{},lastSlide:0};
+let storageAvailable=true;
+try { const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
+  if(saved&&typeof saved==='object') {
+    for(const key of ['answers','labs','notes']) if(saved[key]&&typeof saved[key]==='object'&&!Array.isArray(saved[key])) state[key]=saved[key];
+    if(Number.isInteger(saved.lastSlide)) state.lastSlide=saved.lastSlide;
+  }
+} catch(e) { storageAvailable=false; }
+function saveState(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true;}catch(e){storageAvailable=false;} updateStorageStatus();}
+function updateStorageStatus(){document.querySelectorAll('.storage-status').forEach(el=>el.textContent=storageAvailable?'Progress and notes are saved in this browser. Export notes before changing devices.':'Browser storage is unavailable. Your work lasts for this session; export your notes to keep it.');}
+function preference(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(e){return fallback;}}
+function setPreference(key,value){try{localStorage.setItem(key,value);}catch(e){}}
+function toggleTheme(){const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);setPreference('theme',next);updateToggleIcon(next);}
+function updateToggleIcon(theme){const button=document.getElementById('themeToggle');button.innerHTML=theme==='dark'?'&#x2600;':'&#x263E;';button.setAttribute('aria-label',theme==='dark'?'Use light theme':'Use dark theme');}
+function toggleNav(){const value=document.documentElement.getAttribute('data-nav')==='visible'?'hidden':'visible';document.documentElement.setAttribute('data-nav',value);setPreference('navVisible',value);document.getElementById('navToggle').setAttribute('aria-expanded',String(value==='visible'));}
+const initialTheme=preference('theme',window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+document.documentElement.setAttribute('data-theme',initialTheme);updateToggleIcon(initialTheme);
+document.documentElement.setAttribute('data-nav',preference('navVisible','visible'));
+document.getElementById('navToggle').setAttribute('aria-expanded',String(document.documentElement.getAttribute('data-nav')==='visible'));
+const slides=document.querySelectorAll('.slide');
+const progress=document.getElementById('progress');
+const counter=document.getElementById('counter');
+let current=0;
+const rememberedSlide=Math.max(0,Math.min(state.lastSlide,slides.length-1));
+function showSlide(index,initial=false){
+  const next=Math.max(0,Math.min(Number(index)||0,slides.length-1));
+  slides.forEach((s,i)=>{s.classList.toggle('active',i===next);s.inert=i!==next;s.setAttribute('aria-hidden',String(i!==next));});
+  current=next;slides[current].scrollTop=0;
+  progress.style.width=(current/(slides.length-1)*100)+'%';
+  counter.textContent=(current+1)+' / '+slides.length;
+  document.getElementById('prevButton').disabled=current===0;
+  document.getElementById('nextButton').disabled=current===slides.length-1;
+  const jump=document.getElementById('moduleJump');
+  const module=slides[current].dataset.module;
+  const value=module?String(COURSE.modules.find(m=>m.id===module).start):String(current);
+  if(Array.from(jump.options).some(o=>o.value===value))jump.value=value;
+  if(!initial){state.lastSlide=current;saveState();}
+}
+function navigate(dir){showSlide(current+dir);}
+function isDone(m){return state.labs[m.id]===true&&m.quiz.every((q,i)=>state.answers[m.id+':'+i]===q.correct);}
+function updateCompletion(){
+  const done=COURSE.modules.filter(isDone).length;
+  document.getElementById('moduleStatus').textContent=done+' / '+COURSE.modules.length+' modules passed';
+  document.querySelectorAll('[data-completion]').forEach(el=>{const m=COURSE.modules.find(x=>x.id===el.dataset.completion);el.textContent=isDone(m)?'Module passed: lab check and both knowledge checks are correct.':'Pass the lab check and both knowledge checks to complete this module.';});
+  document.querySelectorAll('.module-link').forEach(el=>{const m=COURSE.modules.find(x=>x.id===el.dataset.id);el.dataset.complete=String(isDone(m));el.querySelector('.module-state').textContent=isDone(m)?'Passed':'Open module';});
+  const summary=document.getElementById('completionSummary');
+  summary.textContent=done+' of '+COURSE.modules.length+' modules passed. '+(done===COURSE.modules.length?'All automated checks passed. Complete and assess your capstone with the rubric below.':'Use the module map to finish the remaining labs and knowledge checks.');
+}
+function renderQuiz(module,index){
+  const question=module.quiz[index],key=module.id+':'+index,selected=state.answers[key];
+  const wrapper=document.querySelector('[data-quiz="'+key+'"]');
+  wrapper.querySelectorAll('.quiz-option').forEach((button,i)=>{button.classList.toggle('chosen',i===selected);button.classList.toggle('correct',i===selected&&i===question.correct);button.classList.toggle('wrong',i===selected&&i!==question.correct);button.setAttribute('aria-pressed',String(i===selected));});
+  const feedback=wrapper.querySelector('.quiz-result');
+  feedback.textContent=Number.isInteger(selected)?(selected===question.correct?'Correct. ':'Try again. ')+question.explanation:'';
+  feedback.classList.toggle('success',selected===question.correct);
+}
+function normalizeAnswer(value){return String(value).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');}
+function checkLab(form){
+  const module=COURSE.modules.find(m=>m.id===form.dataset.lab),check=module.check;
+  const field=form.querySelector('input');
+  const passed=[check.answer,...(check.aliases||[])].some(answer=>normalizeAnswer(answer)===normalizeAnswer(field.value));
+  state.labs[module.id]=passed;
+  const feedback=form.querySelector('.lab-result');
+  feedback.textContent=passed?'Correct. '+check.explanation:'Not yet. Review the supplied data and your working, or open the worked solution.';
+  feedback.classList.toggle('success',passed);saveState();updateCompletion();
+}
+document.addEventListener('submit',e=>{if(e.target.matches('.lab-check')){e.preventDefault();checkLab(e.target);}});
+document.addEventListener('click',async e=>{
+  const jump=e.target.closest('[data-jump]');if(jump){showSlide(Number(jump.dataset.jump));return;}
+  const answer=e.target.closest('.quiz-option');if(answer){const wrapper=answer.closest('[data-quiz]'),[id,index]=wrapper.dataset.quiz.split(':'),module=COURSE.modules.find(m=>m.id===id);state.answers[wrapper.dataset.quiz]=Number(answer.dataset.option);renderQuiz(module,Number(index));saveState();updateCompletion();return;}
+  const copy=e.target.closest('.copy-code');if(copy){try{await navigator.clipboard.writeText(copy.parentElement.querySelector('pre').textContent);copy.textContent='Copied';}catch(err){copy.textContent='Select code to copy';}setTimeout(()=>copy.textContent='Copy',2500);return;}
+  if(e.target.closest('[data-export]')){exportNotes();return;}
+  if(e.target.closest('[data-resume]'))showSlide(rememberedSlide);
+});
+document.getElementById('moduleJump').addEventListener('change',e=>showSlide(Number(e.target.value)));
+document.querySelectorAll('[data-note]').forEach(field=>{field.value=typeof state.notes[field.dataset.note]==='string'?state.notes[field.dataset.note]:'';field.addEventListener('input',()=>{state.notes[field.dataset.note]=field.value;saveState();});});
+function exportNotes(){
+  const lines=['# '+COURSE.title+' ('+COURSE.code+')','', 'Independent Learning Hub course — personal study notes','Exported: '+new Date().toISOString(),''];
+  COURSE.modules.forEach(m=>{lines.push('## '+m.title,'Status: '+(isDone(m)?'Automated checks passed':'In progress'),'',state.notes[m.id]||'(No notes recorded)','','');});
+  lines.push('## Capstone',state.notes.capstone||'(No capstone notes recorded)');
+  const blob=new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=COURSE.code.toLowerCase()+'-study-notes.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select,button,a,summary,[contenteditable="true"]')||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();navigate(1);}
+  if(e.key==='ArrowLeft'){e.preventDefault();navigate(-1);}
+  if(e.key==='Home'){e.preventDefault();showSlide(0);}
+  if(e.key==='End'){e.preventDefault();showSlide(slides.length-1);}
+});
+let touchStart=null;
+document.getElementById('deck').addEventListener('touchstart',e=>{if(e.target.closest('input,textarea,select,button,a,summary,pre')){touchStart=null;return;}const t=e.changedTouches[0];touchStart={x:t.screenX,y:t.screenY};},{passive:true});
+document.getElementById('deck').addEventListener('touchend',e=>{if(!touchStart)return;const t=e.changedTouches[0],dx=t.screenX-touchStart.x,dy=t.screenY-touchStart.y;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8)navigate(dx<0?1:-1);touchStart=null;},{passive:true});
+COURSE.modules.forEach(m=>{m.quiz.forEach((_,i)=>renderQuiz(m,i));if(state.labs[m.id]===true){const form=document.querySelector('[data-lab="'+m.id+'"]');form.querySelector('.lab-result').textContent='Lab check passed in this browser.';form.querySelector('.lab-result').classList.add('success');}});
+document.querySelector('[data-resume]').hidden=rememberedSlide===0;
+showSlide(0,true);updateCompletion();updateStorageStatus();
+</script><script src="glossary-terms.js"></script></body></html>

@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/svg+xml" href="favicon.svg"><title>Python Fundamentals · XE105 · Learning Hub</title><meta name="description" content="Learn Python by implementing small, auditable data-processing tools with explicit validation and reproducible fixtures."><style>
+    :root {
+      --bg: #FAF9F7;
+      --bg-slide: #F5F0EB;
+      --accent: #DA7756;
+      --accent2: #F0EBE5;
+      --text: #2D2B28;
+      --text-muted: #6B6560;
+      --code-bg: #2D2B28;
+      --success: #5A9A6E;
+      --warning: #DA7756;
+      --card-bg: #fff;
+      --border-color: #D9D2CB;
+      --shadow: rgba(0,0,0,0.06);
+      --code-text: #E8E2DC;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1A1915;
+      --bg-slide: #1A1915;
+      --accent: #DA7756;
+      --accent2: #302C28;
+      --text: #E8E2DC;
+      --text-muted: #9B9590;
+      --code-bg: #131210;
+      --success: #6EBF84;
+      --warning: #DA7756;
+      --card-bg: #252220;
+      --border-color: #3D3935;
+      --shadow: rgba(0,0,0,0.3);
+      --code-text: #E8E2DC;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); overflow-x: hidden; overflow-y: hidden; height: 100vh; height: 100dvh;
+    }
+
+    .deck { width: 100vw; height: 100vh; height: 100dvh; position: relative; }
+    .slide {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      justify-content: flex-start; align-items: center; padding: 80px 80px 80px;
+      opacity: 0; pointer-events: none; transition: opacity 0.5s ease; background: var(--bg); overflow-y: scroll; -webkit-overflow-scrolling: touch;
+    }
+    .slide.active { opacity: 1; pointer-events: auto; }
+
+    h1 { font-size: 3.2rem; margin-bottom: 0.5em; text-align: center; }
+    h2 { font-size: 2.4rem; margin-bottom: 0.6em; color: var(--accent); text-align: center; }
+    h3 { font-size: 1.6rem; margin-bottom: 0.5em; color: var(--warning); }
+    p, li { font-size: 1.25rem; line-height: 1.7; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 0.35em 0; padding-left: 1.5em; position: relative; }
+    li::before { content: '\25B8'; position: absolute; left: 0; color: var(--accent); }
+    .subtitle { color: var(--text-muted); font-size: 1.4rem; text-align: center; }
+
+    code, pre { font-family: "Fira Code", "Cascadia Code", "Consolas", monospace; background: var(--code-bg); color: #E8E2DC; border-radius: 6px; }
+    code { padding: 2px 7px; font-size: 1.1rem; color: var(--accent); background: var(--accent2); }
+    pre { padding: 24px 28px; font-size: 0.95rem; line-height: 1.6; overflow-x: auto; width: 100%; max-width: 900px; border-left: 4px solid var(--accent); }
+
+    .content { max-width: 1000px; width: 100%; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 100%; max-width: 1000px; }
+    .card { background: var(--card-bg); border-radius: 12px; padding: 28px; box-shadow: 0 2px 8px var(--shadow); }
+    .card h3 { margin-bottom: 12px; }
+    .highlight { color: var(--accent); font-weight: 600; }
+    .green { color: var(--success); }
+    .tag { display: inline-block; background: var(--accent2); padding: 4px 14px; border-radius: 20px; font-size: 0.95rem; margin: 4px; color: var(--accent); font-weight: 600; }
+
+    .diagram { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 20px 0; }
+    .diagram .box { background: var(--card-bg); border: 2px solid var(--accent); border-radius: 10px; padding: 16px 24px; text-align: center; font-weight: 600; min-width: 130px; box-shadow: 0 2px 8px var(--shadow); }
+    .diagram .arrow { font-size: 1.8rem; color: var(--accent); }
+
+    table { border-collapse: collapse; width: 100%; max-width: 900px; margin: 12px 0; }
+    th, td { padding: 12px 18px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 1.1rem; }
+    th { color: var(--accent); font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--accent); transition: width 0.4s ease; z-index: 100; }
+    .nav { position: fixed; bottom: 24px; right: 32px; display: flex; gap: 10px; z-index: 100; }
+    .nav button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 20px; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    .nav button:hover { background: #C4654A; }
+
+    .theme-toggle {
+      position: fixed; top: 16px; right: 16px; background: var(--card-bg); border: 2px solid var(--border-color);
+      border-radius: 50%; width: 44px; height: 44px; font-size: 1.3rem; cursor: pointer; z-index: 200;
+      display: flex; align-items: center; justify-content: center; transition: background 0.3s, border-color 0.3s;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
+
+    .close-btn {
+      position: fixed; top: 16px; left: 16px; background: var(--card-bg); border: 2px solid var(--border-color);
+      border-radius: 50%; width: 44px; height: 44px; font-size: 1.4rem; cursor: pointer; z-index: 200;
+      display: flex; align-items: center; justify-content: center; transition: background 0.3s, border-color 0.3s;
+      box-shadow: 0 2px 8px var(--shadow); text-decoration: none; color: var(--text-muted); line-height: 1;
+    }
+    .close-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .back-link {
+      display: inline-block; margin-top: 24px; padding: 14px 32px; background: var(--accent); color: #fff;
+      text-decoration: none; border-radius: 10px; font-size: 1.15rem; font-weight: 600; transition: background 0.2s;
+    }
+    .back-link:hover { background: #C4654A; }
+    .slide-counter { position: fixed; bottom: 28px; left: 32px; color: var(--text-muted); font-size: 0.95rem; z-index: 100; background: var(--card-bg); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 2px 8px var(--shadow); }
+
+    .title-fire { font-size: 5rem; margin-bottom: 0.1em; }
+    .logo-icon { font-size: 6rem; margin-bottom: 20px; display: block; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    .slide.active .animate { animation: fadeInUp 0.6s ease both; }
+    .slide.active .animate:nth-child(2) { animation-delay: 0.15s; }
+    .slide.active .animate:nth-child(3) { animation-delay: 0.3s; }
+    .slide.active .animate:nth-child(4) { animation-delay: 0.45s; }
+    .slide.active .animate:nth-child(5) { animation-delay: 0.6s; }
+
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 950px; width: 100%; }
+    .metric-card { background: var(--card-bg); border-radius: 12px; padding: 24px; border-top: 4px solid var(--accent); box-shadow: 0 2px 8px var(--shadow); }
+    .metric-card h3 { font-size: 1.3rem; }
+    .metric-card p { font-size: 1.05rem; color: var(--text-muted); margin-top: 6px; }
+    .metric-card code { font-size: 0.9rem; }
+
+    .bp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 950px; width: 100%; }
+    .bp-item { background: var(--card-bg); border-radius: 10px; padding: 18px 22px; font-size: 1.1rem; box-shadow: 0 2px 8px var(--shadow); }
+    .bp-item span { color: var(--accent); font-weight: 700; margin-right: 8px; }
+
+    @media (max-width: 768px) {
+      body { font-size: 18px; }
+      .slide { padding: 30px 24px; justify-content: flex-start; padding-top: 50px; padding-bottom: 60px; overflow-y: scroll; -webkit-overflow-scrolling: touch; }
+      h1 { font-size: 2.8rem; } h2 { font-size: 2.2rem; } h3 { font-size: 1.6rem; }
+      p, li { font-size: 1.3rem; line-height: 1.7; word-break: break-word; }
+      .title-fire { font-size: 3.5rem; } .logo-icon { font-size: 5rem; } .subtitle { font-size: 1.5rem; }
+      code { font-size: 1.05rem; padding: 3px 6px; word-break: break-all; }
+      pre { padding: 18px 16px; font-size: 1rem; line-height: 1.5; max-width: 100%; word-wrap: break-word; white-space: pre-wrap; }
+      .two-col { grid-template-columns: 1fr; gap: 18px; }
+      .metric-grid { grid-template-columns: 1fr; gap: 14px; }
+      .bp-grid { grid-template-columns: 1fr; gap: 12px; }
+      .card { padding: 20px; overflow-x: auto; word-break: break-word; } .card h3 { font-size: 1.4rem; } .card p { font-size: 1.2rem; }
+      .metric-card { padding: 20px; } .metric-card h3 { font-size: 1.4rem; } .metric-card p { font-size: 1.15rem; } .metric-card code { font-size: 1rem; }
+      .bp-item { padding: 16px 18px; font-size: 1.25rem; }
+      .diagram { flex-direction: column; gap: 8px; }
+      .diagram .arrow { transform: rotate(90deg); font-size: 1.6rem; }
+      .diagram .box { min-width: 80%; padding: 14px 20px; font-size: 1.2rem; }
+      table { font-size: 0.95rem; display: block; overflow-x: auto; max-width: 100%; } th, td { padding: 10px 12px; font-size: 0.95rem; white-space: normal; }
+      .nav-toggle { display: flex; }
+      .nav { display: none; }
+      .close-btn { display: none; }
+      .slide-counter { display: block; bottom: 18px; left: 16px; font-size: 0.85rem; background: var(--card-bg); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 2px 8px var(--shadow); }
+      [data-nav="visible"] .nav { display: flex; position: fixed; bottom: 14px; right: 68px; }
+      [data-nav="visible"] .close-btn { display: flex; }
+      [data-nav="visible"] .slide { padding-bottom: 120px; }
+      .content { max-width: 100%; }
+    }
+    @media (max-width: 480px) {
+      .slide { padding: 24px 16px; padding-top: 40px; padding-bottom: 60px; }
+      h1 { font-size: 2.4rem; } h2 { font-size: 1.9rem; } h3 { font-size: 1.4rem; }
+      p, li { font-size: 1.2rem; line-height: 1.65; }
+      pre { font-size: 0.9rem; padding: 14px 12px; } code { font-size: 1.05rem; }
+      .title-fire { font-size: 2.8rem; } .logo-icon { font-size: 4rem; } .subtitle { font-size: 1.3rem; }
+      .tag { font-size: 1.1rem; padding: 5px 14px; }
+      .bp-item { font-size: 1.15rem; } .card p, .metric-card p { font-size: 1.1rem; }
+      .diagram .box { font-size: 1.1rem; } table, th, td { font-size: 1.05rem; }
+    }
+
+    .nav-toggle {
+      display: none; position: fixed; bottom: 16px; right: 16px; background: var(--card-bg);
+      border: 2px solid var(--border-color); border-radius: 50%; width: 44px; height: 44px;
+      font-size: 1.2rem; cursor: pointer; z-index: 200; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px var(--shadow); color: var(--text-muted); transition: background 0.3s, border-color 0.3s;
+    }
+    .nav-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+
+/* These additions keep the hub's established palette and slide vocabulary. */
+.slide { display:none; padding:104px 7vw 100px; opacity:1; transition:none; }
+.slide.active { display:flex; }
+.slide .content { max-width:1080px; }
+.slide h2 { max-width:1080px; font-size:2rem; }
+.slide h3 { font-size:1.3rem; }
+.slide p,.slide li { font-size:1.05rem; line-height:1.75; }
+.slide p+p { margin-top:12px; }
+.slide li p { margin:0; }
+.slide .card { margin-bottom:18px; border:1px solid var(--border-color); }
+.slide .two-col { gap:20px; max-width:none; align-items:start; }
+.slide code { font-size:.95em; overflow-wrap:anywhere; }
+.slide pre { max-width:none; font-size:.9rem; white-space:pre; overflow:auto; line-height:1.6; }
+.slide pre code { padding:0; background:none; color:var(--code-text); white-space:pre; word-break:normal; overflow-wrap:normal; font-size:inherit; }
+.slide ol { padding-left:1.5rem; }
+.slide ol li { padding-left:.25rem; list-style:decimal; }
+.slide ol li::before { display:none; }
+.eyebrow { text-transform:uppercase; letter-spacing:.12em; font-size:.9rem!important; color:var(--text-muted); font-weight:650; }
+.hero { text-align:center; padding:28px 0; }
+.hero h1 { font-size:clamp(2rem,5vw,3.4rem); }
+.hero .subtitle { max-width:840px; margin:12px auto; }
+.hero .logo-icon { font-size:3.5rem; margin-bottom:16px; }
+.hero-actions,.button-row { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:24px 0; }
+.btn,.module-link,.quiz-option,.copy-code { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--border-color); background:var(--card-bg); color:var(--text); padding:12px 18px; }
+.btn.primary { background:#a94e32; border-color:#a94e32; color:white; }
+.btn:hover,.module-link:hover { border-color:var(--accent); }
+.btn:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.course-toolbar { position:fixed; top:16px; left:78px; right:78px; height:48px; display:flex; align-items:center; gap:12px; z-index:120; background:var(--bg); }
+.course-toolbar label { font-size:.9rem; color:var(--text-muted); }
+.course-toolbar select { max-width:440px; width:100%; min-width:0; padding:10px 30px 10px 12px; border:1px solid var(--border-color); border-radius:8px; color:var(--text); background:var(--card-bg); font-size:.95rem; }
+.module-status { color:var(--text-muted); white-space:nowrap; font-size:.875rem; }
+.path-link { font-size:.95rem; color:var(--text); white-space:nowrap; }
+.notice { border-left:4px solid var(--accent); background:var(--accent2); padding:18px 22px; border-radius:0 8px 8px 0; margin:18px 0; }
+.muted,.source-note { color:var(--text-muted); }
+.source-note { font-size:.9rem!important; margin-top:12px!important; }
+.module-list { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.module-link { display:flex; flex-direction:column; text-align:left; gap:5px; width:100%; }
+.module-link small { color:var(--text-muted); font-size:.875rem; }
+.module-link[data-complete="true"] { border-color:var(--success); }
+.source-table { width:100%; max-width:none; margin-top:16px; }
+.source-table td,.source-table th { font-size:.95rem; }
+.source-table td { vertical-align:top; }
+.source-table td:first-child { width:26%; }
+.code-wrap { position:relative; margin:16px 0; }
+.copy-code { position:absolute; top:8px; right:8px; padding:5px 10px; font-size:.875rem; background:var(--code-bg); color:var(--code-text); }
+.code-wrap pre { padding-top:48px; }
+details { margin:18px 0; border:1px solid var(--border-color); border-radius:10px; padding:16px 20px; background:var(--card-bg); }
+summary { cursor:pointer; font-weight:650; font-size:1rem; }
+details[open] summary { margin-bottom:16px; }
+.lab-check { margin:20px 0; padding:22px; border:1px solid var(--border-color); border-radius:10px; background:var(--card-bg); }
+.lab-check label { display:block; font-weight:600; line-height:1.6; margin-bottom:10px; }
+.lab-input-row { display:flex; gap:10px; align-items:stretch; }
+.lab-input-row input { flex:1; min-width:0; padding:12px; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--border-color); border-radius:8px; }
+.feedback { margin-top:12px!important; font-weight:550; }
+.feedback.success { color:var(--success); }
+.quiz-card { border:1px solid var(--border-color); background:var(--card-bg); padding:24px; margin:20px 0; border-radius:12px; }
+.quiz-options { display:grid; gap:10px; margin:16px 0; }
+.quiz-option { display:flex; align-items:start; gap:12px; width:100%; text-align:left; line-height:1.6; padding:14px 18px; }
+.quiz-option .choice-letter { font-weight:700; color:var(--text-muted); }
+.quiz-option.chosen { border:2px solid var(--accent); }
+.quiz-option.correct { border-color:var(--success); }
+.quiz-option.wrong { border-color:#b34c37; }
+.quiz-result:empty { display:none; }
+.module-completion { font-weight:600; margin:20px 0; }
+.note-label { display:block; margin:24px 0 8px; font-weight:600; }
+.module-notes { width:100%; min-height:110px; resize:vertical; font:inherit; line-height:1.6; padding:14px; color:var(--text); background:var(--card-bg); border:1px solid var(--border-color); border-radius:8px; }
+.reference-list a,.notice a,.slide a { color:var(--text); text-underline-offset:3px; overflow-wrap:anywhere; }
+.metrics { display:flex; flex-wrap:wrap; gap:22px; justify-content:center; margin:24px 0; }
+.metric { padding:18px 24px; background:var(--card-bg); border:1px solid var(--border-color); border-radius:10px; min-width:130px; }
+.metric strong { display:block; font-size:1.8rem; color:var(--accent); }
+.metric span { color:var(--text-muted); font-size:.9rem; }
+.summary-status { padding:20px; background:var(--accent2); border-radius:10px; margin:22px 0; }
+.small { font-size:.875rem!important; }
+.slide-counter { font-size:.875rem; }
+.nav button { background:#a94e32; }
+.nav button:disabled { opacity:.45; cursor:default; }
+.print-only { display:none; }
+@media (prefers-reduced-motion:reduce) { .slide.active .animate { animation:none; } * { scroll-behavior:auto!important; } }
+@media (max-width:768px) {
+  .slide { padding:120px 20px 100px; }
+  .slide h2 { font-size:1.8rem; }
+  .slide p,.slide li { font-size:1.05rem; }
+  .slide pre { font-size:.85rem; }
+  .course-toolbar { top:66px; left:16px; right:16px; height:40px; }
+  .course-toolbar label,.course-toolbar .path-link { display:none; }
+  .course-toolbar select { max-width:none; }
+  .module-status { font-size:.875rem; }
+  .module-list { grid-template-columns:1fr; }
+  .nav-toggle { display:flex; }
+  .close-btn { display:flex; }
+  .nav { display:flex; bottom:16px; right:68px; }
+  .nav button { padding:10px 14px; }
+  .slide-counter { bottom:22px; }
+  [data-nav="hidden"] .nav { display:none; }
+  [data-nav="visible"] .slide { padding-bottom:110px; }
+  .slide .two-col { grid-template-columns:1fr; }
+  .lab-input-row { flex-direction:column; }
+  .metrics { gap:10px; }
+  .metric { padding:14px; min-width:100px; }
+  .quiz-card { padding:18px; }
+}
+@media print {
+  body,.deck { overflow:visible!important; height:auto!important; }
+  .slide { position:static!important; display:block!important; opacity:1!important; padding:24px!important; overflow:visible!important; page-break-before:always; }
+  .slide:first-child { page-break-before:auto; }
+  .progress,.nav,.close-btn,.theme-toggle,.nav-toggle,.course-toolbar,.slide-counter,.copy-code,.button-row,.hero-actions { display:none!important; }
+  .animate { animation:none!important; }
+  details>* { display:block!important; }
+  .print-only { display:block; }
+  pre { white-space:pre-wrap!important; }
+}
+</style></head><body>
+<div class="progress" id="progress"></div><a href="index.html" class="close-btn" aria-label="Back to all courses">&times;</a>
+<button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle theme">&#x263E;</button><button class="nav-toggle" id="navToggle" onclick="toggleNav()" aria-label="Toggle navigation" aria-expanded="true">&#x2630;</button>
+<nav class="course-toolbar" aria-label="Course sections"><a href="cybersecurity-pathway.html" class="path-link">Cyber pathway</a><label for="moduleJump">Jump to</label><select id="moduleJump" aria-label="Jump to course section"><option value="0">Course overview</option><option value="1">Learning plan</option><option value="2">Module map</option><option value="3">01 · Represent evidence with Python values</option><option value="7">02 · Compose builtins and small functions</option><option value="11">03 · Parse sequences without guessing their types</option><option value="15">04 · Aggregate records with clear loop rules</option><option value="19">05 · Read and write files with an explicit contract</option><option value="23">06 · Use modules for reliable small utilities</option><option value="27">07 · Design functions that reject bad inputs</option><option value="31">08 · Assemble a small evidence-processing program</option><option value="35">Capstone project</option><option value="36">Sources and coverage</option><option value="37">Further study</option><option value="38">Course review</option></select><span class="module-status" id="moduleStatus"></span></nav>
+<main class="deck" id="deck"><div class="slide active" data-kind="title" data-module=""><div class="content animate"><div class="hero"><p class="eyebrow">Cybersecurity pathway · Level 1 · XE105</p>
+      <span class="logo-icon">🛡️</span><h1>Python Fundamentals</h1>
+      <p class="subtitle">Learn Python by implementing small, auditable data-processing tools with explicit validation and reproducible fixtures.</p>
+      <div class="metrics"><div class="metric"><strong>8</strong><span>learning modules</span></div><div class="metric"><strong>8</strong><span>original labs</span></div><div class="metric"><strong>16</strong><span>knowledge checks</span></div><div class="metric"><strong>1</strong><span>capstone project</span></div></div>
+      <div class="hero-actions"><button class="btn primary" data-jump="1">Start course</button><button class="btn" data-resume hidden>Resume learning</button><a class="btn" href="cybersecurity-pathway.html">Explore the pathway</a></div>
+      <p class="small muted">Original Learning Hub material aligned to the public XE105 subject outline. Independent of ThinkCyber; no vendor certification or Cyberium access is included.</p></div></div></div><div class="slide" data-kind="orientation" data-module=""><h2 class="animate" tabindex="-1">Your learning plan</h2><div class="content animate"><div class="two-col"><div class="card"><h3>What you will be able to do</h3><ul><li><p>Choose types that preserve record meaning</p></li><li><p>Use builtins, methods and functions correctly</p></li><li><p>Parse and validate external values</p></li><li><p>Aggregate data with explicit rejection rules</p></li><li><p>Read and write separate evidence reports</p></li><li><p>Build a complete deterministic analysis utility</p></li></ul></div><div><div class="card"><h3>Before you start</h3><ul><li><p>Basic computer skills</p></li><li><p>Python 3 installed locally; all exercises use the standard library</p></li></ul></div><div class="card"><h3>Tools and materials</h3><ul><li><p>Python 3</p></li><li><p>pathlib</p></li><li><p>json</p></li><li><p>hashlib</p></li><li><p>secrets</p></li><li><p>tempfile</p></li></ul></div></div></div>
+      <div class="notice"><p>Each module follows four steps: learn the concepts, inspect a worked example, complete the practical task, and answer two knowledge checks. Use the supplied data or an isolated system you own. Commands are learning material; this page does not execute them.</p><p>Pass the lab answer and both questions to mark a module complete. The capstone is assessed with a separate self-review rubric.</p></div>
+      <p class="storage-status source-note"></p></div></div><div class="slide" data-kind="map" data-module=""><h2 class="animate" tabindex="-1">Module map</h2><div class="content animate"><p>Choose a module or follow the sequence. The source outline lists 8 modules; all are represented here.</p><div class="module-list" style="margin-top:20px"><button class="module-link" data-jump="3" data-id="m01"><strong>01 · Represent evidence with Python values</strong><small>Variables</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="7" data-id="m02"><strong>02 · Compose builtins and small functions</strong><small>Basic Functions</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="11" data-id="m03"><strong>03 · Parse sequences without guessing their types</strong><small>Slicing and Casting</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="15" data-id="m04"><strong>04 · Aggregate records with clear loop rules</strong><small>Loops</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="19" data-id="m05"><strong>05 · Read and write files with an explicit contract</strong><small>I/O</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="23" data-id="m06"><strong>06 · Use modules for reliable small utilities</strong><small>Modules</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="27" data-id="m07"><strong>07 · Design functions that reject bad inputs</strong><small>Functions</small><small class="module-state">Open module</small></button><button class="module-link" data-jump="31" data-id="m08"><strong>08 · Assemble a small evidence-processing program</strong><small>Practice</small><small class="module-state">Open module</small></button></div><p class="source-note">Scope checked 2026-11-29 · Public outline V261012. The source comparison near the end records unpublished topics and source differences.</p></div></div><div class="slide" data-kind="lesson" data-module="m01"><h2 class="animate" tabindex="-1">Represent evidence with Python values</h2><div class="content animate"><p class="eyebrow">Module 1 of 8 · Variables</p><div class="notice"><p>Choose appropriate scalar and collection types for a small security record.</p></div><section class="card"><h3>A variable names a value</h3><p>Python assignment associates a name with an object. Strings represent text, integers represent whole numbers, floats approximate many real values, and booleans represent True or False. A numeric-looking account identifier may need to remain a string to preserve leading zeroes. print displays values for inspection but is not the same as returning a result from a function or saving structured evidence.</p></section><section class="card"><h3>Collections encode relationships</h3><p>A list preserves an ordered sequence, a tuple is an immutable sequence, and a dictionary maps keys to values. Use a dictionary for named fields such as source and outcome instead of remembering numeric positions. Mutating a list changes that object, so two names referring to the same list can observe the change. Copying or constructing a new collection makes ownership clearer when records pass between processing steps.</p></section><section class="card"><h3>Arithmetic and comparisons need explicit meaning</h3><p>Use arithmetic for measurements and comparisons for decisions. The operator == compares equality, while = assigns. Boolean expressions can combine conditions such as a denied result and a high event count. Avoid assuming a nonempty string containing the word false becomes False; Python treats nonempty strings as truthy. Parse external representations explicitly before making an access or triage decision.</p></section></div></div><div class="slide" data-kind="example" data-module="m01"><h2 class="animate" tabindex="-1">Build a typed event</h2><div class="content animate"><p class="eyebrow">Module 1 of 8 · Variables</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>event = {&#x27;source&#x27;: &#x27;192.0.2.8&#x27;, &#x27;attempts&#x27;: 4, &#x27;blocked&#x27;: True}
+rate = event[&#x27;attempts&#x27;] / 2
+print(rate, event[&#x27;blocked&#x27;] and event[&#x27;attempts&#x27;] &gt;= 3)</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The output is 2.0 True. Division produces a numeric rate, and the boolean expression requires both blocked=True and at least three attempts. This is a toy rule, not a validated detection.</p></div><p class="source-note">Public topic mapping: variables/printing/types · arithmetic · boolean comparisons · strings</p></div></div><div class="slide" data-kind="lab" data-module="m01"><h2 class="animate" tabindex="-1">Compute a small inventory summary</h2><div class="content animate"><p class="eyebrow">Module 1 of 8 · Variables</p><div class="notice"><h3>Setup</h3><p>Use Python 3; no packages or network access needed.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>records = [{&#x27;id&#x27;: &#x27;007&#x27;, &#x27;events&#x27;: 3}, {&#x27;id&#x27;: &#x27;008&#x27;, &#x27;events&#x27;: 5}]
+total = records[0][&#x27;events&#x27;] + records[1][&#x27;events&#x27;]
+print(total, records[0][&#x27;id&#x27;], type(records[0][&#x27;id&#x27;]).__name__)</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Create the supplied inventory list.</p></li><li><p>Add the event counts while preserving the textual identifiers.</p></li><li><p>Inspect the type of the first asset ID and explain the leading zero.</p></li></ol><h3>Expected result</h3><p>8 007 str.</p></div><form class="lab-check" data-lab="m01"><label for="answer-m01">What is the total event count?</label><div class="lab-input-row"><input id="answer-m01" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>Integer event counts sum to eight. The identifier remains a string, retaining its formatting. Converting it to an integer would produce seven and lose the leading zeroes, potentially breaking joins to an inventory that treats identifiers as exact text.</p></details>
+          <label class="note-label" for="note-m01">Your investigation notes</label><textarea class="module-notes" id="note-m01" data-note="m01" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m01"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 1 of 8 · Variables</p><section class="quiz-card" data-quiz="m01:0"><h3>1. An identifier is &quot;00042&quot;. Which representation best preserves its exact identity?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>Integer 42</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>String &quot;00042&quot;</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Float 42.0</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m01:1"><h3>2. bool(&quot;false&quot;) evaluates to what in Python?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>False because of the spelling</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>True because it is nonempty</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>A parsing exception</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m01"></p></div></div><div class="slide" data-kind="lesson" data-module="m02"><h2 class="animate" tabindex="-1">Compose builtins and small functions</h2><div class="content animate"><p class="eyebrow">Module 2 of 8 · Basic Functions</p><div class="notice"><p>Normalize a list using methods, builtins and a function with an explicit return.</p></div><section class="card"><h3>Builtins and methods provide different interfaces</h3><p>len, sorted, min and max are builtins that accept objects. A method is accessed through an object, such as text.strip() or items.append(). Some methods return a transformed value; others mutate the object and return None. In particular, list.sort() changes the original list, whereas sorted() creates a new sorted list. Read this behavior before assigning the result to a variable.</p></section><section class="card"><h3>Normalize with a purpose</h3><p>String methods can strip surrounding whitespace, change case and split defined delimiters. Do not normalize identifiers blindly: case may be meaningful in the source system. For an approved case-insensitive hostname comparison, lowercasing can be appropriate; for an arbitrary password it would change the secret. Keep the raw value alongside a normalized field when auditability matters, and document why the transformation preserves meaning.</p></section><section class="card"><h3>Define a reusable operation</h3><p>def introduces a function with named parameters. return sends a value back to its caller; printing merely writes output. ord maps one character to its Unicode code point, and chr reverses that mapping for a valid code point. A code point is not necessarily one UTF-8 byte. Keep functions small enough that their input, output and side effects can be explained with a concrete example.</p></section></div></div><div class="slide" data-kind="example" data-module="m02"><h2 class="animate" tabindex="-1">Compare mutation and return values</h2><div class="content animate"><p class="eyebrow">Module 2 of 8 · Basic Functions</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>values = [4, 1, 3]
+result = values.sort()
+print(values, result)
+print(ord(&#x27;A&#x27;), chr(66))</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The first line prints [1, 3, 4] None: sorting mutated the list. The second prints 65 B. Unicode code points do not establish how many bytes an encoded string occupies.</p></div><p class="source-note">Public topic mapping: list helpers · string methods · builtins/sequences · ord/chr</p></div></div><div class="slide" data-kind="lab" data-module="m02"><h2 class="animate" tabindex="-1">Normalize two fixture labels</h2><div class="content animate"><p class="eyebrow">Module 2 of 8 · Basic Functions</p><div class="notice"><h3>Setup</h3><p>Use Python 3 and only the provided strings. Treat this synthetic label format as case-insensitive.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>def normalize_label(value):
+    return value.strip().lower()
+labels = [&#x27;  ALERT &#x27;, &#x27;Alert&#x27;]
+normalized = [normalize_label(x) for x in labels]
+print(normalized)
+print(len(set(normalized)))</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Write a function that strips whitespace and lowercases its parameter.</p></li><li><p>Apply it to the two inputs.</p></li><li><p>Compare the results and explain why return is needed for reuse.</p></li></ol><h3>Expected result</h3><p>Both become alert; there is one distinct normalized label.</p></div><form class="lab-check" data-lab="m02"><label for="answer-m02">How many distinct normalized labels remain?</label><div class="lab-input-row"><input id="answer-m02" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>strip removes outer whitespace and lower changes case. The function returns text so callers can compare or store it. set removes duplicate normalized values. This rule is valid for the declared label format; do not silently apply it to case-sensitive credentials or other identifiers.</p></details>
+          <label class="note-label" for="note-m02">Your investigation notes</label><textarea class="module-notes" id="note-m02" data-note="m02" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m02"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 2 of 8 · Basic Functions</p><section class="quiz-card" data-quiz="m02:0"><h3>1. A function prints a number but has no return statement. What value does its caller receive?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>The printed number automatically</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>None</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>The variable name</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m02:1"><h3>2. items.sort() is assigned to ordered. What is ordered?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>A new sorted copy</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>The count of items</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>None</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m02"></p></div></div><div class="slide" data-kind="lesson" data-module="m03"><h2 class="animate" tabindex="-1">Parse sequences without guessing their types</h2><div class="content animate"><p class="eyebrow">Module 3 of 8 · Slicing and Casting</p><div class="notice"><p>Use indexing, slicing and explicit conversions to extract a validated value.</p></div><section class="card"><h3>Indexes and slices have precise boundaries</h3><p>Python sequences are indexed from zero. Negative indexes count backward, so text[-1] is the last character. A slice start:stop includes start but excludes stop; a step can skip positions or reverse a sequence. Out-of-range single indexes raise an error, while slices generally clamp to available boundaries. This difference matters when parsing short or malformed input.</p></section><section class="card"><h3>Conversions can reject invalid data</h3><p>int converts a suitable string to an integer, but arbitrary text or a decimal representation such as 4.2 will not parse as an integer directly. Catch the expected exception where the data enters the program and report the offending record. Do not use broad exception suppression that silently drops failures. A number parsed successfully may still be outside the permitted business range.</p></section><section class="card"><h3>Text operations are not numeric operations</h3><p>The expression &quot;4&quot; + &quot;2&quot; produces &quot;42&quot;, while 4 + 2 produces six. Repeating a string creates copies of its text; it does not multiply its numeric meaning. Methods such as split and partition can be clearer than fixed offsets when fields have variable lengths. Use fixed slices only when the input contract guarantees the layout, and validate prefixes before relying on them.</p></section></div></div><div class="slide" data-kind="example" data-module="m03"><h2 class="animate" tabindex="-1">Extract a fixed-format code</h2><div class="content animate"><p class="eyebrow">Module 3 of 8 · Slicing and Casting</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>token = &#x27;CASE-0042&#x27;
+number_text = token[5:]
+print(number_text, int(number_text))
+print(token[:4], token[-1])</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The suffix is 0042 and its numeric value is 42. The prefix is CASE and the final character is 2. Conversion intentionally discards display formatting, so retain the original when it matters.</p></div><p class="source-note">Public topic mapping: conversion · concatenation/repetition · string transformation · indexing</p></div></div><div class="slide" data-kind="lab" data-module="m03"><h2 class="animate" tabindex="-1">Validate a port field</h2><div class="content animate"><p class="eyebrow">Module 3 of 8 · Slicing and Casting</p><div class="notice"><h3>Setup</h3><p>Use the exact fixture in Python 3.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>field = &#x27;port=8443&#x27;
+name, separator, raw = field.partition(&#x27;=&#x27;)
+if name != &#x27;port&#x27; or not separator:
+    raise ValueError(&#x27;invalid field&#x27;)
+port = int(raw)
+print(port, 1 &lt;= port &lt;= 65535)</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Split the field at the first equals sign.</p></li><li><p>Convert the suffix to an integer.</p></li><li><p>Check the inclusive valid port range and preserve the original text.</p></li></ol><h3>Expected result</h3><p>8443 True.</p></div><form class="lab-check" data-lab="m03"><label for="answer-m03">What integer port is extracted?</label><div class="lab-input-row"><input id="answer-m03" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>partition preserves a predictable three-part result. The prefix check ensures the number belongs to the expected field, then int validates integer syntax and the range check validates the allowed interval. Syntax validation alone would also accept a negative integer, which is not a valid port here.</p></details>
+          <label class="note-label" for="note-m03">Your investigation notes</label><textarea class="module-notes" id="note-m03" data-note="m03" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m03"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 3 of 8 · Slicing and Casting</p><section class="quiz-card" data-quiz="m03:0"><h3>1. What does &quot;abcdef&quot;[1:4] return?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>abcd</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>bcd</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>bcde</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m03:1"><h3>2. int(&quot;-1&quot;) succeeds. Is -1 therefore a valid TCP port?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>Yes, parsing establishes all validity</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>Only when written as a string</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>No, range validation is a separate step</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m03"></p></div></div><div class="slide" data-kind="lesson" data-module="m04"><h2 class="animate" tabindex="-1">Aggregate records with clear loop rules</h2><div class="content animate"><p class="eyebrow">Module 4 of 8 · Loops</p><div class="notice"><p>Count qualifying events while handling invalid or intentionally skipped records.</p></div><section class="card"><h3>Iteration should match the data structure</h3><p>A for loop visits each item in an iterable such as a list or file. A while loop repeats while a condition holds and needs a clear progress condition to avoid running forever. For event processing, a for loop often expresses intent directly. Initialize totals before the loop, update them only for qualifying records and decide explicitly how missing or malformed records affect the result.</p></section><section class="card"><h3>Control statements change coverage</h3><p>continue skips the rest of the current iteration; break ends the loop entirely. Confusing them can silently omit later evidence. If one malformed record should be reported and skipped, continue may fit; stopping at the first expected sentinel may require break. State the policy so a reviewer understands which records were processed and which were excluded. Count exclusions separately where data quality matters.</p></section><section class="card"><h3>Characters and numbers are different inputs</h3><p>Looping through a string visits characters. ord can turn a character into its code point, but adding those values measures codes, not the numeric value of the text. Use numeric conversion for quantities and explicit predicates for character classification. A secure parser should have a defined accepted format rather than guessing that any mixture of letters and digits is meaningful.</p></section></div></div><div class="slide" data-kind="example" data-module="m04"><h2 class="animate" tabindex="-1">Count only denied decisions</h2><div class="content animate"><p class="eyebrow">Module 4 of 8 · Loops</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>decisions = [&#x27;allow&#x27;, &#x27;deny&#x27;, &#x27;deny&#x27;, &#x27;unknown&#x27;]
+count = 0
+for decision in decisions:
+    if decision != &#x27;deny&#x27;:
+        continue
+    count += 1
+print(count)</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The result is two. continue excludes non-denied records without ending the loop, so a later deny is still counted. This is a count of labels in the fixture, not an incident severity score.</p></div><p class="source-note">Public topic mapping: conditional aggregation · break/continue · character codes · list iteration</p></div></div><div class="slide" data-kind="lab" data-module="m04"><h2 class="animate" tabindex="-1">Sum valid nonnegative counts</h2><div class="content animate"><p class="eyebrow">Module 4 of 8 · Loops</p><div class="notice"><h3>Setup</h3><p>Use Python 3 and the supplied list.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>rows = [&#x27;3&#x27;, &#x27;bad&#x27;, &#x27;5&#x27;, &#x27;-2&#x27;, &#x27;0&#x27;]
+total = rejected = 0
+for raw in rows:
+    try:
+        number = int(raw)
+    except ValueError:
+        rejected += 1
+        continue
+    if number &lt; 0:
+        rejected += 1
+        continue
+    total += number
+print(total, rejected)</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Loop over the strings and convert valid integers.</p></li><li><p>Skip invalid text and negative counts while tracking rejected records.</p></li><li><p>Print the accepted total and rejection count.</p></li></ol><h3>Expected result</h3><p>8 2.</p></div><form class="lab-check" data-lab="m04"><label for="answer-m04">What is the accepted total?</label><div class="lab-input-row"><input id="answer-m04" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>The accepted counts are three, five and zero. bad fails conversion, while negative two fails the declared domain rule. Both are counted as rejected. Using break at the first bad record would incorrectly omit the later five and zero, producing an incomplete summary.</p></details>
+          <label class="note-label" for="note-m04">Your investigation notes</label><textarea class="module-notes" id="note-m04" data-note="m04" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m04"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 4 of 8 · Loops</p><section class="quiz-card" data-quiz="m04:0"><h3>1. One malformed row should be skipped while later rows are processed. Which statement fits?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>break</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>continue</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>return from the whole script</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m04:1"><h3>2. An analyst sums ord(c) for c in &quot;12&quot; and expects twelve. Why is that wrong?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>ord returns character code points</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>Python cannot represent twelve</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Strings have no characters</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m04"></p></div></div><div class="slide" data-kind="lesson" data-module="m05"><h2 class="animate" tabindex="-1">Read and write files with an explicit contract</h2><div class="content animate"><p class="eyebrow">Module 5 of 8 · I/O</p><div class="notice"><p>Process UTF-8 data, preserve the source and write a separate structured result.</p></div><section class="card"><h3>A file operation has a mode and encoding</h3><p>Opening with r reads, while w creates or truncates a file. Never point a write operation at the original evidence by accident. A with block closes the file when processing ends, including many error paths. Specify an encoding such as UTF-8 rather than relying on a platform default. Binary mode is appropriate when exact bytes, rather than decoded text, are the object of analysis.</p></section><section class="card"><h3>Parse the actual format</h3><p>Use csv for CSV and json for JSON instead of ad hoc splitting when quoting or escaping can appear. For a controlled one-integer-per-line format, strip whitespace, validate each row and record errors explicitly. Formatting output with an f-string is useful for humans, while structured JSON makes downstream processing less ambiguous. A parse error is evidence about input quality, not a reason to silently fabricate a default value.</p></section><section class="card"><h3>Keep analysis reproducible</h3><p>Store the source path, relevant processing choices and result in a separate report. Use a temporary directory for practice and small fixtures whose expected result can be checked manually. Streaming one line at a time avoids loading very large files unnecessarily. Close files before another process reads the report, and distinguish a successfully written report from the correctness of the interpretation it contains.</p></section></div></div><div class="slide" data-kind="example" data-module="m05"><h2 class="animate" tabindex="-1">Read numeric lines</h2><div class="content animate"><p class="eyebrow">Module 5 of 8 · I/O</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>from pathlib import Path
+from tempfile import TemporaryDirectory
+with TemporaryDirectory() as directory:
+    path = Path(directory) / &#x27;counts.txt&#x27;
+    path.write_text(&#x27;2\n4\n6\n&#x27;, encoding=&#x27;utf-8&#x27;)
+    with path.open(encoding=&#x27;utf-8&#x27;) as stream:
+        values = [int(line.strip()) for line in stream]
+    print(sum(values))</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The sum is twelve. TemporaryDirectory isolates the fixture and cleans it up on exit. The example assumes every row is valid because the fixture is controlled; unknown input requires validation.</p></div><p class="source-note">Public topic mapping: file-text processing · formatting · combined I/O scripts · numeric files</p></div></div><div class="slide" data-kind="lab" data-module="m05"><h2 class="animate" tabindex="-1">Write a separate JSON report</h2><div class="content animate"><p class="eyebrow">Module 5 of 8 · I/O</p><div class="notice"><h3>Setup</h3><p>Use Python 3 standard-library pathlib, tempfile and json.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+with TemporaryDirectory() as directory:
+    source = Path(directory) / &#x27;input.txt&#x27;
+    source.write_text(&#x27;7\n2\n1\n&#x27;, encoding=&#x27;utf-8&#x27;)
+    counts = [int(x) for x in source.read_text(encoding=&#x27;utf-8&#x27;).splitlines()]
+    report = {&#x27;records&#x27;: len(counts), &#x27;total&#x27;: sum(counts)}
+    target = Path(directory) / &#x27;report.json&#x27;
+    target.write_text(json.dumps(report), encoding=&#x27;utf-8&#x27;)
+    print(json.loads(target.read_text(encoding=&#x27;utf-8&#x27;)))</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Create the fixture in a temporary directory.</p></li><li><p>Read counts and calculate both record count and total.</p></li><li><p>Write the result to a different filename and read it back.</p></li></ol><h3>Expected result</h3><p>A report containing records=3 and total=10.</p></div><form class="lab-check" data-lab="m05"><label for="answer-m05">What total is written into the report?</label><div class="lab-input-row"><input id="answer-m05" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>The three rows sum to ten, and the output uses report.json rather than overwriting input.txt. Reading the JSON back verifies its serialization, not the trustworthiness of an arbitrary source. A production parser should report invalid rows and enforce the intended data range.</p></details>
+          <label class="note-label" for="note-m05">Your investigation notes</label><textarea class="module-notes" id="note-m05" data-note="m05" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m05"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 5 of 8 · I/O</p><section class="quiz-card" data-quiz="m05:0"><h3>1. A script opens the original evidence path with mode w. What may happen?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>The existing content can be truncated</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>The file is always read-only</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>A backup is automatically created</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m05:1"><h3>2. A CSV field contains a quoted comma. What should parse it?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>A format-aware CSV reader</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>Every line split at each comma without quoting rules</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>A hash function</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m05"></p></div></div><div class="slide" data-kind="lesson" data-module="m06"><h2 class="animate" tabindex="-1">Use modules for reliable small utilities</h2><div class="content animate"><p class="eyebrow">Module 6 of 8 · Modules</p><div class="notice"><p>Select standard-library modules for duplicate detection, timing and secure randomness.</p></div><section class="card"><h3>Imports create explicit dependencies</h3><p>A module organizes reusable definitions. Import only what the program needs and avoid naming a local file after a standard-library module, which can shadow the expected import. The standard library covers paths, hashing, JSON, random data and time. Third-party packages add capability but also versioning and provenance obligations; use an isolated environment and review dependencies instead of installing an arbitrary package to perform a simple builtin task.</p></section><section class="card"><h3>Randomness depends on the purpose</h3><p>random is useful for simulations and reproducible synthetic data, especially when a fixed seed helps debugging. Security tokens and generated passwords require unpredictable randomness, so use secrets. Do not print real secrets into logs or demonstrations. time can represent timestamps and delays; use a monotonic clock for elapsed durations so a wall-clock adjustment does not make an operation appear to take negative time.</p></section><section class="card"><h3>Duplicate detection is an evidence workflow</h3><p>Files can be grouped by size, then a content digest, and finally byte comparison where exact certainty is required. Equal names do not prove equal content, and equal digests are evidence within a chosen algorithm’s limitations. A duplicate-finder should report candidates before deleting anything. Keep file paths and digest values as data, avoid shell construction and restrict the scan to the explicitly selected workspace.</p></section></div></div><div class="slide" data-kind="example" data-module="m06"><h2 class="animate" tabindex="-1">Distinguish two kinds of randomness</h2><div class="content animate"><p class="eyebrow">Module 6 of 8 · Modules</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>import random, secrets
+print(random.Random(7).randint(1, 10))
+token = secrets.token_hex(16)
+print(len(token))</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The seeded simulation produces 6, while the token value varies. Its hexadecimal length is 32 because 16 random bytes each become two hex characters. The example prints only the length, not the secret.</p></div><p class="source-note">Public topic mapping: duplicate detection · password generation · random · time</p></div></div><div class="slide" data-kind="lab" data-module="m06"><h2 class="animate" tabindex="-1">Group synthetic files by content</h2><div class="content animate"><p class="eyebrow">Module 6 of 8 · Modules</p><div class="notice"><h3>Setup</h3><p>Use Python 3 with hashlib; all content is in memory.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>import hashlib
+files = {&#x27;a.txt&#x27;: b&#x27;alpha&#x27;, &#x27;b.txt&#x27;: b&#x27;alpha&#x27;, &#x27;c.txt&#x27;: b&#x27;beta&#x27;}
+groups = {}
+for name, content in files.items():
+    digest = hashlib.sha256(content).hexdigest()
+    groups.setdefault(digest, []).append(name)
+duplicates = [names for names in groups.values() if len(names) &gt; 1]
+print(duplicates)
+print(len(duplicates))</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Compute a SHA-256 digest for each byte string.</p></li><li><p>Group filenames sharing a digest.</p></li><li><p>Count duplicate groups without deleting anything.</p></li></ol><h3>Expected result</h3><p>One duplicate group containing a.txt and b.txt.</p></div><form class="lab-check" data-lab="m06"><label for="answer-m06">How many duplicate-content groups are found?</label><div class="lab-input-row"><input id="answer-m06" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>The first two byte strings are identical, so they have the same digest. c.txt has different content. In a filesystem tool, compare candidate bytes before a destructive deduplication decision and keep deletion outside the reporting function. File names alone were not used to decide equality.</p></details>
+          <label class="note-label" for="note-m06">Your investigation notes</label><textarea class="module-notes" id="note-m06" data-note="m06" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m06"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 6 of 8 · Modules</p><section class="quiz-card" data-quiz="m06:0"><h3>1. Which module should generate a password-reset token?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>random with a public fixed seed</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>secrets</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>time.sleep</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m06:1"><h3>2. A duplicate finder reports matching hashes. What is the best default action?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>Delete files immediately</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>Report candidate groups for review</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Rename the whole disk</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m06"></p></div></div><div class="slide" data-kind="lesson" data-module="m07"><h2 class="animate" tabindex="-1">Design functions that reject bad inputs</h2><div class="content animate"><p class="eyebrow">Module 7 of 8 · Functions</p><div class="notice"><p>Build a pure validation function with clear parameters, scope and return values.</p></div><section class="card"><h3>An interface clarifies responsibility</h3><p>A function’s parameters describe required inputs; defaults make selected inputs optional. Keyword arguments improve readability when several values have similar types. Return a result that callers can use, and keep printing at the outer presentation layer. A function that both modifies global state and prints a report is harder to test because its effects are spread across channels rather than stated in a small contract.</p></section><section class="card"><h3>Scope and mutability change behavior</h3><p>Local variables belong to a call, while module-level names can be shared across calls. Avoid changing shared state when a returned value is sufficient. Mutable default arguments are created once when the function is defined, so a default list can unexpectedly accumulate values across calls. Use None as a sentinel and create a fresh list inside when per-call storage is intended.</p></section><section class="card"><h3>Exceptions should be specific</h3><p>Validate syntax and domain rules at the boundary. Raise a clear ValueError for an out-of-range value and catch only the failures the caller can meaningfully handle. Returning zero for every error can make invalid data look legitimate. When a function returns multiple values, use a consistent tuple or named structure and document what each means. Read a function by tracing inputs, branches, side effects and return paths.</p></section></div></div><div class="slide" data-kind="example" data-module="m07"><h2 class="animate" tabindex="-1">Return a validated result</h2><div class="content animate"><p class="eyebrow">Module 7 of 8 · Functions</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>def rate(count, seconds=60):
+    if count &lt; 0 or seconds &lt;= 0:
+        raise ValueError(&#x27;count must be nonnegative and seconds positive&#x27;)
+    return count / seconds
+print(rate(30, seconds=15))</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The rate is 2.0 events per second. Validation rejects invalid domains before division. The function returns a number and does not need global variables or output side effects.</p></div><p class="source-note">Public topic mapping: stored data types · function interpretation · validation · return values</p></div></div><div class="slide" data-kind="lab" data-module="m07"><h2 class="animate" tabindex="-1">Implement a bounded score function</h2><div class="content animate"><p class="eyebrow">Module 7 of 8 · Functions</p><div class="notice"><h3>Setup</h3><p>Use Python 3. The toy scoring rule is deliberately defined in the fixture.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>def classify_count(count, threshold=5):
+    if count &lt; 0:
+        raise ValueError(&#x27;negative count&#x27;)
+    return &#x27;review&#x27; if count &gt;= threshold else &#x27;routine&#x27;
+results = [classify_count(2), classify_count(5), classify_count(8, threshold=10)]
+print(results)
+print(results.count(&#x27;review&#x27;))</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Run the function on the three supplied counts.</p></li><li><p>Explain which calls use the default threshold.</p></li><li><p>Test a negative value separately and confirm it raises ValueError.</p></li></ol><h3>Expected result</h3><p>The labels are routine, review, routine; one requires review.</p></div><form class="lab-check" data-lab="m07"><label for="answer-m07">How many fixture results are review?</label><div class="lab-input-row"><input id="answer-m07" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>The default threshold is five for the first two calls. The third supplies ten, so eight remains below it. This function encodes a declared exercise rule, not a universal security policy. Invalid negative counts should fail explicitly instead of being classified as routine.</p></details>
+          <label class="note-label" for="note-m07">Your investigation notes</label><textarea class="module-notes" id="note-m07" data-note="m07" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m07"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 7 of 8 · Functions</p><section class="quiz-card" data-quiz="m07:0"><h3>1. A default parameter is an empty list and calls append to it. What can happen?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>The same list is reused across calls</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>A fresh list is always created</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Python forbids lists</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m07:1"><h3>2. A validator catches every exception and returns zero. Why is that risky?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>It guarantees correctness</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>It can hide programming errors and invalid input as normal data</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>It makes the source file longer</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m07"></p></div></div><div class="slide" data-kind="lesson" data-module="m08"><h2 class="animate" tabindex="-1">Assemble a small evidence-processing program</h2><div class="content animate"><p class="eyebrow">Module 8 of 8 · Practice</p><div class="notice"><p>Combine parsing, functions, modules and deterministic reporting into a complete local task.</p></div><section class="card"><h3>Separate collection from interpretation</h3><p>A practical utility can have three stages: acquire bounded input, parse and validate records, then produce a report. Keeping these stages separate allows the parser to be tested with an in-memory fixture and the same interpretation to be reused on a file. Record how many rows were accepted and rejected so totals can be reconciled. Avoid claiming complete environmental coverage from a tiny local snapshot.</p></section><section class="card"><h3>Inspect the environment without exposing secrets</h3><p>Python can obtain selected system information through platform and os. Only collect fields relevant to the task; dumping all environment variables can reveal credentials. Use pathlib for explicit paths and subprocess with argument lists if a system command is truly required. This course’s final utility needs no shell subprocess or elevated permissions. A local interpreter and a temporary file are sufficient for the exercise.</p></section><section class="card"><h3>Make the result testable</h3><p>An integrated report should include stable keys, deterministic ordering where useful and a stated rule for invalid rows. Before using real logs, test duplicates, blank lines, malformed input and boundary values. A working script is not evidence that its assumptions match every real data source. Document the accepted format and expected failure behavior so a teammate can decide whether the program applies to a new dataset.</p></section></div></div><div class="slide" data-kind="example" data-module="m08"><h2 class="animate" tabindex="-1">Define a parser boundary</h2><div class="content animate"><p class="eyebrow">Module 8 of 8 · Practice</p><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Example code or data"><code>def parse_record(line):
+    decision, raw_count = line.split(&#x27;,&#x27;)
+    if decision not in {&#x27;allow&#x27;, &#x27;deny&#x27;}:
+        raise ValueError(&#x27;unknown decision&#x27;)
+    count = int(raw_count)
+    if count &lt; 0:
+        raise ValueError(&#x27;negative count&#x27;)
+    return decision, count
+print(parse_record(&#x27;deny,3&#x27;))</code></pre></div><div class="card"><h3>Read the evidence</h3><p>The function returns (deny, 3). It uses a deliberately simple two-field fixture contract; real quoted CSV should use csv.reader. Unknown labels, malformed fields and negative counts are rejected.</p></div><p class="source-note">Public topic mapping: numeric parsing · text parsing · system inventory · VM/Python setup</p></div></div><div class="slide" data-kind="lab" data-module="m08"><h2 class="animate" tabindex="-1">Build an auditable deny summary</h2><div class="content animate"><p class="eyebrow">Module 8 of 8 · Practice</p><div class="notice"><h3>Setup</h3><p>Use Python 3. Copy the parse_record function from the example before the following code, excluding the example’s final print call.</p></div><div class="code-wrap"><button class="copy-code" type="button">Copy</button><pre aria-label="Lab fixture or commands"><code>import json
+rows = [&#x27;deny,3&#x27;, &#x27;allow,7&#x27;, &#x27;bad,2&#x27;, &#x27;deny,4&#x27;, &#x27;deny,-1&#x27;]
+accepted = rejected = denied = 0
+for row in rows:
+    try:
+        decision, count = parse_record(row)
+    except ValueError:
+        rejected += 1
+        continue
+    accepted += 1
+    if decision == &#x27;deny&#x27;:
+        denied += count
+print(json.dumps({&#x27;accepted&#x27;: accepted, &#x27;rejected&#x27;: rejected, &#x27;denied&#x27;: denied}, sort_keys=True))</code></pre></div><div class="card"><h3>Your task</h3><ol><li><p>Process all five rows through parse_record.</p></li><li><p>Accumulate accepted deny counts while counting rejected rows.</p></li><li><p>Serialize the report with sorted JSON keys and reconcile the totals.</p></li></ol><h3>Expected result</h3><p>accepted=3, denied=7, rejected=2.</p></div><form class="lab-check" data-lab="m08"><label for="answer-m08">What is the total denied count?</label><div class="lab-input-row"><input id="answer-m08" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
+          <details><summary>Reveal the worked solution</summary><p>The valid deny rows contribute three and four. allow,7 is accepted but contributes no deny count. The unknown label and negative count are rejected. Accepted plus rejected equals the five input rows, giving a simple reconciliation check. The report distinguishes record count from the sum of counts within records.</p></details>
+          <label class="note-label" for="note-m08">Your investigation notes</label><textarea class="module-notes" id="note-m08" data-note="m08" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p></div></div><div class="slide" data-kind="quiz" data-module="m08"><h2 class="animate" tabindex="-1">Check your understanding</h2><div class="content animate"><p class="eyebrow">Module 8 of 8 · Practice</p><section class="quiz-card" data-quiz="m08:0"><h3>1. The report accepted three rows and rejected two from a five-row fixture. What does this check support?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>Every input row was accounted for in these categories</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>The data must represent all real incidents</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>The detector has zero false positives</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><section class="quiz-card" data-quiz="m08:1"><h3>2. A utility needs only the OS name. Should it dump all environment variables?</h3><div class="quiz-options"><button type="button" class="quiz-option" data-option="0" aria-pressed="false"><span class="choice-letter">A</span><span>Yes, more data is always better</span></button><button type="button" class="quiz-option" data-option="1" aria-pressed="false"><span class="choice-letter">B</span><span>No, collect the necessary field only</span></button><button type="button" class="quiz-option" data-option="2" aria-pressed="false"><span class="choice-letter">C</span><span>Only if it saves a JSON file</span></button></div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section><p class="module-completion" data-completion="m08"></p></div></div><div class="slide" data-kind="capstone" data-module=""><h2 class="animate" tabindex="-1">Deliver an auditable log summarizer</h2><div class="content animate"><div class="notice"><p>Build a local Python program accepting a file of decision,count records. Allowed labels are allow and deny; counts must be nonnegative integers. Include malformed rows in the test fixture.</p></div><div class="two-col"><div class="card"><h3>Deliverables</h3><ol><li><p>Parser function with clear errors and no hidden global state</p></li><li><p>JSON summary containing accepted, rejected and denied totals</p></li><li><p>Reproducible fixture and manually calculated expected result</p></li><li><p>A short handoff describing the format, assumptions and unsupported cases</p></li></ol></div><div class="card"><h3>Self-review rubric</h3><table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody><tr><td>Correct technical reasoning</td><td>25</td></tr><tr><td>Reproducible evidence</td><td>25</td></tr><tr><td>Appropriate limitations and controls</td><td>25</td></tr><tr><td>Clear final report</td><td>25</td></tr></tbody></table><p class="small">Score your evidence against each criterion. This project is not automatically graded.</p></div></div><details><summary>Model approach and review notes</summary><p>Use a pure parser and a separate file-processing loop. Reject malformed rows explicitly and preserve the raw input. For the module-eight fixture, expect accepted=3, rejected=2 and denied=7. Do not convert parsing failures to zero or count allow records toward the deny total. Store the report separately, test empty input and negative counts, and use the csv module if the format grows to permit quoting or embedded delimiters.</p></details><label class="note-label" for="capstone-notes">Your capstone record</label><textarea id="capstone-notes" class="module-notes" data-note="capstone" placeholder="Record your results and rubric score."></textarea></div></div><div class="slide" data-kind="sources" data-module=""><h2 class="animate" tabindex="-1">Source and coverage record</h2><div class="content animate"><div class="notice"><p><strong>What is verified:</strong> 8 public module headings and 32 displayed topic headings from the dated official outline. The supplier advertises 47 topics in total; 15 headings are not disclosed in that outline.</p><p>These independent lessons cover the public scope with new explanations, synthetic examples and exercises. Undisclosed topics, paid books, proprietary labs, simulator access and certification are outside the verified mapping.</p></div>
+      <p><a href="https://www.thinkcyber-innovations.com/xe105-python-fundamentals" target="_blank" rel="noopener noreferrer">Innovations course listing</a> · <a href="https://thinkcybergroup.com/assets/syllabus/XE105-syllabus.pdf" target="_blank" rel="noopener noreferrer">Official public syllabus PDF</a> · Version V261012, dated 2026-10-12; checked 2026-11-29.</p>
+      <details><summary>Source differences and limits</summary><ul><li><p>15 topic headings omitted by PDF</p></li><li><p>Proprietary exercises unavailable</p></li><li><p>Python version unspecified</p></li><li><p>Innovations describes module 2 as defining functions; HQ PDF module 2 describes builtins and methods. Course should cover both, retain module 7 for deeper reusable functions.</p></li></ul></details>
+      <table class="source-table"><thead><tr><th>Public module</th><th>Public topics covered</th><th>Original lesson</th></tr></thead><tbody><tr><td>Variables</td><td>variables/printing/types; arithmetic; boolean comparisons; strings</td><td>Represent evidence with Python values</td></tr><tr><td>Basic Functions</td><td>list helpers; string methods; builtins/sequences; ord/chr</td><td>Compose builtins and small functions</td></tr><tr><td>Slicing and Casting</td><td>conversion; concatenation/repetition; string transformation; indexing</td><td>Parse sequences without guessing their types</td></tr><tr><td>Loops</td><td>conditional aggregation; break/continue; character codes; list iteration</td><td>Aggregate records with clear loop rules</td></tr><tr><td>I/O</td><td>file-text processing; formatting; combined I/O scripts; numeric files</td><td>Read and write files with an explicit contract</td></tr><tr><td>Modules</td><td>duplicate detection; password generation; random; time</td><td>Use modules for reliable small utilities</td></tr><tr><td>Functions</td><td>stored data types; function interpretation; validation; return values</td><td>Design functions that reject bad inputs</td></tr><tr><td>Practice</td><td>numeric parsing; text parsing; system inventory; VM/Python setup</td><td>Assemble a small evidence-processing program</td></tr></tbody></table></div></div><div class="slide" data-kind="references" data-module=""><h2 class="animate" tabindex="-1">Further study and key terms</h2><div class="content animate"><ul class="reference-list"><li><a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noopener noreferrer">Python language tutorial</a></li><li><a href="https://docs.python.org/3/tutorial/controlflow.html" target="_blank" rel="noopener noreferrer">Python control flow and functions</a></li><li><a href="https://docs.python.org/3/tutorial/inputoutput.html" target="_blank" rel="noopener noreferrer">Python input and output</a></li><li><a href="https://docs.python.org/3/library/secrets.html" target="_blank" rel="noopener noreferrer">Python secrets module</a></li></ul><h3 style="margin-top:28px">Key terms</h3><div class="card"><h3>Mutable</h3><p>An object whose contents can change after creation.</p></div><div class="card"><h3>Return value</h3><p>The value a function passes to its caller when it finishes.</p></div><div class="card"><h3>Exception</h3><p>A structured signal that normal execution could not continue as expected.</p></div><div class="card"><h3>Context manager</h3><p>An object used with a with block to manage setup and cleanup, such as closing files.</p></div><div class="card"><h3>Module</h3><p>A named collection of Python code that can be imported.</p></div><div class="card"><h3>Deterministic</h3><p>Producing the same result from the same defined input and conditions.</p></div></div></div><div class="slide" data-kind="complete" data-module=""><div class="content animate"><div class="hero"><h2>Course review</h2><p>You have reached the end of the material. Use your evidence and the checks to assess your progress.</p><div class="summary-status" id="completionSummary" role="status"></div><div class="button-row"><button class="btn primary" data-jump="2">Review module progress</button><button class="btn" data-export>Export study notes</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a><a class="btn" href="index.html">All courses</a></div><p class="storage-status source-note"></p><p class="small muted">Completion records are personal study aids, not a professional certification or an assessment of workplace readiness.</p></div></div></div></main><div class="slide-counter" id="counter" aria-live="polite">1 / 39</div><div class="nav"><button id="prevButton" onclick="navigate(-1)">Prev</button><button id="nextButton" onclick="navigate(1)">Next</button></div>
+<script>const COURSE={"code":"XE105","title":"Python Fundamentals","modules":[{"id":"m01","title":"Represent evidence with Python values","start":3,"check":{"question":"What is the total event count?","answer":"8","aliases":["eight"],"explanation":"Three plus five is eight."},"quiz":[{"question":"An identifier is \"00042\". Which representation best preserves its exact identity?","options":["Integer 42","String \"00042\"","Float 42.0"],"correct":1,"explanation":"An identifier may have meaningful formatting; numeric conversion loses leading zeroes."},{"question":"bool(\"false\") evaluates to what in Python?","options":["False because of the spelling","True because it is nonempty","A parsing exception"],"correct":1,"explanation":"String truthiness depends on emptiness, not English meaning. Parse expected input values explicitly."}]},{"id":"m02","title":"Compose builtins and small functions","start":7,"check":{"question":"How many distinct normalized labels remain?","answer":"1","aliases":["one"],"explanation":"Both input labels normalize to the same string."},"quiz":[{"question":"A function prints a number but has no return statement. What value does its caller receive?","options":["The printed number automatically","None","The variable name"],"correct":1,"explanation":"Output and return values are separate channels; functions without an explicit return value produce None."},{"question":"items.sort() is assigned to ordered. What is ordered?","options":["A new sorted copy","The count of items","None"],"correct":2,"explanation":"list.sort mutates the list and returns None. Use sorted(items) when you need a new list."}]},{"id":"m03","title":"Parse sequences without guessing their types","start":11,"check":{"question":"What integer port is extracted?","answer":"8443","aliases":[],"explanation":"The suffix after port= is the integer 8443."},"quiz":[{"question":"What does \"abcdef\"[1:4] return?","options":["abcd","bcd","bcde"],"correct":1,"explanation":"Start index one is included; stop index four is excluded."},{"question":"int(\"-1\") succeeds. Is -1 therefore a valid TCP port?","options":["Yes, parsing establishes all validity","Only when written as a string","No, range validation is a separate step"],"correct":2,"explanation":"Conversion checks representation. Domain rules must still reject invalid values."}]},{"id":"m04","title":"Aggregate records with clear loop rules","start":15,"check":{"question":"What is the accepted total?","answer":"8","aliases":["eight"],"explanation":"3 + 5 + 0 equals eight."},"quiz":[{"question":"One malformed row should be skipped while later rows are processed. Which statement fits?","options":["break","continue","return from the whole script"],"correct":1,"explanation":"continue advances to the next iteration; break would terminate the loop."},{"question":"An analyst sums ord(c) for c in \"12\" and expects twelve. Why is that wrong?","options":["ord returns character code points","Python cannot represent twelve","Strings have no characters"],"correct":0,"explanation":"The code points for 1 and 2 are not the positional numeric interpretation of the string."}]},{"id":"m05","title":"Read and write files with an explicit contract","start":19,"check":{"question":"What total is written into the report?","answer":"10","aliases":["ten"],"explanation":"Seven plus two plus one equals ten."},"quiz":[{"question":"A script opens the original evidence path with mode w. What may happen?","options":["The existing content can be truncated","The file is always read-only","A backup is automatically created"],"correct":0,"explanation":"Write mode can replace existing contents; derive reports into separate paths."},{"question":"A CSV field contains a quoted comma. What should parse it?","options":["A format-aware CSV reader","Every line split at each comma without quoting rules","A hash function"],"correct":0,"explanation":"CSV quoting rules make naive delimiter-only splitting unreliable for quoted fields."}]},{"id":"m06","title":"Use modules for reliable small utilities","start":23,"check":{"question":"How many duplicate-content groups are found?","answer":"1","aliases":["one"],"explanation":"Only a.txt and b.txt share the same content."},"quiz":[{"question":"Which module should generate a password-reset token?","options":["random with a public fixed seed","secrets","time.sleep"],"correct":1,"explanation":"Security-sensitive randomness should be unpredictable; simulation generators are not the appropriate source."},{"question":"A duplicate finder reports matching hashes. What is the best default action?","options":["Delete files immediately","Report candidate groups for review","Rename the whole disk"],"correct":1,"explanation":"Discovery and deletion are separate decisions; exact content and retention requirements should be checked first."}]},{"id":"m07","title":"Design functions that reject bad inputs","start":27,"check":{"question":"How many fixture results are review?","answer":"1","aliases":["one"],"explanation":"Only the count of five reaches the threshold used for its call."},"quiz":[{"question":"A default parameter is an empty list and calls append to it. What can happen?","options":["The same list is reused across calls","A fresh list is always created","Python forbids lists"],"correct":0,"explanation":"Mutable defaults are evaluated at definition time. Create per-call state inside the function."},{"question":"A validator catches every exception and returns zero. Why is that risky?","options":["It guarantees correctness","It can hide programming errors and invalid input as normal data","It makes the source file longer"],"correct":1,"explanation":"Specific failures should be surfaced or handled intentionally rather than masked by a plausible value."}]},{"id":"m08","title":"Assemble a small evidence-processing program","start":31,"check":{"question":"What is the total denied count?","answer":"7","aliases":["seven"],"explanation":"Only valid deny rows contribute: three plus four."},"quiz":[{"question":"The report accepted three rows and rejected two from a five-row fixture. What does this check support?","options":["Every input row was accounted for in these categories","The data must represent all real incidents","The detector has zero false positives"],"correct":0,"explanation":"Reconciliation checks processing coverage of the fixture, not external completeness or detection accuracy."},{"question":"A utility needs only the OS name. Should it dump all environment variables?","options":["Yes, more data is always better","No, collect the necessary field only","Only if it saves a JSON file"],"correct":1,"explanation":"Environment variables may contain secrets and irrelevant data; collection should match the task."}]}]};
+
+const STORE_KEY='learn-cyber:'+COURSE.code+':v1';
+let state={answers:{},labs:{},notes:{},lastSlide:0};
+let storageAvailable=true;
+try { const saved=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
+  if(saved&&typeof saved==='object') {
+    for(const key of ['answers','labs','notes']) if(saved[key]&&typeof saved[key]==='object'&&!Array.isArray(saved[key])) state[key]=saved[key];
+    if(Number.isInteger(saved.lastSlide)) state.lastSlide=saved.lastSlide;
+  }
+} catch(e) { storageAvailable=false; }
+function saveState(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true;}catch(e){storageAvailable=false;} updateStorageStatus();}
+function updateStorageStatus(){document.querySelectorAll('.storage-status').forEach(el=>el.textContent=storageAvailable?'Progress and notes are saved in this browser. Export notes before changing devices.':'Browser storage is unavailable. Your work lasts for this session; export your notes to keep it.');}
+function preference(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(e){return fallback;}}
+function setPreference(key,value){try{localStorage.setItem(key,value);}catch(e){}}
+function toggleTheme(){const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);setPreference('theme',next);updateToggleIcon(next);}
+function updateToggleIcon(theme){const button=document.getElementById('themeToggle');button.innerHTML=theme==='dark'?'&#x2600;':'&#x263E;';button.setAttribute('aria-label',theme==='dark'?'Use light theme':'Use dark theme');}
+function toggleNav(){const value=document.documentElement.getAttribute('data-nav')==='visible'?'hidden':'visible';document.documentElement.setAttribute('data-nav',value);setPreference('navVisible',value);document.getElementById('navToggle').setAttribute('aria-expanded',String(value==='visible'));}
+const initialTheme=preference('theme',window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+document.documentElement.setAttribute('data-theme',initialTheme);updateToggleIcon(initialTheme);
+document.documentElement.setAttribute('data-nav',preference('navVisible','visible'));
+document.getElementById('navToggle').setAttribute('aria-expanded',String(document.documentElement.getAttribute('data-nav')==='visible'));
+const slides=document.querySelectorAll('.slide');
+const progress=document.getElementById('progress');
+const counter=document.getElementById('counter');
+let current=0;
+const rememberedSlide=Math.max(0,Math.min(state.lastSlide,slides.length-1));
+function showSlide(index,initial=false){
+  const next=Math.max(0,Math.min(Number(index)||0,slides.length-1));
+  slides.forEach((s,i)=>{s.classList.toggle('active',i===next);s.inert=i!==next;s.setAttribute('aria-hidden',String(i!==next));});
+  current=next;slides[current].scrollTop=0;
+  progress.style.width=(current/(slides.length-1)*100)+'%';
+  counter.textContent=(current+1)+' / '+slides.length;
+  document.getElementById('prevButton').disabled=current===0;
+  document.getElementById('nextButton').disabled=current===slides.length-1;
+  const jump=document.getElementById('moduleJump');
+  const module=slides[current].dataset.module;
+  const value=module?String(COURSE.modules.find(m=>m.id===module).start):String(current);
+  if(Array.from(jump.options).some(o=>o.value===value))jump.value=value;
+  if(!initial){state.lastSlide=current;saveState();}
+}
+function navigate(dir){showSlide(current+dir);}
+function isDone(m){return state.labs[m.id]===true&&m.quiz.every((q,i)=>state.answers[m.id+':'+i]===q.correct);}
+function updateCompletion(){
+  const done=COURSE.modules.filter(isDone).length;
+  document.getElementById('moduleStatus').textContent=done+' / '+COURSE.modules.length+' modules passed';
+  document.querySelectorAll('[data-completion]').forEach(el=>{const m=COURSE.modules.find(x=>x.id===el.dataset.completion);el.textContent=isDone(m)?'Module passed: lab check and both knowledge checks are correct.':'Pass the lab check and both knowledge checks to complete this module.';});
+  document.querySelectorAll('.module-link').forEach(el=>{const m=COURSE.modules.find(x=>x.id===el.dataset.id);el.dataset.complete=String(isDone(m));el.querySelector('.module-state').textContent=isDone(m)?'Passed':'Open module';});
+  const summary=document.getElementById('completionSummary');
+  summary.textContent=done+' of '+COURSE.modules.length+' modules passed. '+(done===COURSE.modules.length?'All automated checks passed. Complete and assess your capstone with the rubric below.':'Use the module map to finish the remaining labs and knowledge checks.');
+}
+function renderQuiz(module,index){
+  const question=module.quiz[index],key=module.id+':'+index,selected=state.answers[key];
+  const wrapper=document.querySelector('[data-quiz="'+key+'"]');
+  wrapper.querySelectorAll('.quiz-option').forEach((button,i)=>{button.classList.toggle('chosen',i===selected);button.classList.toggle('correct',i===selected&&i===question.correct);button.classList.toggle('wrong',i===selected&&i!==question.correct);button.setAttribute('aria-pressed',String(i===selected));});
+  const feedback=wrapper.querySelector('.quiz-result');
+  feedback.textContent=Number.isInteger(selected)?(selected===question.correct?'Correct. ':'Try again. ')+question.explanation:'';
+  feedback.classList.toggle('success',selected===question.correct);
+}
+function normalizeAnswer(value){return String(value).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');}
+function checkLab(form){
+  const module=COURSE.modules.find(m=>m.id===form.dataset.lab),check=module.check;
+  const field=form.querySelector('input');
+  const passed=[check.answer,...(check.aliases||[])].some(answer=>normalizeAnswer(answer)===normalizeAnswer(field.value));
+  state.labs[module.id]=passed;
+  const feedback=form.querySelector('.lab-result');
+  feedback.textContent=passed?'Correct. '+check.explanation:'Not yet. Review the supplied data and your working, or open the worked solution.';
+  feedback.classList.toggle('success',passed);saveState();updateCompletion();
+}
+document.addEventListener('submit',e=>{if(e.target.matches('.lab-check')){e.preventDefault();checkLab(e.target);}});
+document.addEventListener('click',async e=>{
+  const jump=e.target.closest('[data-jump]');if(jump){showSlide(Number(jump.dataset.jump));return;}
+  const answer=e.target.closest('.quiz-option');if(answer){const wrapper=answer.closest('[data-quiz]'),[id,index]=wrapper.dataset.quiz.split(':'),module=COURSE.modules.find(m=>m.id===id);state.answers[wrapper.dataset.quiz]=Number(answer.dataset.option);renderQuiz(module,Number(index));saveState();updateCompletion();return;}
+  const copy=e.target.closest('.copy-code');if(copy){try{await navigator.clipboard.writeText(copy.parentElement.querySelector('pre').textContent);copy.textContent='Copied';}catch(err){copy.textContent='Select code to copy';}setTimeout(()=>copy.textContent='Copy',2500);return;}
+  if(e.target.closest('[data-export]')){exportNotes();return;}
+  if(e.target.closest('[data-resume]'))showSlide(rememberedSlide);
+});
+document.getElementById('moduleJump').addEventListener('change',e=>showSlide(Number(e.target.value)));
+document.querySelectorAll('[data-note]').forEach(field=>{field.value=typeof state.notes[field.dataset.note]==='string'?state.notes[field.dataset.note]:'';field.addEventListener('input',()=>{state.notes[field.dataset.note]=field.value;saveState();});});
+function exportNotes(){
+  const lines=['# '+COURSE.title+' ('+COURSE.code+')','', 'Independent Learning Hub course — personal study notes','Exported: '+new Date().toISOString(),''];
+  COURSE.modules.forEach(m=>{lines.push('## '+m.title,'Status: '+(isDone(m)?'Automated checks passed':'In progress'),'',state.notes[m.id]||'(No notes recorded)','','');});
+  lines.push('## Capstone',state.notes.capstone||'(No capstone notes recorded)');
+  const blob=new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=COURSE.code.toLowerCase()+'-study-notes.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select,button,a,summary,[contenteditable="true"]')||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();navigate(1);}
+  if(e.key==='ArrowLeft'){e.preventDefault();navigate(-1);}
+  if(e.key==='Home'){e.preventDefault();showSlide(0);}
+  if(e.key==='End'){e.preventDefault();showSlide(slides.length-1);}
+});
+let touchStart=null;
+document.getElementById('deck').addEventListener('touchstart',e=>{if(e.target.closest('input,textarea,select,button,a,summary,pre')){touchStart=null;return;}const t=e.changedTouches[0];touchStart={x:t.screenX,y:t.screenY};},{passive:true});
+document.getElementById('deck').addEventListener('touchend',e=>{if(!touchStart)return;const t=e.changedTouches[0],dx=t.screenX-touchStart.x,dy=t.screenY-touchStart.y;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8)navigate(dx<0?1:-1);touchStart=null;},{passive:true});
+COURSE.modules.forEach(m=>{m.quiz.forEach((_,i)=>renderQuiz(m,i));if(state.labs[m.id]===true){const form=document.querySelector('[data-lab="'+m.id+'"]');form.querySelector('.lab-result').textContent='Lab check passed in this browser.';form.querySelector('.lab-result').classList.add('success');}});
+document.querySelector('[data-resume]').hidden=rememberedSlide===0;
+showSlide(0,true);updateCompletion();updateStorageStatus();
+</script><script src="glossary-terms.js"></script></body></html>
