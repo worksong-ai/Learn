@@ -86,7 +86,12 @@ python scripts/validate-cybersecurity.py
 
 The builder creates twelve root-level `cyber-<code>.html` pages, the pathway
 landing page, catalog registrations, glossary additions and `build-summary.json`.
-It does not alter existing course pages. Run it again after content changes.
+It also refreshes the marked RFC reference block in `networking.html` from
+`references/networking.json`. That same guide appears on XE101's existing
+Further study slide, now labelled **RFC reference + key terms**. The guide
+contains original explanations and examples with primary-source links; it is
+supplementary teaching material, not an added vendor module. Run the builder
+again after content changes.
 
 The validator checks source counts against the separately verified register,
 module completeness, substantive lesson content, answer indices, rubric totals,

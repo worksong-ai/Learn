@@ -75,6 +75,14 @@ all visible topic headings through original teaching, with source/topic mapping.
 
 ## Quality bar
 
+The optional course field `"referenceGuide": "networking"` embeds the shared,
+original RFC reference table from `curriculum/references/networking.json` on the
+existing Further study slide. The same build updates the marked reference block
+in `networking.html`. Edit that JSON for reference-table changes so both courses
+remain consistent. Each row needs a primary-source link, an accurate explanation
+and a clearly illustrative course example. Preserve the distinction between
+documentation-only addresses, actual interface assignments and observed routes.
+
 - Write English to match the site. At least three substantive lesson explanations,
   one worked example, one reproducible lab with solution, two distinct questions,
   and a deterministic lab check per module. Aim for 300–500 useful words/module.

@@ -55,6 +55,22 @@
     {
       "title": "Wireshark user guide",
       "url": "https://www.wireshark.org/docs/wsug_html_chunked/ChapterIntroduction.html"
+    },
+    {
+      "title": "RFC 792: IPv4 ICMP message formats",
+      "url": "https://www.rfc-editor.org/rfc/rfc792.html"
+    },
+    {
+      "title": "RFC 5737: IPv4 documentation address blocks",
+      "url": "https://www.rfc-editor.org/rfc/rfc5737.html"
+    },
+    {
+      "title": "Microsoft ping command and count option",
+      "url": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ping"
+    },
+    {
+      "title": "Linux iputils ping manual",
+      "url": "https://man7.org/linux/man-pages/man8/ping.8.html"
     }
   ],
   "modules": [
@@ -290,7 +306,7 @@
         },
         {
           "title": "Ask one question per command",
-          "body": "ping tests whether ICMP echo receives a response; silence can reflect filtering, not just an unavailable host. tracert exposes responding hops but timeouts do not prove that forwarding stopped. nslookup tests DNS answers using a selected resolver. netstat -ano associates endpoint connections with PIDs, then tasklist helps identify the process. Combine these observations before attributing a symptom to an attacker or a network fault."
+          "body": "ICMP carries diagnostic and control messages inside IP. For IPv4, the IP Protocol field is 1; this is not TCP or UDP port 1. ICMP has Type and Code fields instead of TCP/UDP source and destination ports. Echo Request is Type 8, Code 0; its Echo Reply is Type 0, Code 0. Destination Unreachable is Type 3. Time Exceeded is Type 11; Code 0 reports a TTL that expired in transit. These are IPv4 values; ICMPv6 uses different assignments.\n\nping sends echo probes and measures the replies it receives. A timeout can reflect filtering, loss or a host that does not answer; a reply does not prove that TCP/443 or a website works. tracert uses diagnostic replies to reveal responding hops, but hop timeouts do not prove forwarding stopped. nslookup examines DNS; netstat -ano provides connection PIDs that you can match to tasklist."
         },
         {
           "title": "Avoid turning inspection into an outage",
@@ -298,13 +314,13 @@
         }
       ],
       "example": {
-        "title": "Join a connection to its owner",
-        "code": "netstat -ano:\nTCP 192.0.2.20:52000 198.51.100.8:443 ESTABLISHED 4120\ntasklist:\nportal-client.exe 4120\nbrowser.exe 5200",
-        "explanation": "The matching PID associates this connection with portal-client.exe in this snapshot. PID reuse means later process lists may refer to a different process; collect evidence close together."
+        "title": "Read a loopback probe and match a TCP process",
+        "code": "Run the command for your operating system on your own machine:\nmacOS / Linux:  ping -c 3 127.0.0.1\nWindows:        ping -n 3 127.0.0.1\n\nIllustrative first IPv4 loopback exchange, not a captured trace:\nRequest: 127.0.0.1 -> 127.0.0.1  IP protocol=1  ICMP type=8 code=0 sequence=1\nReply:   127.0.0.1 -> 127.0.0.1  IP protocol=1  ICMP type=0 code=0 sequence=1\n\nSeparate synthetic TCP snapshot:\nnetstat -ano:\nTCP 192.0.2.20:52000 198.51.100.8:443 ESTABLISHED 4120\ntasklist:\nportal-client.exe 4120\nbrowser.exe 5200",
+        "explanation": "The count option sends three echo requests. If all three receive replies, the local echo test has three successes; exact timing and output format vary. Loopback stays on this machine, so it does not test DNS, the physical network or internet access. In the illustration, matching sequence numbers connect request and reply, Type 8 becomes Type 0, and neither message has a TCP/UDP port. If ping is unavailable or blocked by local policy, record that limitation instead of treating it as proof the machine is offline. In the separate TCP snapshot, PID 4120 identifies portal-client.exe at collection time; collect the process list promptly because PIDs can be reused."
       },
       "lab": {
         "title": "Correlate the supplied snapshot",
-        "setup": "No Windows machine is required; use the transcript. On an owned Windows VM, optionally compare read-only ipconfig /all and netstat -ano output.",
+        "setup": "The PID exercise uses the supplied transcript and needs no Windows machine. Optionally run the platform-specific loopback ping command in the worked example on your own computer; it stays local. On an owned Windows VM, ipconfig /all and netstat -ano provide read-only comparison data.",
         "steps": [
           "Find the PID contacting 198.51.100.9.",
           "Match that PID to the process table.",
@@ -372,19 +388,21 @@
       "example": {
         "title": "Compare a passive result to inventory",
         "code": "Inventory: edge.example -> 198.51.100.22; expected port 443\nIndex snapshot: 198.51.100.22 ports 443, 8443; observed 2026-11-20\nRegistration: 198.51.100.0/24 operated by Example Hosting",
-        "explanation": "Port 8443 is a discrepancy to validate with the asset owner. Registration identifies a network operator, not the human responsible for this service. The observation may be stale."
+        "explanation": "Inventory means the organization’s approved asset list and expected services: this example expects edge.example at 198.51.100.22 to use TCP/443. An index snapshot is a dated observation from a search or exposure index, not an ownership record or a guarantee about current reachability. Comparing its ports {443, 8443} with the inventory’s {443} leaves the unexpected port 8443. Registration describes a network allocation or operator, which can be a hosting provider rather than the customer using one address. Here all records and the name Example Hosting are fictional. The IP belongs to RFC 5737 documentation space; this is an explanation of evidence roles, not an actual registration lookup. Validate the historical discrepancy with the asset owner before calling it a present vulnerability."
       },
       "lab": {
-        "title": "Triage three exposure records",
-        "setup": "Use only the fabricated inventory and index records below.",
+        "title": "Explain the inventory, index and registration records",
+        "setup": "This is a fully synthetic, offline fixture. INVENTORY is the exercise’s approved asset list and intended service configuration. INDEX represents a historical observation from an exposure search engine. REGISTRATION represents a fictional record naming the operator of an address block. Treat listed ports as TCP for this exercise. The 192.0.2.0/24 and 198.51.100.0/24 blocks are reserved for documentation by RFC 5737; app.example and Example Hosting are invented. Do not interpret these lines as live lookup results, actual ownership or targets to scan.",
         "steps": [
-          "Match index records to inventory addresses.",
-          "Find unexpected ports on an in-scope asset.",
-          "Draft a two-sentence finding including timestamp and an ownership limitation."
+          "Read INVENTORY first: identify the only approved asset, its address and its expected TCP port.",
+          "Match INDEX records to that address. Subtract approved ports from observed ports for the matching record and retain its observation date.",
+          "Explain why the 198.51.100.50 record does not become an in-scope company asset merely because it appears in the same list.",
+          "Explain what the fictional REGISTRATION line says about an address-block operator, and what it cannot establish about the customer or a person using 192.0.2.10.",
+          "Write a two-sentence finding naming the unexpected port, asset, observation date and need for owner validation."
         ],
         "code": "INVENTORY: app.example 192.0.2.10 ports=443\nINDEX: 192.0.2.10 ports=443,8080 observed=2026-11-21\nINDEX: 198.51.100.50 ports=22 observed=2026-11-22\nREGISTRATION: 192.0.2.0/24 Example Hosting",
-        "expected": "One in-scope discrepancy: TCP/8080 on 192.0.2.10.",
-        "solution": "Match the address before assessing ports. The unrelated 198.51.100.50 record is outside this inventory and cannot be assigned to the organization. Report 8080 as a historical observation requiring owner validation; do not label it an exploitable vulnerability without evidence.",
+        "expected": "One in-scope discrepancy: TCP/8080 on app.example (192.0.2.10), observed in the synthetic INDEX record dated 2026-11-21. The unrelated index entry supplies no additional in-scope finding.",
+        "solution": "INVENTORY: app.example 192.0.2.10 ports=443 means that the approved asset is app.example, its fixture address is 192.0.2.10 and its intended exposed service is TCP/443. It is the baseline for this exercise, not a scan result.\n\nThe first INDEX line matches that address and reports ports 443 and 8080 as observed on 2026-11-21. Compare sets: {443, 8080} minus {443} = {8080}. Port 443 is expected; 8080 is the single unexpected observation to investigate. A port number alone does not prove which application runs there, whether it is vulnerable, or whether it is still reachable.\n\nThe second INDEX line concerns 198.51.100.50 and port 22. That address is absent from the approved inventory, so the fixture provides no evidence that it belongs to this organization or falls within the authorized assessment. Do not turn an unrelated search result into another company finding.\n\nREGISTRATION: 192.0.2.0/24 Example Hosting illustrates an operator associated with an address block. Even in a real registration record, a provider’s name would not identify the customer running app.example or the person responsible for a connection. Here the name and assignment are fictional: RFC 5737 reserves the displayed ranges for documentation.\n\nModel finding: On 2026-11-21, the supplied INDEX snapshot lists TCP/8080 on the in-scope app.example (192.0.2.10), beyond the inventory’s expected TCP/443. Ask the asset owner to validate that historical observation and its business purpose; the fictional registration line establishes neither customer identity nor a current exploitable vulnerability.",
         "check": {
           "question": "Which unexpected in-scope port needs validation?",
           "answer": "8080",
@@ -761,6 +779,16 @@
     {
       "term": "OSINT",
       "definition": "Analysis of publicly available information with provenance and uncertainty retained."
+    },
+    {
+      "term": "ICMP",
+      "definition": "Internet Control Message Protocol carries network diagnostics and error information. IPv4 carries it as IP protocol 1; its Type and Code fields are not TCP/UDP ports.",
+      "example": "An IPv4 ping sends Echo Request Type 8, Code 0 and expects Echo Reply Type 0, Code 0. A reply from 127.0.0.1 tests the local machine, not a website."
+    },
+    {
+      "term": "RFC",
+      "definition": "Request for Comments: a numbered publication in the RFC series documenting protocols, technical practices or other internet-related material. Not every RFC is an Internet Standard; check its status and updates.",
+      "example": "RFC 792 describes IPv4 ICMP. RFC 5737 is an Informational document identifying documentation ranges such as 192.0.2.0/24, explaining why this course uses those addresses in fictional examples."
     }
   ],
   "cheatSheet": {
@@ -839,7 +867,7 @@
           },
           {
             "label": "Connectivity questions",
-            "detail": "`ping` tests ICMP response, `tracert` shows responding hops and `nslookup` examines DNS. A timeout does not establish that every protocol is unavailable."
+            "detail": "ping tests ICMP echo, tracert reveals responding hops and nslookup examines DNS. Echo success does not establish a working TCP port or application."
           },
           {
             "label": "Process correlation",
@@ -856,7 +884,7 @@
         "items": [
           {
             "label": "Record provenance",
-            "detail": "Keep asset, source, observation time and unexpected service together. Confirm ownership against inventory; an IP registration may identify a hosting provider rather than its customer."
+            "detail": "INVENTORY sets approved assets/services; INDEX supplies dated observations; REGISTRATION describes a block operator, not its customer. {443,8080} minus {443} leaves unexpected TCP/8080."
           },
           {
             "label": "Scoped search",
@@ -889,7 +917,34 @@
           }
         ],
         "code": "import base64\nprint(base64.b64decode('TEFCLTA3', validate=True).decode('ascii'))\n# LAB-07"
+      },
+      {
+        "title": "ICMP and RFC reminders",
+        "moduleIds": [
+          "m04",
+          "m05",
+          "m09"
+        ],
+        "items": [
+          {
+            "label": "IPv4 message numbers",
+            "detail": "IP protocol 1 means ICMP, not port 1. Echo Request is Type 8/Code 0; Echo Reply is Type 0/Code 0."
+          },
+          {
+            "label": "Error messages",
+            "detail": "Destination Unreachable is Type 3. Time Exceeded is Type 11; Code 0 means TTL expired in transit. Inspect the code for the specific condition."
+          },
+          {
+            "label": "Local echo test",
+            "detail": "macOS/Linux: `ping -c 3 127.0.0.1`. Windows: `ping -n 3 127.0.0.1`. Loopback tests the local machine, not external connectivity."
+          },
+          {
+            "label": "Read the reference",
+            "detail": "RFC 792 describes IPv4 ICMP; RFC 5737 identifies documentation-only address blocks. Check RFC status and updates; fictional registration fixtures are not ownership evidence."
+          }
+        ]
       }
     ]
-  }
+  },
+  "referenceGuide": "networking"
 }

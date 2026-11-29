@@ -107,7 +107,8 @@ for code,(level,modules,topics,visible) in EXPECTED.items():
     check(len(page.slides)==modules*4+8,f'{code}: incorrect generated slide count')
     check(page.slides[-1].get('data-kind')=='cheatsheet',f'{code}: final slide must be the cheat sheet')
     check(sum(s.get('data-kind')=='cheatsheet' for s in page.slides)==1,f'{code}: must have one cheat sheet')
-    for label,kind in {'Capstone project':'capstone','Sources and coverage':'sources','Further study':'references','Course review':'complete','Cheat Sheet':'cheatsheet'}.items():
+    reference_label='RFC reference + key terms' if c.get('referenceGuide') else 'Further study'
+    for label,kind in {'Capstone project':'capstone','Sources and coverage':'sources',reference_label:'references','Course review':'complete','Cheat Sheet':'cheatsheet'}.items():
         option=next((o for o in page.options if o['label']==label),None)
         valid=option is not None and option['value'].isdigit() and 0<=int(option['value'])<len(page.slides)
         check(valid and page.slides[int(option['value'])].get('data-kind')==kind,f'{code}: section navigation targets the wrong slide for {label}')
@@ -124,7 +125,7 @@ for code,(level,modules,topics,visible) in EXPECTED.items():
     summaries.append({'code':code,'modules':modules,'slides':len(page.slides),'minTeachingWordsPerModule':min(wordcounts),'teachingWords':sum(wordcounts)})
 
 check(len(lesson_bodies)==len(set(lesson_bodies)),'Repeated lesson paragraphs across modules')
-for filename in ['index.html','cybersecurity-pathway.html']:
+for filename in ['index.html','cybersecurity-pathway.html','networking.html']:
     path=ROOT/filename
     if not path.exists():errors.append(filename+': missing');continue
     raw=path.read_text();page=Page();page.feed(raw)

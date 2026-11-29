@@ -1,0 +1,106 @@
+{
+  "title": "RFC reference",
+  "checkedAt": "2026-11-29",
+  "intro": "RFCs (Requests for Comments) are numbered technical documents about internet protocols and related practices. Some are standards, while others are informational, experimental or historical. Check a document's status, errata and Updates/Obsoletes links before applying it.",
+  "caption": "Addressing, transport, services and control messages — with fictional course examples",
+  "note": "All addresses, interface names and observations below are teaching examples, not a scan or inventory of your computer. Documentation ranges belong in examples, not operational address assignments. A familiar address range or port is a clue; confirm routing, configuration and protocol evidence before drawing conclusions.",
+  "rows": [
+    {
+      "group": "Addressing",
+      "rfcs": [{"number": 1918, "url": "https://www.rfc-editor.org/rfc/rfc1918.html"}],
+      "meaning": "Private IPv4 uses `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. These addresses are reusable and not globally unique; private routes must not be propagated on public inter-domain links. Private addressing does not establish trust.",
+      "example": "`172.20.10.3` is inside the private /12; `172.32.10.3` is outside it. Two connected networks can both use `10.20.0.0/16` and need an overlap plan."
+    },
+    {
+      "group": "Addressing",
+      "rfcs": [{"number": 6598, "url": "https://www.rfc-editor.org/rfc/rfc6598.html"}],
+      "meaning": "`100.64.0.0/10` is Shared Address Space intended for carrier-grade NAT; it is separate from RFC 1918. Tailscale also uses this space for device addresses. This avoids the RFC 1918 ranges but cannot guarantee freedom from overlap with other users of Shared Address Space.",
+      "example": "A fictional tunnel address `100.80.0.7` belongs to Shared Address Space. Inspect the selected route if a provider, VPN or another tool also uses this range."
+    },
+    {
+      "group": "Addressing",
+      "rfcs": [{"number": 3927, "url": "https://www.rfc-editor.org/rfc/rfc3927.html"}],
+      "meaning": "IPv4 link-local addresses use `169.254.0.0/16` for communication on one link and are not forwarded by routers. Automatic selection includes probing for conflicts. Such addressing often appears when other configuration is unavailable, but a link-local route alone does not prove DHCP failed.",
+      "example": "If an interface has `169.254.20.8`, inspect its address configuration and DHCP evidence. A route for `169.254.0.0/16` is not itself evidence that this address was assigned."
+    },
+    {
+      "group": "Addressing",
+      "rfcs": [{"number": 4291, "url": "https://www.rfc-editor.org/rfc/rfc4291.html"}],
+      "meaning": "IPv6 defines several address scopes. Link-local unicast addresses start with `fe80::/10` and are confined to a link; routers must not forward packets with a link-local source or destination to another link.",
+      "example": "In `fe80::1%en0`, `%en0` identifies the interface scope in host notation. The zone suffix is not part of the 128-bit IPv6 address."
+    },
+    {
+      "group": "Addressing",
+      "rfcs": [{"number": 4193, "url": "https://www.rfc-editor.org/rfc/rfc4193.html"}],
+      "meaning": "`fc00::/7` is Unique Local IPv6 Unicast space. Locally assigned ULAs use `fd00::/8` with a suitably generated Global ID. They can be routed within or between cooperating sites and are not expected to be routed on the global internet; ULA is not link-local.",
+      "example": "`fd12:3456:789a::10` illustrates a ULA. Do not copy this illustrative prefix as a production allocation; generate the Global ID as specified."
+    },
+    {
+      "group": "Addressing",
+      "rfcs": [{"number": 5737, "url": "https://www.rfc-editor.org/rfc/rfc5737.html"}],
+      "meaning": "`192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24` are TEST-NET blocks reserved for documentation. They should not appear on the public internet and are not intended for operational or local address assignments.",
+      "example": "The course's `192.0.2.10` inventory and `198.51.100.50` index record are synthetic. Read the supplied records; do not scan these addresses or infer real ownership."
+    },
+    {
+      "group": "Transport",
+      "rfcs": [{"number": 9293, "url": "https://www.rfc-editor.org/rfc/rfc9293.html"}],
+      "meaning": "TCP provides a reliable, ordered byte stream and a connection state machine. `LISTEN` awaits a connection; `SYN-SENT` follows an active open; `ESTABLISHED` permits data transfer; `CLOSE-WAIT` means the peer's close was received and the local application has yet to close its side.",
+      "example": "A socket marked `ESTABLISHED` supports a TCP-state observation, not proof of successful TLS or login. A persistent `CLOSE-WAIT` merits investigation of the local application's close handling."
+    },
+    {
+      "group": "Transport",
+      "rfcs": [{"number": 768, "url": "https://www.rfc-editor.org/rfc/rfc768.html"}],
+      "meaning": "UDP carries datagrams without a built-in connection handshake or guarantees of delivery, ordering or duplicate protection. An application or protocol built above UDP can supply its own reliability and session behavior.",
+      "example": "One missing UDP response does not identify the cause. Correlate both directions, timestamps and any application retry behavior."
+    },
+    {
+      "group": "Transport",
+      "rfcs": [{"number": 9000, "url": "https://www.rfc-editor.org/rfc/rfc9000.html"}, {"number": 9114, "url": "https://www.rfc-editor.org/rfc/rfc9114.html"}],
+      "meaning": "QUIC is a secure transport carried in UDP datagrams, with reliable streams and connection management. HTTP/3 maps HTTP onto QUIC. UDP port 443 is common for HTTP/3, but QUIC and HTTP/3 are not identified solely by that port.",
+      "example": "A browser's UDP socket to `:443` suggests a possibility. Confirm QUIC and HTTP/3 through a protocol decoder, negotiated protocol or endpoint logs."
+    },
+    {
+      "group": "Services",
+      "rfcs": [{"number": 6762, "url": "https://www.rfc-editor.org/rfc/rfc6762.html"}],
+      "meaning": "Multicast DNS supports local-link name resolution, including `.local.` names, without a conventional unicast DNS server for those queries. It commonly uses UDP 5353 and multicast destinations `224.0.0.251` or `ff02::fb`.",
+      "example": "A query for `printer.local` to the mDNS multicast group is local discovery. Count captured queries or sockets explicitly; a socket count is not a device count."
+    },
+    {
+      "group": "Services",
+      "rfcs": [{"number": 2131, "url": "https://www.rfc-editor.org/rfc/rfc2131.html"}],
+      "meaning": "DHCPv4 supplies address configuration and can lease addresses for a limited time. Options can carry subnet, router and DNS settings. The DHCP server need not be the router; relays can carry the exchange between networks.",
+      "example": "In a fictional lease, `192.168.50.20` is the client address and `192.168.50.1` is the gateway. Check the recorded server identifier, lease time and options instead of assuming which device issued it."
+    },
+    {
+      "group": "Services",
+      "rfcs": [{"number": 3022, "url": "https://www.rfc-editor.org/rfc/rfc3022.html"}],
+      "meaning": "Traditional NAT translates addresses; NAPT also translates transport identifiers such as TCP/UDP ports. Dynamic mappings can constrain unsolicited inbound traffic, but NAT is not a firewall policy and does not prove that inbound access is blocked.",
+      "example": "In a fictional mapping, `10.20.0.5:51000` becomes `198.51.100.10:62000`. Inspect static mappings, port forwarding and firewall rules separately to assess exposure."
+    },
+    {
+      "group": "Control",
+      "rfcs": [{"number": 792, "url": "https://www.rfc-editor.org/rfc/rfc792.html"}],
+      "meaning": "ICMPv4 reports network conditions and supports diagnostics directly over IP (protocol number 1, not port 1). Messages have Type and Code fields. Echo Request/Reply use types 8/0; Destination Unreachable uses 3; Time Exceeded uses 11.",
+      "example": "A synthetic type-8 request at 12:00:00.000 and matching type-0 reply at 12:00:00.005 give a 5 ms round trip. Match source/destination, identifier and sequence; this does not test a website login."
+    },
+    {
+      "group": "Control",
+      "rfcs": [{"number": 4443, "url": "https://www.rfc-editor.org/rfc/rfc4443.html"}],
+      "meaning": "ICMPv6 uses IPv6 Next Header value 58 and its own message numbers. Echo Request/Reply are 128/129; Packet Too Big is 2; Time Exceeded is 3. IPv4 ICMP type numbers cannot be reused as IPv6 meanings.",
+      "example": "An ICMPv6 Packet Too Big message reports a limiting MTU so the sender can adjust packet size. The corresponding IPv4 condition uses ICMP Type 3, Code 4: fragmentation needed with DF set. Interpret Type and Code together, using the correct IP version."
+    },
+    {
+      "group": "Notation",
+      "rfcs": [{"number": 2119, "url": "https://www.rfc-editor.org/rfc/rfc2119.html"}, {"number": 8174, "url": "https://www.rfc-editor.org/rfc/rfc8174.html"}],
+      "meaning": "When a document adopts BCP 14, uppercase `MUST` is an absolute requirement, `SHOULD` permits carefully justified exceptions, and `MAY` is optional. RFC 8174 clarifies that these special meanings apply to uppercase usage; not every occurrence of these words in every RFC is normative.",
+      "example": "Read the document's convention statement before turning a sentence into a test or compliance rule. Record the section, requirement and any justified SHOULD exception."
+    }
+  ],
+  "additionalSources": [
+    {"title": "RFC Editor: RFC publication series and document status", "url": "https://www.rfc-editor.org/series/rfc/"},
+    {"title": "Tailscale: Shared Address Space conflicts", "url": "https://tailscale.com/docs/reference/troubleshooting/network-configuration/cgnat-conflicts"},
+    {"title": "RFC 4007: scoped IPv6 address notation", "url": "https://datatracker.ietf.org/doc/html/rfc4007"},
+    {"title": "RFC 2132: DHCP options for routers and DNS", "url": "https://www.rfc-editor.org/rfc/rfc2132.html"},
+    {"title": "RFC 4864: address translation and stateful filtering", "url": "https://www.rfc-editor.org/rfc/rfc4864.html"}
+  ]
+}

@@ -54,6 +54,50 @@ def slide(title, body, kind='', module='', active=False):
     return f'<div class="slide{" active" if active else ""}" data-kind="{esc(kind)}" data-module="{esc(module)}">{heading}<div class="content animate">{body}</div></div>'
 
 
+def reference_guide(name):
+    """Read an explicitly registered guide shared by related course pages."""
+    files = {'networking': CONTENT / 'references' / 'networking.json'}
+    return json.loads(files[name].read_text())
+
+
+def render_reference_guide(guide):
+    rows = []
+    for row in guide['rows']:
+        citations = '<br>'.join(link(r['url'], f'RFC {r["number"]}') for r in row['rfcs'])
+        rows.append(f'<tr><th scope="row">{esc(row["group"])}</th><td>{citations}</td><td>{prose(row["meaning"])}</td><td>{prose(row["example"])}</td></tr>')
+    sources = ''.join('<li>' + link(r['url'], r['title']) + '</li>' for r in guide['additionalSources'])
+    return f'''<section class="rfc-guide" aria-labelledby="rfc-guide-heading"><h3 id="rfc-guide-heading">{esc(guide['title'])}</h3>{prose(guide['intro'])}
+<div class="rfc-table-wrap" role="region" aria-label="RFC reference table" tabindex="0"><table class="rfc-table"><caption>{esc(guide['caption'])}</caption><thead><tr><th scope="col">Group</th><th scope="col">RFC</th><th scope="col">What it means</th><th scope="col">Course example</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<p class="source-note">{esc(guide['note'])}</p><details><summary>Additional primary sources and reading notes</summary><ul class="reference-list">{sources}</ul></details></section>'''
+
+
+RFC_GUIDE_CSS = r'''
+.rfc-guide { margin-bottom:32px; }
+.rfc-table-wrap { max-width:100%; overflow-x:auto; margin:20px 0; }
+.rfc-table { width:100%; max-width:none; min-width:760px; margin:0; table-layout:fixed; }
+.rfc-table caption { text-align:left; color:var(--text-muted); font-size:.9rem; padding:0 0 12px; }
+.rfc-table th,.rfc-table td { padding:14px 12px; vertical-align:top; overflow-wrap:anywhere; }
+.rfc-table th { font-size:.85rem; }
+.rfc-table th:first-child { width:12%; }
+.rfc-table th:nth-child(2) { width:12%; }
+.rfc-table th:nth-child(3) { width:43%; }
+.rfc-table th:nth-child(4) { width:33%; }
+.rfc-table tbody th { color:var(--text-muted); text-transform:none; letter-spacing:normal; }
+.slide .rfc-table td p { font-size:.92rem; line-height:1.65; margin:0; }
+.rfc-table td a { font-size:.9rem; white-space:nowrap; }
+@media (max-width:768px) { .rfc-table { display:table; } .rfc-table-wrap { overscroll-behavior-x:contain; } }
+@media print { .rfc-table { min-width:0; } .rfc-table-wrap { overflow:visible; } .rfc-table tr { break-inside:avoid; } }
+'''
+
+RFC_GUIDE_JS = r'''
+// Keep table scrolling separate from slide navigation on touch and keyboards.
+document.querySelectorAll('.rfc-table-wrap').forEach(region=>{
+  for(const type of ['touchstart','touchend'])region.addEventListener(type,e=>e.stopPropagation(),{passive:true});
+  region.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End',' '].includes(e.key))e.stopPropagation();});
+});
+'''
+
+
 BASE_CSS = re.search(r'<style>(.*?)</style>', (ROOT / 'linux-foundation.html').read_text(), re.S).group(1)
 BASE_CSS = '\n'.join(line.rstrip() for line in BASE_CSS.splitlines())
 EXTRA_CSS = r'''
@@ -286,6 +330,7 @@ def render_course(course):
     c = course
     source = c['source']
     modules = c['modules']
+    guide = reference_guide(c['referenceGuide']) if c.get('referenceGuide') else None
     slides = []
     quiz_count = sum(len(m['quiz']) for m in modules)
     title = f'''<div class="hero"><p class="eyebrow">Cybersecurity pathway · Level {c['level']} · {esc(c['code'])}</p>
@@ -340,7 +385,9 @@ def render_course(course):
     for g in c['glossary']:
         example = f'<div class="notice"><strong>Example</strong>{prose(g["example"])}</div>' if g.get('example') else ''
         glossary += f'<div class="card"><h3>{esc(g["term"])}</h3>{prose(g["definition"])}{example}</div>'
-    slides.append(slide('Further study and key terms', references + '<h3 style="margin-top:28px">Key terms</h3>' + glossary, 'references'))
+    guide_body = render_reference_guide(guide) + '<h3>Further reading</h3>' if guide else ''
+    reference_title = 'RFC reference and key terms' if guide else 'Further study and key terms'
+    slides.append(slide(reference_title, guide_body + references + '<h3 style="margin-top:28px">Key terms</h3>' + glossary, 'references'))
     review_index = len(slides)
     cheat_index = review_index + 1
     complete = f'<div class="hero"><h2>Course review</h2><p>Use your evidence and the checks to assess your progress. Keep the final cheat sheet handy for practice.</p><div class="summary-status" id="completionSummary" role="status"></div><div class="button-row"><button class="btn primary" data-jump="{cheat_index}">Open cheat sheet</button><button class="btn" data-jump="2">Review module progress</button><button class="btn" data-export>Export study notes</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a><a class="btn" href="index.html">All courses</a></div><p class="storage-status source-note"></p><p class="small muted">Completion records are personal study aids, not a professional certification or an assessment of workplace readiness.</p></div>'
@@ -351,19 +398,23 @@ def render_course(course):
         entries = ''.join(f'<div class="cheat-item"><dt>{esc(entry["label"])}</dt><dd>{prose(entry["detail"])}</dd></div>' for entry in section['items'])
         commands = codeblock(section.get('code', ''), 'Cheat sheet commands')
         cheat_cards.append(f'<section class="card cheat-card"><h3>{esc(section["title"])}</h3><dl class="cheat-list">{entries}</dl>{commands}</section>')
-    cheat_body = f'<p class="eyebrow">LEVEL {c["level"]} · {esc(c["code"])} · QUICK REFERENCE</p><div class="cheat-intro">{prose(cheat["intro"])}</div><div class="cheat-grid">{"".join(cheat_cards)}</div><div class="button-row"><button class="btn" data-jump="{review_index}">Back to course review</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a></div>'
+    reference_action = f'<button class="btn" data-jump="{tail_start+2}">Open RFC reference</button>' if guide else ''
+    cheat_body = f'<p class="eyebrow">LEVEL {c["level"]} · {esc(c["code"])} · QUICK REFERENCE</p><div class="cheat-intro">{prose(cheat["intro"])}</div><div class="cheat-grid">{"".join(cheat_cards)}</div><div class="button-row">{reference_action}<button class="btn" data-jump="{review_index}">Back to course review</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a></div>'
     slides.append(slide(c['title'] + ' — Cheat Sheet', cheat_body, 'cheatsheet'))
     metadata = {'code':c['code'],'title':c['title'],'modules':[{'id':m['id'],'title':m['title'],'start':3+i*4,'check':m['lab']['check'],'quiz':m['quiz']} for i,m in enumerate(modules)]}
     options = '<option value="0">Course overview</option><option value="1">Learning plan</option><option value="2">Module map</option>'
     options += ''.join(f'<option value="{3+i*4}">{i+1:02d} · {esc(m["title"])}</option>' for i,m in enumerate(modules))
-    options += ''.join(f'<option value="{tail_start+i}">{label}</option>' for i,label in enumerate(['Capstone project','Sources and coverage','Further study','Course review','Cheat Sheet']))
+    reference_label = 'RFC reference + key terms' if guide else 'Further study'
+    options += ''.join(f'<option value="{tail_start+i}">{label}</option>' for i,label in enumerate(['Capstone project','Sources and coverage',reference_label,'Course review','Cheat Sheet']))
+    extra_css = EXTRA_CSS + ('\n' + RFC_GUIDE_CSS if guide else '')
+    course_js = COURSE_JS + ('\n' + RFC_GUIDE_JS if guide else '')
     page = f'''<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/svg+xml" href="favicon.svg"><title>{esc(c['title'])} · {c['code']} · Learning Hub</title><meta name="description" content="{esc(c['description'])}"><style>{BASE_CSS}\n{EXTRA_CSS}</style></head><body>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/svg+xml" href="favicon.svg"><title>{esc(c['title'])} · {c['code']} · Learning Hub</title><meta name="description" content="{esc(c['description'])}"><style>{BASE_CSS}\n{extra_css}</style></head><body>
 <div class="progress" id="progress"></div><a href="index.html" class="close-btn" aria-label="Back to all courses">&times;</a>
 <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle theme">&#x263E;</button><button class="nav-toggle" id="navToggle" onclick="toggleNav()" aria-label="Toggle navigation" aria-expanded="true">&#x2630;</button>
 <nav class="course-toolbar" aria-label="Course sections"><a href="cybersecurity-pathway.html" class="path-link">Cyber pathway</a><label for="moduleJump">Jump to</label><select id="moduleJump" aria-label="Jump to course section">{options}</select><span class="module-status" id="moduleStatus"></span></nav>
 <main class="deck" id="deck">{''.join(slides)}</main><div class="slide-counter" id="counter" aria-live="polite">1 / {len(slides)}</div><div class="nav"><button id="prevButton" onclick="navigate(-1)">Prev</button><button id="nextButton" onclick="navigate(1)">Next</button></div>
-<script>const COURSE={js(metadata)};\n{COURSE_JS}</script><script src="glossary-terms.js"></script></body></html>'''
+<script>const COURSE={js(metadata)};\n{course_js}</script><script src="glossary-terms.js"></script></body></html>'''
     return page, len(slides)
 
 
@@ -462,6 +513,13 @@ def main():
     for c in courses:
         page,count=render_course(c);(ROOT/c['filename']).write_text(page);counts[c['code']]=count
     (ROOT/'cybersecurity-pathway.html').write_text(render_pathway(courses))
+    networking = ROOT / 'networking.html'
+    text = networking.read_text()
+    marker = r'(<!-- NETWORK_RFC_REFERENCE_START -->).*?(<!-- NETWORK_RFC_REFERENCE_END -->)'
+    text, replacements = re.subn(marker, lambda m: m[1] + '\n' + render_reference_guide(reference_guide('networking')) + '\n' + m[2], text, flags=re.S)
+    if replacements != 1:
+        raise ValueError('Networking course must have one shared RFC reference block')
+    networking.write_text(text)
     update_index(courses,counts);terms=update_glossary(courses)
     stats={'courses':len(courses),'modules':sum(len(c['modules']) for c in courses),'labs':sum(len(c['modules']) for c in courses),'knowledgeChecks':sum(len(m['quiz']) for c in courses for m in c['modules']),'capstones':len(courses),'cheatSheets':len(courses),'slides':sum(counts.values()),'slidesByCourse':counts,'glossaryTermsAdded':terms,'sourceCheckedAt':DATE}
     (CONTENT/'build-summary.json').write_text(json.dumps(stats,indent=2)+'\n')

@@ -47,11 +47,12 @@
 
     .deck { width: 100vw; height: 100vh; height: 100dvh; position: relative; }
     .slide {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
+      position: absolute; inset: 0; display: none; flex-direction: column;
       justify-content: flex-start; align-items: center; padding: 80px 80px 80px;
       opacity: 0; pointer-events: none; transition: opacity 0.5s ease; background: var(--bg); overflow-y: scroll; -webkit-overflow-scrolling: touch;
     }
-    .slide.active { opacity: 1; pointer-events: auto; }
+    .slide.active { display: flex; opacity: 1; pointer-events: auto; }
+    .slide[hidden] { display: none; }
 
     h1 { font-size: 3.2rem; margin-bottom: 0.5em; text-align: center; }
     h2 { font-size: 2.4rem; margin-bottom: 0.6em; color: var(--accent); text-align: center; }
@@ -223,6 +224,65 @@
       transition: background 0.3s, border-color 0.3s;
     }
     .nav-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Section navigation stays outside the scrolling slide content. */
+    .section-navigation {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 200; display: flex; align-items: center; gap: 10px;
+      max-width: calc(100% - 160px); padding: 7px 12px;
+      border: 1px solid var(--border-color); border-radius: 10px;
+      background: var(--card-bg); box-shadow: 0 2px 8px var(--shadow);
+    }
+    .section-navigation label { font-size: 0.9rem; white-space: nowrap; }
+    .section-navigation select {
+      min-width: 0; max-width: 100%; padding: 7px 8px;
+      border: 1px solid var(--border-color); border-radius: 6px;
+      color: var(--text); background: var(--bg); font: inherit; font-size: 0.95rem;
+    }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .reference-link, .rfc-table a { color: #8C3F2A; text-decoration: underline; text-underline-offset: 3px; }
+    [data-theme="dark"] .reference-link, [data-theme="dark"] .rfc-table a { color: #F6B69E; }
+    .lesson-stack { display: grid; gap: 20px; min-width: 0; }
+    .lesson-stack .two-col { gap: 20px; }
+    .lesson-stack .card, .cheat-grid .card { min-width: 0; }
+    .lesson-stack p, .lesson-stack li { font-size: 1.08rem; }
+    .lesson-stack h3, .cheat-grid h3 { font-size: 1.3rem; }
+    .lesson-stack code, .cheat-grid code { font-size: 0.95em; }
+    .lesson-stack pre { padding: 16px 18px; margin: 12px 0; font-size: 0.92rem; }
+    .icmp-types th, .icmp-types td { padding: 9px 12px; font-size: 1rem; }
+    .reference-notes { margin-top: 18px; font-size: 0.98rem; line-height: 1.65; }
+    .rfc-table-wrap {
+      max-width: 100%; min-width: 0; overflow-x: auto; margin: 18px 0;
+      border: 1px solid var(--border-color); border-radius: 10px;
+      background: var(--card-bg); -webkit-overflow-scrolling: touch;
+    }
+    .rfc-table { display: table; width: 100%; min-width: 660px; max-width: none; margin: 0; }
+    .rfc-table caption { padding: 14px 16px; text-align: left; color: var(--text-muted); font-size: 0.95rem; }
+    .rfc-table th, .rfc-table td { padding: 12px 14px; font-size: 0.97rem; line-height: 1.55; white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+    .rfc-table th { color: var(--text); background: var(--accent2); font-size: 0.9rem; }
+    .rfc-table td:nth-child(2) { min-width: 100px; }
+    .rfc-table code { font-size: 0.9em; }
+    .cheat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; max-width: 1000px; }
+    .cheat-grid .card { padding: 22px; }
+    .cheat-grid p { font-size: 1.04rem; line-height: 1.6; margin-top: 9px; }
+    .course-actions { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 20px; }
+    .course-actions .back-link { margin-top: 0; }
+    .course-actions button { font-family: inherit; border: 0; cursor: pointer; }
+    @media (max-width: 768px) {
+      .slide { padding-top: 112px; }
+      .section-navigation { top: 12px; left: 16px; right: 72px; transform: none; max-width: none; flex-direction: column; align-items: stretch; gap: 4px; }
+      .section-navigation label { font-size: 0.8rem; }
+      .section-navigation select { font-size: 1rem; }
+      [data-nav="visible"] .section-navigation { left: 72px; }
+      .nav-toggle { display: flex; }
+      .cheat-grid { grid-template-columns: 1fr; }
+      .rfc-table-wrap { width: 100%; }
+      .rfc-table { display: table; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .progress { transition: none; }
+      .slide.active .animate { animation: none; }
+    }
   </style>
 </head>
 <body>
@@ -230,7 +290,18 @@
 <div class="progress" id="progress"></div>
 <a href="index.html" class="close-btn" title="Back to courses">&times;</a>
 <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle dark mode">&#x263E;</button>
-<button class="nav-toggle" id="navToggle" onclick="toggleNav()" title="Toggle navigation">&#x2630;</button>
+<button class="nav-toggle" id="navToggle" onclick="toggleNav()" title="Toggle navigation" aria-label="Toggle navigation" aria-expanded="false" aria-controls="slideNavigation">&#x2630;</button>
+<nav class="section-navigation" aria-label="Course sections">
+  <label for="sectionSelect">Jump to section</label>
+  <select id="sectionSelect" onchange="showSlide(Number(this.value))" aria-controls="deck">
+    <option value="0">1 · Overview</option>
+    <option value="18">19 · Troubleshooting</option>
+    <option value="19">20 · ICMP</option>
+    <option value="20">21 · RFC reference</option>
+    <option value="21">22 · Course review</option>
+    <option value="22">23 · Cheat Sheet</option>
+  </select>
+</nav>
 
 <div class="deck" id="deck">
 
@@ -770,7 +841,65 @@ show spanning-tree
     </div>
   </div>
 
-  <!-- SLIDE 20: Summary -->
+  <!-- SLIDE 20: ICMP -->
+  <div class="slide">
+    <h2 class="animate">ICMP: Reachability &amp; Error Messages</h2>
+    <div class="content lesson-stack animate">
+      <p><strong>Internet Control Message Protocol</strong> carries IP diagnostics and error reports. IPv4 identifies ICMP with <strong>IP protocol number 1</strong>. It is carried directly inside IP and has <strong>no TCP or UDP port numbers</strong>; an ICMP Type and Code describe the message.</p>
+      <div class="two-col">
+        <div class="card">
+          <h3>Four useful IPv4 types</h3>
+          <table class="icmp-types">
+            <caption class="reference-notes">ICMPv4 message types from RFC 792</caption>
+            <thead><tr><th scope="col">Type</th><th scope="col">Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><strong>8</strong></td><td>Echo Request: asks the destination to return the echo data.</td></tr>
+              <tr><td><strong>0</strong></td><td>Echo Reply: the response matched to a request.</td></tr>
+              <tr><td><strong>3</strong></td><td>Destination Unreachable: inspect its Code and the quoted original packet for the reported problem.</td></tr>
+              <tr><td><strong>11</strong></td><td>Time Exceeded: TTL expired in transit (Code 0), or fragment reassembly timed out (Code 1).</td></tr>
+            </tbody>
+          </table>
+          <p>Traceroute sends probes with limited hop counts and uses returning error messages to reveal hops. Its probe protocol depends on the tool.</p>
+        </div>
+        <div class="card">
+          <h3>Try three local echoes</h3>
+          <p>Linux or macOS:</p>
+          <pre>ping -c 3 127.0.0.1</pre>
+          <p>Windows Command Prompt or PowerShell:</p>
+          <pre>ping -n 3 127.0.0.1</pre>
+          <p><code>127.0.0.1</code> is loopback: this checks your local IP stack, without testing a cable, Wi-Fi link, router, or external host. The count option sends three requests.</p>
+          <p>For an authorized remote destination, a measured reply demonstrates an observed echo round trip at that time. It does not establish that a website, TLS session, login, or database works. Silence can reflect filtering, rate limits, loss, a missing return route, or an unavailable host.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Worked example: match the exchange</h3>
+        <p>This fictional trace uses documentation addresses and a single observation point. Both packets use IPv4 protocol <code>1</code>.</p>
+        <pre>Time 1.000 s: 192.0.2.10 → 192.0.2.1
+Type 8, Code 0, Identifier 0x0142, Sequence 7
+Time 1.005 s: 192.0.2.1 → 192.0.2.10
+Type 0, Code 0, Identifier 0x0142, Sequence 7</pre>
+        <p>The reversed addresses and matching identifier/sequence pair associate this reply with the request; echo data should match too. The observed round-trip time is <strong>(1.005 − 1.000) × 1000 = 5 ms</strong>. This is one sample, not an average or an application availability measurement.</p>
+      </div>
+      <p><strong>IPv6 uses ICMPv6:</strong> Next Header <code>58</code>, Echo Request <code>128</code>, Echo Reply <code>129</code>. Do not reuse the IPv4 type numbers. Diagnose errors by protocol, type, code, and context before changing filtering policy.</p>
+      <p class="reference-notes">Primary references: <a class="reference-link" href="https://www.rfc-editor.org/rfc/rfc792.html" target="_blank" rel="noopener noreferrer">RFC 792: ICMPv4</a>, <a class="reference-link" href="https://www.rfc-editor.org/rfc/rfc4443.html" target="_blank" rel="noopener noreferrer">RFC 4443: ICMPv6</a>, and <a class="reference-link" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ping" target="_blank" rel="noopener noreferrer">Microsoft ping documentation</a>. Continue to the <a class="reference-link" href="#slide-21" onclick="showSlide(20); return false;">RFC reference</a> for the wider protocol map.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 21: RFC Reference -->
+  <div class="slide">
+    <h2 class="animate">Networking RFC Reference</h2>
+    <div class="content animate">
+      <p>Use the protocol specification to check field meanings, message behavior, and exceptions while working through the course. Open an RFC link for the authoritative text.</p>
+      <!-- NETWORK_RFC_REFERENCE_START -->
+<section class="rfc-guide" aria-labelledby="rfc-guide-heading"><h3 id="rfc-guide-heading">RFC reference</h3><p>RFCs (Requests for Comments) are numbered technical documents about internet protocols and related practices. Some are standards, while others are informational, experimental or historical. Check a document&#x27;s status, errata and Updates/Obsoletes links before applying it.</p>
+<div class="rfc-table-wrap" role="region" aria-label="RFC reference table" tabindex="0"><table class="rfc-table"><caption>Addressing, transport, services and control messages — with fictional course examples</caption><thead><tr><th scope="col">Group</th><th scope="col">RFC</th><th scope="col">What it means</th><th scope="col">Course example</th></tr></thead><tbody><tr><th scope="row">Addressing</th><td><a href="https://www.rfc-editor.org/rfc/rfc1918.html" target="_blank" rel="noopener noreferrer">RFC 1918</a></td><td><p>Private IPv4 uses <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> and <code>192.168.0.0/16</code>. These addresses are reusable and not globally unique; private routes must not be propagated on public inter-domain links. Private addressing does not establish trust.</p></td><td><p><code>172.20.10.3</code> is inside the private /12; <code>172.32.10.3</code> is outside it. Two connected networks can both use <code>10.20.0.0/16</code> and need an overlap plan.</p></td></tr><tr><th scope="row">Addressing</th><td><a href="https://www.rfc-editor.org/rfc/rfc6598.html" target="_blank" rel="noopener noreferrer">RFC 6598</a></td><td><p><code>100.64.0.0/10</code> is Shared Address Space intended for carrier-grade NAT; it is separate from RFC 1918. Tailscale also uses this space for device addresses. This avoids the RFC 1918 ranges but cannot guarantee freedom from overlap with other users of Shared Address Space.</p></td><td><p>A fictional tunnel address <code>100.80.0.7</code> belongs to Shared Address Space. Inspect the selected route if a provider, VPN or another tool also uses this range.</p></td></tr><tr><th scope="row">Addressing</th><td><a href="https://www.rfc-editor.org/rfc/rfc3927.html" target="_blank" rel="noopener noreferrer">RFC 3927</a></td><td><p>IPv4 link-local addresses use <code>169.254.0.0/16</code> for communication on one link and are not forwarded by routers. Automatic selection includes probing for conflicts. Such addressing often appears when other configuration is unavailable, but a link-local route alone does not prove DHCP failed.</p></td><td><p>If an interface has <code>169.254.20.8</code>, inspect its address configuration and DHCP evidence. A route for <code>169.254.0.0/16</code> is not itself evidence that this address was assigned.</p></td></tr><tr><th scope="row">Addressing</th><td><a href="https://www.rfc-editor.org/rfc/rfc4291.html" target="_blank" rel="noopener noreferrer">RFC 4291</a></td><td><p>IPv6 defines several address scopes. Link-local unicast addresses start with <code>fe80::/10</code> and are confined to a link; routers must not forward packets with a link-local source or destination to another link.</p></td><td><p>In <code>fe80::1%en0</code>, <code>%en0</code> identifies the interface scope in host notation. The zone suffix is not part of the 128-bit IPv6 address.</p></td></tr><tr><th scope="row">Addressing</th><td><a href="https://www.rfc-editor.org/rfc/rfc4193.html" target="_blank" rel="noopener noreferrer">RFC 4193</a></td><td><p><code>fc00::/7</code> is Unique Local IPv6 Unicast space. Locally assigned ULAs use <code>fd00::/8</code> with a suitably generated Global ID. They can be routed within or between cooperating sites and are not expected to be routed on the global internet; ULA is not link-local.</p></td><td><p><code>fd12:3456:789a::10</code> illustrates a ULA. Do not copy this illustrative prefix as a production allocation; generate the Global ID as specified.</p></td></tr><tr><th scope="row">Addressing</th><td><a href="https://www.rfc-editor.org/rfc/rfc5737.html" target="_blank" rel="noopener noreferrer">RFC 5737</a></td><td><p><code>192.0.2.0/24</code>, <code>198.51.100.0/24</code> and <code>203.0.113.0/24</code> are TEST-NET blocks reserved for documentation. They should not appear on the public internet and are not intended for operational or local address assignments.</p></td><td><p>The course&#x27;s <code>192.0.2.10</code> inventory and <code>198.51.100.50</code> index record are synthetic. Read the supplied records; do not scan these addresses or infer real ownership.</p></td></tr><tr><th scope="row">Transport</th><td><a href="https://www.rfc-editor.org/rfc/rfc9293.html" target="_blank" rel="noopener noreferrer">RFC 9293</a></td><td><p>TCP provides a reliable, ordered byte stream and a connection state machine. <code>LISTEN</code> awaits a connection; <code>SYN-SENT</code> follows an active open; <code>ESTABLISHED</code> permits data transfer; <code>CLOSE-WAIT</code> means the peer&#x27;s close was received and the local application has yet to close its side.</p></td><td><p>A socket marked <code>ESTABLISHED</code> supports a TCP-state observation, not proof of successful TLS or login. A persistent <code>CLOSE-WAIT</code> merits investigation of the local application&#x27;s close handling.</p></td></tr><tr><th scope="row">Transport</th><td><a href="https://www.rfc-editor.org/rfc/rfc768.html" target="_blank" rel="noopener noreferrer">RFC 768</a></td><td><p>UDP carries datagrams without a built-in connection handshake or guarantees of delivery, ordering or duplicate protection. An application or protocol built above UDP can supply its own reliability and session behavior.</p></td><td><p>One missing UDP response does not identify the cause. Correlate both directions, timestamps and any application retry behavior.</p></td></tr><tr><th scope="row">Transport</th><td><a href="https://www.rfc-editor.org/rfc/rfc9000.html" target="_blank" rel="noopener noreferrer">RFC 9000</a><br><a href="https://www.rfc-editor.org/rfc/rfc9114.html" target="_blank" rel="noopener noreferrer">RFC 9114</a></td><td><p>QUIC is a secure transport carried in UDP datagrams, with reliable streams and connection management. HTTP/3 maps HTTP onto QUIC. UDP port 443 is common for HTTP/3, but QUIC and HTTP/3 are not identified solely by that port.</p></td><td><p>A browser&#x27;s UDP socket to <code>:443</code> suggests a possibility. Confirm QUIC and HTTP/3 through a protocol decoder, negotiated protocol or endpoint logs.</p></td></tr><tr><th scope="row">Services</th><td><a href="https://www.rfc-editor.org/rfc/rfc6762.html" target="_blank" rel="noopener noreferrer">RFC 6762</a></td><td><p>Multicast DNS supports local-link name resolution, including <code>.local.</code> names, without a conventional unicast DNS server for those queries. It commonly uses UDP 5353 and multicast destinations <code>224.0.0.251</code> or <code>ff02::fb</code>.</p></td><td><p>A query for <code>printer.local</code> to the mDNS multicast group is local discovery. Count captured queries or sockets explicitly; a socket count is not a device count.</p></td></tr><tr><th scope="row">Services</th><td><a href="https://www.rfc-editor.org/rfc/rfc2131.html" target="_blank" rel="noopener noreferrer">RFC 2131</a></td><td><p>DHCPv4 supplies address configuration and can lease addresses for a limited time. Options can carry subnet, router and DNS settings. The DHCP server need not be the router; relays can carry the exchange between networks.</p></td><td><p>In a fictional lease, <code>192.168.50.20</code> is the client address and <code>192.168.50.1</code> is the gateway. Check the recorded server identifier, lease time and options instead of assuming which device issued it.</p></td></tr><tr><th scope="row">Services</th><td><a href="https://www.rfc-editor.org/rfc/rfc3022.html" target="_blank" rel="noopener noreferrer">RFC 3022</a></td><td><p>Traditional NAT translates addresses; NAPT also translates transport identifiers such as TCP/UDP ports. Dynamic mappings can constrain unsolicited inbound traffic, but NAT is not a firewall policy and does not prove that inbound access is blocked.</p></td><td><p>In a fictional mapping, <code>10.20.0.5:51000</code> becomes <code>198.51.100.10:62000</code>. Inspect static mappings, port forwarding and firewall rules separately to assess exposure.</p></td></tr><tr><th scope="row">Control</th><td><a href="https://www.rfc-editor.org/rfc/rfc792.html" target="_blank" rel="noopener noreferrer">RFC 792</a></td><td><p>ICMPv4 reports network conditions and supports diagnostics directly over IP (protocol number 1, not port 1). Messages have Type and Code fields. Echo Request/Reply use types 8/0; Destination Unreachable uses 3; Time Exceeded uses 11.</p></td><td><p>A synthetic type-8 request at 12:00:00.000 and matching type-0 reply at 12:00:00.005 give a 5 ms round trip. Match source/destination, identifier and sequence; this does not test a website login.</p></td></tr><tr><th scope="row">Control</th><td><a href="https://www.rfc-editor.org/rfc/rfc4443.html" target="_blank" rel="noopener noreferrer">RFC 4443</a></td><td><p>ICMPv6 uses IPv6 Next Header value 58 and its own message numbers. Echo Request/Reply are 128/129; Packet Too Big is 2; Time Exceeded is 3. IPv4 ICMP type numbers cannot be reused as IPv6 meanings.</p></td><td><p>An ICMPv6 Packet Too Big message reports a limiting MTU so the sender can adjust packet size. The corresponding IPv4 condition uses ICMP Type 3, Code 4: fragmentation needed with DF set. Interpret Type and Code together, using the correct IP version.</p></td></tr><tr><th scope="row">Notation</th><td><a href="https://www.rfc-editor.org/rfc/rfc2119.html" target="_blank" rel="noopener noreferrer">RFC 2119</a><br><a href="https://www.rfc-editor.org/rfc/rfc8174.html" target="_blank" rel="noopener noreferrer">RFC 8174</a></td><td><p>When a document adopts BCP 14, uppercase <code>MUST</code> is an absolute requirement, <code>SHOULD</code> permits carefully justified exceptions, and <code>MAY</code> is optional. RFC 8174 clarifies that these special meanings apply to uppercase usage; not every occurrence of these words in every RFC is normative.</p></td><td><p>Read the document&#x27;s convention statement before turning a sentence into a test or compliance rule. Record the section, requirement and any justified SHOULD exception.</p></td></tr></tbody></table></div>
+<p class="source-note">All addresses, interface names and observations below are teaching examples, not a scan or inventory of your computer. Documentation ranges belong in examples, not operational address assignments. A familiar address range or port is a clue; confirm routing, configuration and protocol evidence before drawing conclusions.</p><details><summary>Additional primary sources and reading notes</summary><ul class="reference-list"><li><a href="https://www.rfc-editor.org/series/rfc/" target="_blank" rel="noopener noreferrer">RFC Editor: RFC publication series and document status</a></li><li><a href="https://tailscale.com/docs/reference/troubleshooting/network-configuration/cgnat-conflicts" target="_blank" rel="noopener noreferrer">Tailscale: Shared Address Space conflicts</a></li><li><a href="https://datatracker.ietf.org/doc/html/rfc4007" target="_blank" rel="noopener noreferrer">RFC 4007: scoped IPv6 address notation</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc2132.html" target="_blank" rel="noopener noreferrer">RFC 2132: DHCP options for routers and DNS</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc4864.html" target="_blank" rel="noopener noreferrer">RFC 4864: address translation and stateful filtering</a></li></ul></details></section>
+<!-- NETWORK_RFC_REFERENCE_END -->
+      <p class="reference-notes"><a class="reference-link" href="#slide-20" onclick="showSlide(19); return false;">Revisit the ICMP example</a> · <a class="reference-link" href="#slide-23" onclick="showSlide(22); return false;">Open the Networking Cheat Sheet</a></p>
+    </div>
+  </div>
+
+  <!-- SLIDE 22: Summary -->
   <div class="slide">
     <span class="logo-icon animate">&#x1F310;</span>
     <h2 class="animate">Course Complete!</h2>
@@ -783,16 +912,57 @@ show spanning-tree
         <span class="tag">DHCP/DNS</span><span class="tag">TCP/UDP</span><span class="tag">Wireless</span>
         <span class="tag">Security</span><span class="tag">Troubleshooting</span>
       </div>
-      <p style="color:var(--text-muted)">Practice with Packet Tracer and lab environments. Good luck on the CCNA exam!</p>
-      <a href="index.html" class="back-link">&#x2190; Back to All Courses</a>
+      <p style="color:var(--text-muted)">Practice with Packet Tracer and lab environments. Use the ICMP example and RFC references to connect observations with protocol behavior.</p>
+      <div class="course-actions">
+        <button type="button" class="back-link" onclick="showSlide(22)">Open Cheat Sheet &#x2192;</button>
+        <a href="index.html" class="back-link">&#x2190; Back to All Courses</a>
+      </div>
     </div>
   </div>
 
+  <!-- SLIDE 23: Cheat Sheet -->
+  <div class="slide">
+    <h2 class="animate">Networking Cheat Sheet</h2>
+    <p class="subtitle animate">A practical reference for interpreting traffic and narrowing a fault.</p>
+    <div class="cheat-grid animate" style="margin-top:22px">
+      <div class="card">
+        <h3>1 · Addressing &amp; subnetting</h3>
+        <p><strong>IPv4:</strong> 32 bits; <code>/24</code> = <code>255.255.255.0</code>. A conventional /24 has 256 addresses and 254 usable host addresses. <code>2^(32 − prefix) − 2</code> applies to ordinary subnets; /31 and /32 require separate treatment.</p>
+        <p><strong>Private:</strong> <code>10/8</code>, <code>172.16/12</code>, <code>192.168/16</code>. Use CIDR prefixes for current routing; class A/B/C describes historical allocation. IPv6 has 128 bits and unicast, multicast, and anycast, with no broadcast.</p>
+      </div>
+      <div class="card">
+        <h3>2 · Switching, VLANs &amp; wireless</h3>
+        <p>A switch learns <strong>source MAC → port</strong> within a VLAN and forwards using the destination MAC. Unknown unicast is flooded within that VLAN. An access port carries its assigned VLAN; an 802.1Q trunk carries configured tagged VLANs.</p>
+        <p>STP prevents forwarding loops. Check <code>show vlan brief</code>, <code>show mac address-table</code>, and <code>show spanning-tree</code>. For Wi-Fi, verify SSID, channel conditions, and WPA2/WPA3 settings before blaming routing.</p>
+      </div>
+      <div class="card">
+        <h3>3 · Routing decisions</h3>
+        <p>Forward using the <strong>longest matching prefix</strong>. For competing routes to the same prefix, route-source preference and that protocol’s metric determine the installed route. Cisco defaults include connected 0, static 1, internal EIGRP 90, OSPF 110, and RIP 120.</p>
+        <p>OSPF uses cost; RIP uses hop count. Check <code>show ip route</code> and <code>show ip ospf neighbor</code>. Verify the return path as well as the outbound route.</p>
+      </div>
+      <div class="card">
+        <h3>4 · Transport &amp; services</h3>
+        <p>TCP supplies an ordered byte stream with retransmission; a connection can still fail. UDP carries independent datagrams without transport-level delivery guarantees.</p>
+        <p>Common mappings: TCP <strong>22</strong> SSH, <strong>80</strong> HTTP, <strong>443</strong> HTTPS; DNS <strong>53</strong> over UDP or TCP. A port number alone does not prove the application. DHCP acquisition follows <strong>Discover → Offer → Request → ACK</strong>; check the assigned address, mask, gateway, and DNS server.</p>
+      </div>
+      <div class="card">
+        <h3>5 · ICMP observations</h3>
+        <p><strong>IPv4 protocol 1; no TCP/UDP ports.</strong> Types: <strong>8</strong> request, <strong>0</strong> reply, <strong>3</strong> unreachable, <strong>11</strong> time exceeded. Read the Code for the specific condition. IPv6 uses Next Header 58 and echo types 128/129.</p>
+        <p>Local check: <code>ping -c 3 127.0.0.1</code> (Linux/macOS) or <code>ping -n 3 127.0.0.1</code> (Windows). Match echo identifier and sequence; RTT = reply time − request time. A reply does not test a web app; no reply does not prove a host is down.</p>
+      </div>
+      <div class="card">
+        <h3>6 · Policy &amp; troubleshooting</h3>
+        <p>ACLs use the first matching rule and an implicit deny. NAT changes addresses; PAT also translates ports. Translation alone is not an access policy. AAA separates authentication, authorization, and accounting.</p>
+        <p>Check <strong>link → VLAN/STP → IP/mask → routes → policy → DNS → service</strong>. Record the expected result, test one hypothesis, then document the outcome. Preserve error type/code and timestamps; avoid drawing a whole-system conclusion from one ping.</p>
+      </div>
+    </div>
+    <p class="content reference-notes animate" style="text-align:center"><a class="reference-link" href="#slide-20" onclick="showSlide(19); return false;">ICMP lesson and worked example</a> · <a class="reference-link" href="#slide-21" onclick="showSlide(20); return false;">RFC reference table</a> · <a class="reference-link" href="#slide-22" onclick="showSlide(21); return false;">Course review</a></p>
+  </div>
 
 </div>
 
-<div class="slide-counter" id="counter">1 / 20</div>
-<div class="nav">
+<div class="slide-counter" id="counter" role="status" aria-live="polite" aria-atomic="true">1 / 23</div>
+<div class="nav" id="slideNavigation" aria-label="Slide navigation">
   <button onclick="navigate(-1)">&#9664; Prev</button>
   <button onclick="navigate(1)">Next &#9654;</button>
 </div>
@@ -827,12 +997,14 @@ show spanning-tree
     html.setAttribute('data-nav', next);
     localStorage.setItem('navVisible', next);
     document.getElementById('navToggle').innerHTML = next === 'visible' ? '&#x2715;' : '&#x2630;';
+    document.getElementById('navToggle').setAttribute('aria-expanded', String(next === 'visible'));
   }
   (function() {
     const saved = localStorage.getItem('navVisible') || 'hidden';
     document.documentElement.setAttribute('data-nav', saved);
     if (document.getElementById('navToggle')) {
       document.getElementById('navToggle').innerHTML = saved === 'visible' ? '&#x2715;' : '&#x2630;';
+      document.getElementById('navToggle').setAttribute('aria-expanded', String(saved === 'visible'));
     }
   })();
 </script>
@@ -841,37 +1013,80 @@ show spanning-tree
   const slides = document.querySelectorAll('.slide');
   const progress = document.getElementById('progress');
   const counter = document.getElementById('counter');
+  const sectionSelect = document.getElementById('sectionSelect');
+  const sectionStarts = [0, 18, 19, 20, 21, 22];
   let current = 0;
 
   const navBtns = document.querySelectorAll('.nav button');
+  slides.forEach((slide, index) => {
+    slide.id = 'slide-' + (index + 1);
+    slide.hidden = index !== 0;
+    slide.setAttribute('aria-hidden', String(index !== 0));
+    slide.setAttribute('role', 'group');
+    slide.setAttribute('aria-roledescription', 'slide');
+    slide.setAttribute('aria-label', 'Slide ' + (index + 1) + ' of ' + slides.length);
+    const heading = slide.querySelector('h1, h2');
+    if (heading) heading.tabIndex = -1;
+  });
+
   function showSlide(index) {
+    const requested = Number(index);
+    if (!Number.isFinite(requested)) return;
+    const moveFocus = slides[current].contains(document.activeElement);
     slides[current].classList.remove('active');
-    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides[current].hidden = true;
+    slides[current].setAttribute('aria-hidden', 'true');
+    current = Math.max(0, Math.min(Math.trunc(requested), slides.length - 1));
+    slides[current].hidden = false;
+    slides[current].setAttribute('aria-hidden', 'false');
     slides[current].classList.add('active');
     progress.style.width = ((current / (slides.length - 1)) * 100) + '%';
     counter.textContent = (current + 1) + ' / ' + slides.length;
+    sectionSelect.value = String(sectionStarts.filter(start => start <= current).pop());
     if (navBtns.length >= 2) {
       navBtns[0].style.display = current === 0 ? 'none' : '';
       navBtns[1].style.display = current === slides.length - 1 ? 'none' : '';
+    }
+    if (moveFocus) {
+      const heading = slides[current].querySelector('h1, h2');
+      if (heading) heading.focus({ preventScroll: true });
     }
   }
 
   function navigate(dir) { showSlide(current + dir); }
   showSlide(0); // initial state: hide Prev on first slide
 
+  function ownsLocalInput(target) {
+    return target && typeof target.closest === 'function' && target.closest(
+      'a, button, input, select, textarea, summary, [contenteditable], [role="button"], [role="textbox"], [role="combobox"], .rfc-table-wrap, pre'
+    );
+  }
+
   document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || ownsLocalInput(e.target)) return;
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); navigate(1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); navigate(-1); }
     if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
     if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
   });
 
-  let touchStartX = 0;
-  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+  let touchStart = null;
+  document.addEventListener('touchstart', (e) => {
+    touchStart = null;
+    if (e.touches.length !== 1 || ownsLocalInput(e.target)) return;
+    touchStart = { x: e.touches[0].screenX, y: e.touches[0].screenY };
+  }, { passive: true });
   document.addEventListener('touchend', (e) => {
-    const diff = e.changedTouches[0].screenX - touchStartX;
-    if (Math.abs(diff) > 50) navigate(diff < 0 ? 1 : -1);
-  });
+    if (!touchStart) return;
+    const start = touchStart;
+    touchStart = null;
+    if (ownsLocalInput(e.target) || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].screenX - start.x;
+    const dy = e.changedTouches[0].screenY - start.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) navigate(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+  // glossary-terms.js supplies shared #slide-N deep links and browser history.
 </script>
 
 <script src="glossary-terms.js"></script>
