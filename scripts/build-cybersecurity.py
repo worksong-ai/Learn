@@ -129,6 +129,16 @@ details[open] summary { margin-bottom:16px; }
 .metric strong { display:block; font-size:1.8rem; color:var(--accent); }
 .metric span { color:var(--text-muted); font-size:.9rem; }
 .summary-status { padding:20px; background:var(--accent2); border-radius:10px; margin:22px 0; }
+.cheat-intro { color:var(--text-muted); margin-bottom:24px; }
+.cheat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+.slide .cheat-card { min-width:0; margin:0; padding:24px; }
+.slide .cheat-card h3 { font-size:1.2rem; margin-bottom:16px; }
+.cheat-list { margin:0; }
+.cheat-item + .cheat-item { margin-top:14px; padding-top:12px; border-top:1px solid var(--border-color); }
+.cheat-item dt { font-weight:650; font-size:1rem; }
+.cheat-item dd { margin:5px 0 0; }
+.slide .cheat-item p { font-size:.95rem; line-height:1.6; }
+.slide .cheat-card pre { font-size:.8rem; }
 .small { font-size:.875rem!important; }
 .slide-counter { font-size:.875rem; }
 .nav button { background:#a94e32; }
@@ -145,6 +155,7 @@ details[open] summary { margin-bottom:16px; }
   .course-toolbar select { max-width:none; }
   .module-status { font-size:.875rem; }
   .module-list { grid-template-columns:1fr; }
+  .cheat-grid { grid-template-columns:1fr; }
   .nav-toggle { display:flex; }
   .close-btn { display:flex; }
   .nav { display:flex; bottom:16px; right:68px; }
@@ -167,6 +178,7 @@ details[open] summary { margin-bottom:16px; }
   details>* { display:block!important; }
   .print-only { display:block; }
   pre { white-space:pre-wrap!important; }
+  .cheat-card { break-inside:avoid; }
 }
 '''
 
@@ -311,6 +323,7 @@ def render_course(course):
             questions += f'<section class="quiz-card" data-quiz="{esc(module)}:{qi}"><h3>{qi+1}. {esc(q["question"])}</h3><div class="quiz-options">{options}</div><p class="quiz-result feedback" role="status" aria-live="polite"></p></section>'
         questions += f'<p class="module-completion" data-completion="{esc(module)}"></p>'
         slides.append(slide('Check your understanding', eyebrow + questions, 'quiz', module))
+    tail_start = len(slides)
     cap = c['capstone']
     rubric = ''.join(f'<tr><td>{esc(r["criterion"])}</td><td>{r["points"]}</td></tr>' for r in cap['rubric'])
     cap_body = f'<div class="notice">{prose(cap["scenario"])}</div><div class="two-col"><div class="card"><h3>Deliverables</h3>{items(cap["deliverables"],True)}</div><div class="card"><h3>Self-review rubric</h3><table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>{rubric}</tbody></table><p class="small">Score your evidence against each criterion. This project is not automatically graded.</p></div></div><details><summary>Model approach and review notes</summary>{prose(cap["solution"])}</details><label class="note-label" for="capstone-notes">Your capstone record</label><textarea id="capstone-notes" class="module-notes" data-note="capstone" placeholder="Record your results and rubric score."></textarea>'
@@ -328,12 +341,22 @@ def render_course(course):
         example = f'<div class="notice"><strong>Example</strong>{prose(g["example"])}</div>' if g.get('example') else ''
         glossary += f'<div class="card"><h3>{esc(g["term"])}</h3>{prose(g["definition"])}{example}</div>'
     slides.append(slide('Further study and key terms', references + '<h3 style="margin-top:28px">Key terms</h3>' + glossary, 'references'))
-    complete = f'<div class="hero"><h2>Course review</h2><p>You have reached the end of the material. Use your evidence and the checks to assess your progress.</p><div class="summary-status" id="completionSummary" role="status"></div><div class="button-row"><button class="btn primary" data-jump="2">Review module progress</button><button class="btn" data-export>Export study notes</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a><a class="btn" href="index.html">All courses</a></div><p class="storage-status source-note"></p><p class="small muted">Completion records are personal study aids, not a professional certification or an assessment of workplace readiness.</p></div>'
+    review_index = len(slides)
+    cheat_index = review_index + 1
+    complete = f'<div class="hero"><h2>Course review</h2><p>Use your evidence and the checks to assess your progress. Keep the final cheat sheet handy for practice.</p><div class="summary-status" id="completionSummary" role="status"></div><div class="button-row"><button class="btn primary" data-jump="{cheat_index}">Open cheat sheet</button><button class="btn" data-jump="2">Review module progress</button><button class="btn" data-export>Export study notes</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a><a class="btn" href="index.html">All courses</a></div><p class="storage-status source-note"></p><p class="small muted">Completion records are personal study aids, not a professional certification or an assessment of workplace readiness.</p></div>'
     slides.append(slide('', complete, 'complete'))
+    cheat = c['cheatSheet']
+    cheat_cards = []
+    for section in cheat['sections']:
+        entries = ''.join(f'<div class="cheat-item"><dt>{esc(entry["label"])}</dt><dd>{prose(entry["detail"])}</dd></div>' for entry in section['items'])
+        commands = codeblock(section.get('code', ''), 'Cheat sheet commands')
+        cheat_cards.append(f'<section class="card cheat-card"><h3>{esc(section["title"])}</h3><dl class="cheat-list">{entries}</dl>{commands}</section>')
+    cheat_body = f'<p class="eyebrow">LEVEL {c["level"]} · {esc(c["code"])} · QUICK REFERENCE</p><div class="cheat-intro">{prose(cheat["intro"])}</div><div class="cheat-grid">{"".join(cheat_cards)}</div><div class="button-row"><button class="btn" data-jump="{review_index}">Back to course review</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a></div>'
+    slides.append(slide(c['title'] + ' — Cheat Sheet', cheat_body, 'cheatsheet'))
     metadata = {'code':c['code'],'title':c['title'],'modules':[{'id':m['id'],'title':m['title'],'start':3+i*4,'check':m['lab']['check'],'quiz':m['quiz']} for i,m in enumerate(modules)]}
     options = '<option value="0">Course overview</option><option value="1">Learning plan</option><option value="2">Module map</option>'
     options += ''.join(f'<option value="{3+i*4}">{i+1:02d} · {esc(m["title"])}</option>' for i,m in enumerate(modules))
-    options += ''.join(f'<option value="{len(slides)-4+i}">{label}</option>' for i,label in enumerate(['Capstone project','Sources and coverage','Further study','Course review']))
+    options += ''.join(f'<option value="{tail_start+i}">{label}</option>' for i,label in enumerate(['Capstone project','Sources and coverage','Further study','Course review','Cheat Sheet']))
     page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/svg+xml" href="favicon.svg"><title>{esc(c['title'])} · {c['code']} · Learning Hub</title><meta name="description" content="{esc(c['description'])}"><style>{BASE_CSS}\n{EXTRA_CSS}</style></head><body>
 <div class="progress" id="progress"></div><a href="index.html" class="close-btn" aria-label="Back to all courses">&times;</a>
@@ -440,7 +463,7 @@ def main():
         page,count=render_course(c);(ROOT/c['filename']).write_text(page);counts[c['code']]=count
     (ROOT/'cybersecurity-pathway.html').write_text(render_pathway(courses))
     update_index(courses,counts);terms=update_glossary(courses)
-    stats={'courses':len(courses),'modules':sum(len(c['modules']) for c in courses),'labs':sum(len(c['modules']) for c in courses),'knowledgeChecks':sum(len(m['quiz']) for c in courses for m in c['modules']),'capstones':len(courses),'slides':sum(counts.values()),'slidesByCourse':counts,'glossaryTermsAdded':terms,'sourceCheckedAt':DATE}
+    stats={'courses':len(courses),'modules':sum(len(c['modules']) for c in courses),'labs':sum(len(c['modules']) for c in courses),'knowledgeChecks':sum(len(m['quiz']) for c in courses for m in c['modules']),'capstones':len(courses),'cheatSheets':len(courses),'slides':sum(counts.values()),'slidesByCourse':counts,'glossaryTermsAdded':terms,'sourceCheckedAt':DATE}
     (CONTENT/'build-summary.json').write_text(json.dumps(stats,indent=2)+'\n')
     print(json.dumps(stats,indent=2))
 

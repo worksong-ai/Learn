@@ -485,5 +485,130 @@
       "term": "UNION",
       "definition": "A SQL operation combining compatible result sets while removing duplicate rows."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Apply the right control across the request-to-database path: transport, input, output, process execution and SQL.",
+    "sections": [
+      {
+        "title": "HTTP, TLS and state",
+        "moduleIds": [
+          "m01"
+        ],
+        "items": [
+          {
+            "label": "Inspect without a body",
+            "detail": "`curl -I http://127.0.0.1:8765/index.html` sends HEAD to an already running owned local server. The successful fixture returns 200, headers and no body."
+          },
+          {
+            "label": "Conditional caching",
+            "detail": "`304 Not Modified` instructs reuse of a validated cached representation. It does not carry a fresh complete page body."
+          },
+          {
+            "label": "Cookie attributes",
+            "detail": "`Secure` concerns transport, `HttpOnly` restricts script access and `SameSite` constrains cross-site sending. Each addresses a different risk."
+          },
+          {
+            "label": "HTTPS has a defined scope",
+            "detail": "Validated TLS protects transport, not page trustworthiness, permissions or upload safety."
+          }
+        ]
+      },
+      {
+        "title": "Forms and literal text",
+        "moduleIds": [
+          "m02"
+        ],
+        "items": [
+          {
+            "label": "Name versus id",
+            "detail": "An input’s `name` becomes its submitted key; `id` connects document references such as labels. The fixture’s `name=\"q\"` produces `q=blue+team`."
+          },
+          {
+            "label": "Form encoding",
+            "detail": "In URL-encoded form data, `+` represents a space. GET puts fields in the URL; POST does not itself encrypt them."
+          },
+          {
+            "label": "Browser checks are bypassable",
+            "detail": "Clients can remove `required` or construct requests directly. Validate fields and authorize operations on the server even when the browser checks them."
+          },
+          {
+            "label": "Render data as data",
+            "detail": "Use `textContent` for literal browser text. Inserting untrusted text through `innerHTML` can turn characters into markup."
+          }
+        ]
+      },
+      {
+        "title": "JavaScript behavior",
+        "moduleIds": [
+          "m03"
+        ],
+        "items": [
+          {
+            "label": "Convert before adding",
+            "detail": "Input values are strings: `\"4\" + 1` becomes `\"41\"`. Convert and validate first; `Number.isFinite()` rejects NaN and infinities."
+          },
+          {
+            "label": "Check empty input separately",
+            "detail": "`Number(\"\")` is zero. Reject empty fields explicitly when the domain requires a number."
+          },
+          {
+            "label": "Bindings are not deep freezes",
+            "detail": "`const` prevents binding reassignment, not object mutation. Keep calculation state local when possible."
+          },
+          {
+            "label": "Events versus calculations",
+            "detail": "An event listener handles an action; a separate function computes the result. `preventDefault()` can stop a form’s normal navigation."
+          }
+        ]
+      },
+      {
+        "title": "PHP input and execution boundaries",
+        "moduleIds": [
+          "m04"
+        ],
+        "items": [
+          {
+            "label": "Preserve valid zero",
+            "detail": "After `filter_var($raw, FILTER_VALIDATE_INT)`, compare strictly with `false`. A loose falsy check can confuse valid zero with failure."
+          },
+          {
+            "label": "Validate the allowed domain",
+            "detail": "Parsing is only the first step. Check the intended range, expected field shape and requester’s authorization separately."
+          },
+          {
+            "label": "Escape for the output context",
+            "detail": "`htmlspecialchars()` addresses ordinary HTML text output; it does not protect SQL syntax or a shell command. Each context needs its own handling."
+          },
+          {
+            "label": "Keep request data out of commands",
+            "detail": "Prefer language APIs over constructing shell command strings. HTML escaping does not repair a command assembled from client-controlled text."
+          }
+        ]
+      },
+      {
+        "title": "SQL and result interpretation",
+        "moduleIds": [
+          "m05"
+        ],
+        "items": [
+          {
+            "label": "Bind values separately",
+            "detail": "Bind values through the driver’s parameter interface. Python sqlite3 uses `execute(sql, parameters)` with `?` placeholders instead of string interpolation."
+          },
+          {
+            "label": "Identifiers need controlled selection",
+            "detail": "Value placeholders cannot replace table or column names. Select identifiers from an explicit approved mapping."
+          },
+          {
+            "label": "UNION versus UNION ALL",
+            "detail": "`UNION` removes identical result rows; `UNION ALL` retains them. Decide whether repeats are duplicate collection or separate events before deduplicating."
+          },
+          {
+            "label": "Keep engine assumptions visible",
+            "detail": "The exercise uses in-memory SQLite. Production syntax and types may differ; verify the engine and preserve the meaning of counts and filters."
+          }
+        ]
+      }
+    ]
+  }
 }

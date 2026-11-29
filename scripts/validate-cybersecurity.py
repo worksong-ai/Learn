@@ -21,6 +21,7 @@ def check(condition,message):
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True);self.ids=[];self.slides=[];self.links=[];self.scripts=[];self.inline=False;self.buffer=[];self.quizzes=0;self.labs=0
+        self.options=[];self.option=None
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         if 'id' in a:self.ids.append(a['id'])
@@ -30,11 +31,15 @@ class Page(HTMLParser):
             if value:self.links.append(value)
         if tag=='section' and 'data-quiz' in a:self.quizzes+=1
         if tag=='form' and 'data-lab' in a:self.labs+=1
+        if tag=='option':self.option={'value':a.get('value',''),'label':''}
         if tag=='script' and 'src' not in a:self.inline=True;self.buffer=[]
     def handle_data(self,data):
         if self.inline:self.buffer.append(data)
+        if self.option is not None:self.option['label']+=data
     def handle_endtag(self,tag):
         if tag=='script' and self.inline:self.scripts.append(''.join(self.buffer));self.inline=False
+        if tag=='option' and self.option is not None:
+            self.options.append(self.option);self.option=None
 
 lesson_bodies=[]
 all_courses=[]
@@ -57,6 +62,23 @@ for code,(level,modules,topics,visible) in EXPECTED.items():
     check(len(c['references'])>=2,f'{code}: technical primary references absent')
     check(len({m['id'] for m in c['modules']})==modules,f'{code}: duplicate module IDs')
     check(sum(len(m['sourceTopics']) for m in c['modules'])==visible,f'{code}: public topic mapping count does not match the verified outline')
+    cheat=c.get('cheatSheet',{})
+    check(bool(cheat.get('intro','').strip()),f'{code}: cheat sheet introduction missing')
+    sections=cheat.get('sections',[])
+    check(len(sections)>=4,f'{code}: cheat sheet needs practical reference sections')
+    check(len({s['title'] for s in sections})==len(sections),f'{code}: duplicate cheat sheet section headings')
+    module_ids={m['id'] for m in c['modules']}
+    covered=set()
+    entry_count=0
+    for section in sections:
+        ids=set(section.get('moduleIds',[]));covered.update(ids)
+        check(bool(ids) and ids<=module_ids,f'{code}: cheat sheet references unknown or no modules')
+        check(bool(section.get('title','').strip()) and bool(section.get('items')),f'{code}: empty cheat sheet section')
+        for entry in section.get('items',[]):
+            entry_count+=1
+            check(bool(entry.get('label','').strip()) and len(entry.get('detail','').split())>=4,f'{code}: incomplete cheat sheet entry')
+    check(covered==module_ids,f'{code}: cheat sheet does not cover all modules')
+    check(entry_count>=12,f'{code}: cheat sheet needs at least twelve useful entries')
     wordcounts=[]
     for i,m in enumerate(c['modules']):
         label=f'{code}/{m["id"]}'
@@ -82,7 +104,13 @@ for code,(level,modules,topics,visible) in EXPECTED.items():
     page_path=ROOT/c['filename']
     if not page_path.exists():errors.append(f'{code}: generated HTML missing');continue
     raw=page_path.read_text();page=Page();page.feed(raw)
-    check(len(page.slides)==modules*4+7,f'{code}: incorrect generated slide count')
+    check(len(page.slides)==modules*4+8,f'{code}: incorrect generated slide count')
+    check(page.slides[-1].get('data-kind')=='cheatsheet',f'{code}: final slide must be the cheat sheet')
+    check(sum(s.get('data-kind')=='cheatsheet' for s in page.slides)==1,f'{code}: must have one cheat sheet')
+    for label,kind in {'Capstone project':'capstone','Sources and coverage':'sources','Further study':'references','Course review':'complete','Cheat Sheet':'cheatsheet'}.items():
+        option=next((o for o in page.options if o['label']==label),None)
+        valid=option is not None and option['value'].isdigit() and 0<=int(option['value'])<len(page.slides)
+        check(valid and page.slides[int(option['value'])].get('data-kind')==kind,f'{code}: section navigation targets the wrong slide for {label}')
     check(sum('active' in s.get('class','').split() for s in page.slides)==1,f'{code}: must have one initially active slide')
     check('active' in page.slides[0].get('class','').split(),f'{code}: first slide must be active')
     check(len(page.ids)==len(set(page.ids)),f'{code}: duplicate HTML IDs')
@@ -112,4 +140,4 @@ result=subprocess.run(['node','-e',node],input=json.dumps(syntax),text=True,capt
 check(result.returncode==0,'JavaScript syntax error: '+result.stderr)
 if errors:
     print('\n'.join('ERROR '+e for e in errors));sys.exit(1)
-print(json.dumps({'status':'pass','courses':len(summaries),'modules':sum(x['modules'] for x in summaries),'slides':sum(x['slides'] for x in summaries),'teachingWords':sum(x['teachingWords'] for x in summaries),'details':summaries},indent=2))
+print(json.dumps({'status':'pass','courses':len(summaries),'cheatSheets':len(summaries),'modules':sum(x['modules'] for x in summaries),'slides':sum(x['slides'] for x in summaries),'teachingWords':sum(x['teachingWords'] for x in summaries),'details':summaries},indent=2))

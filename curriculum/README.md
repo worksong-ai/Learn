@@ -26,10 +26,13 @@ Every module includes three original concept explanations, a worked example,
 a practical task with supplied data or a reproducible local fixture, a worked
 solution, a short answer check, and two scenario questions with explanations.
 Every course also contains a capstone brief, deliverables, a 100-point self-review
-rubric, a source comparison and primary technical references.
+rubric, a source comparison and primary technical references. Each course ends
+with a tailored **Cheat Sheet** of key concepts, commands, formulas and practical
+checks, reachable from the section menu or the course review page.
 
-The generated courses contain 108 labs, 216 knowledge checks, 12 capstones and
-516 slides. These are Learning Hub counts, not the supplier's lab or slide counts.
+The generated courses contain 108 labs, 216 knowledge checks, 12 capstones,
+12 cheat sheets and 528 slides. These are Learning Hub counts, not the supplier's
+lab or slide counts.
 They provide self-study material and local exercises, not a hosted cyber range.
 
 ## Evidence and limits
@@ -87,7 +90,8 @@ It does not alter existing course pages. Run it again after content changes.
 
 The validator checks source counts against the separately verified register,
 module completeness, substantive lesson content, answer indices, rubric totals,
-HTML IDs, slide counts, local links, catalog and offline registration, and syntax
+HTML IDs, slide counts, final cheat sheets and their module coverage, section
+navigation, local links, catalog and offline registration, and syntax
 of every generated inline script. Local lab fixtures should also be executed
 and their output compared with expected results before publication.
 

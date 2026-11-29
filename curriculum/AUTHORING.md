@@ -9,7 +9,8 @@ coverage, claim vendor endorsement, or claim access to the private full syllabus
 ## JSON source format
 
 One UTF-8 object per `curriculum/<lowercase-code>.json`. Plain text throughout;
-the renderer escapes text. Code goes in `example.code` or `lab.code`, never HTML.
+the renderer escapes text. Code goes in `example.code`, `lab.code` or a cheat
+sheet section's `code`, never HTML.
 Every advertised public module must have its own entry, in source order. Cover
 all visible topic headings through original teaching, with source/topic mapping.
 
@@ -59,7 +60,16 @@ all visible topic headings through original teaching, with source/topic mapping.
     "rubric": [{"criterion": "What is assessed", "points": 25}],
     "solution": "Substantive model approach and expected conclusions. Rubric totals 100."
   },
-  "glossary": [{"term": "Relevant term", "definition": "Original definition", "example": "A concrete scenario, calculation or input/output showing what the term means."}]
+  "glossary": [{"term": "Relevant term", "definition": "Original definition", "example": "A concrete scenario, calculation or input/output showing what the term means."}],
+  "cheatSheet": {
+    "intro": "A short course-specific quick-reference introduction.",
+    "sections": [{
+      "title": "Short practical heading",
+      "moduleIds": ["m01"],
+      "items": [{"label": "Concept or command", "detail": "A concise rule, formula or practical example; backticks mark inline code."}],
+      "code": "Optional compact copyable command or code example"
+    }]
+  }
 }
 ```
 
@@ -71,6 +81,11 @@ all visible topic headings through original teaching, with source/topic mapping.
 - No boilerplate repeated across modules. No empty sections, TODOs or placeholders.
 - Add a concrete `example` to each new glossary entry. The renderer displays it
   beneath the definition; the field remains optional for existing course data.
+- End every course with one tailored Cheat Sheet after the course review. Use
+  5–8 scannable sections, practical formulas/commands and key interpretation
+  rules. Cover every module in the sections' `moduleIds`; these mappings stay
+  in the authoring data. Keep the reference concise, rather than restating the
+  objectives. Preserve existing slide positions when adding final material.
 - No destructive commands, real credentials, real victim targeting, or live
   malware. Use loopback, documentation IPs, reserved `.test`/`.example` domains,
   synthetic logs and isolated owned lab systems. Teach attack mechanisms and

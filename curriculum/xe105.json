@@ -698,5 +698,140 @@
       "term": "Deterministic",
       "definition": "Producing the same result from the same defined input and conditions."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Keep Python data types, validation rules and output contracts explicit when turning small evidence fixtures into repeatable reports.",
+    "sections": [
+      {
+        "title": "Values and collections",
+        "moduleIds": [
+          "m01"
+        ],
+        "items": [
+          {
+            "label": "Preserve identifiers",
+            "detail": "Keep an identifier such as `\"007\"` as text when leading zeroes matter. Use integers for counts and dictionaries for named record fields."
+          },
+          {
+            "label": "Truthiness is not parsing",
+            "detail": "`bool(\"false\")` is `True` because the string is nonempty. Parse accepted external boolean values explicitly before making a decision."
+          },
+          {
+            "label": "Assignment and equality",
+            "detail": "`=` assigns; `==` compares. Lists are mutable sequences, tuples are immutable sequences, and dictionaries associate keys with values."
+          }
+        ]
+      },
+      {
+        "title": "Builtins, methods and returns",
+        "moduleIds": [
+          "m02"
+        ],
+        "items": [
+          {
+            "label": "Mutation versus a new value",
+            "detail": "`items.sort()` mutates the list and returns `None`; `sorted(items)` returns a new sorted list. Do not accidentally assign the mutation result."
+          },
+          {
+            "label": "Printing versus returning",
+            "detail": "`print()` writes output; `return` supplies a result to the caller. Without an explicit return value, a function produces `None`."
+          },
+          {
+            "label": "Normalize deliberately",
+            "detail": "`text.strip().lower()` is suitable only for a declared case-insensitive field. Preserve the raw value; do not apply the same transformation to passwords."
+          }
+        ]
+      },
+      {
+        "title": "Slicing and conversion",
+        "moduleIds": [
+          "m03"
+        ],
+        "items": [
+          {
+            "label": "Slice boundaries",
+            "detail": "`\"abcdef\"[1:4]` gives `\"bcd\"`: start included, stop excluded. `text[-1]` selects the last character; a single invalid index raises an error."
+          },
+          {
+            "label": "Syntax plus domain rules",
+            "detail": "`int(\"-1\")` parses successfully but does not make -1 a valid port. Validate syntax, then the permitted range and field meaning."
+          }
+        ]
+      },
+      {
+        "title": "Loops and rejected records",
+        "moduleIds": [
+          "m04"
+        ],
+        "items": [
+          {
+            "label": "Continue versus break",
+            "detail": "`continue` skips the current iteration; `break` ends the loop. Skipping one malformed row should not silently omit all subsequent evidence."
+          },
+          {
+            "label": "Reconcile inputs",
+            "detail": "Track accepted and rejected rows separately. A sum of valid counts is different from a count of accepted records, and both can belong in a report."
+          }
+        ]
+      },
+      {
+        "title": "Files and serialization",
+        "moduleIds": [
+          "m05"
+        ],
+        "items": [
+          {
+            "label": "Avoid accidental truncation",
+            "detail": "Mode `w` can overwrite existing content. Read evidence separately, write a new report and use a `with` block to close file resources."
+          },
+          {
+            "label": "Declare encoding and format",
+            "detail": "Specify `encoding=\"utf-8\"` for text. Use `json` or `csv` for their actual formats; choose binary mode when exact bytes are the evidence."
+          },
+          {
+            "label": "Verify the written report",
+            "detail": "Read back serialized output to check its format. Successful JSON parsing verifies structure, not whether the underlying facts or analysis are correct."
+          }
+        ]
+      },
+      {
+        "title": "Standard-library utilities",
+        "moduleIds": [
+          "m06"
+        ],
+        "items": [
+          {
+            "label": "Randomness for the job",
+            "detail": "Use `random` for simulations and `secrets` for security-sensitive tokens. `secrets.token_hex(16)` produces 32 hexadecimal characters; do not log the token itself."
+          },
+          {
+            "label": "Duplicate candidates",
+            "detail": "Group content by size and digest, then compare bytes when exact certainty matters. Report candidates before any deletion; matching filenames are not matching content."
+          }
+        ]
+      },
+      {
+        "title": "Functions and complete reports",
+        "moduleIds": [
+          "m07",
+          "m08"
+        ],
+        "items": [
+          {
+            "label": "Make invalid input explicit",
+            "detail": "Raise a specific `ValueError` for a violated contract. Catch only expected failures; replacing every error with zero can make broken input look legitimate."
+          },
+          {
+            "label": "Avoid shared defaults",
+            "detail": "A mutable default list is reused across calls. Prefer `None` and create the per-call collection inside the function when independent state is intended."
+          },
+          {
+            "label": "Separate responsibilities",
+            "detail": "Separate collection, parsing, aggregation and presentation. Test empty input, malformed rows and boundaries; collect only relevant environment fields."
+          }
+        ],
+        "code": "def rate(count, seconds=60):\n    if count < 0 or seconds <= 0:\n        raise ValueError('invalid count or interval')\n    return count / seconds\n\nprint(rate(30, seconds=15))  # 2.0"
+      }
+    ]
+  }
 }

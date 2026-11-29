@@ -748,5 +748,136 @@
       "term": "Inode",
       "definition": "A filesystem metadata object that describes a file independently of the directory names pointing to it."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Keep this beside a Linux investigation: preserve context, correlate independent artifacts and separate observed facts from hypotheses.",
+    "sections": [
+      {
+        "title": "Capture the system context",
+        "moduleIds": [
+          "m01",
+          "m09"
+        ],
+        "items": [
+          {
+            "label": "Evidence register",
+            "detail": "Record host, collector, UTC time, timezone, collection scope, tool version and hashes before transforming evidence. Retain untouched originals."
+          },
+          {
+            "label": "Live collection",
+            "detail": "Commands change memory and process state. Capture volatile information deliberately and record collection impact before shutdown or containment."
+          },
+          {
+            "label": "SSH policy",
+            "detail": "Compare effective settings, including drop-ins and Match sections. PasswordAuthentication=yes permits passwords; only authentication records establish actual password use."
+          }
+        ]
+      },
+      {
+        "title": "Parse and order events",
+        "moduleIds": [
+          "m02",
+          "m05"
+        ],
+        "items": [
+          {
+            "label": "Audit join",
+            "detail": "Join EXECVE, SYSCALL and related records by host, timestamp and audit event serial. Preserve original login identity separately from effective UID."
+          },
+          {
+            "label": "UTC timeline",
+            "detail": "Normalize timezone-aware timestamps before sorting. Retain original timestamps and account for clock skew, ingestion delay and missing records."
+          },
+          {
+            "label": "Query discipline",
+            "detail": "Use parsers suited to quoting and multiline records. Report rejected rows; a substring match or HTTP 200 alone does not establish compromise."
+          }
+        ]
+      },
+      {
+        "title": "Inspect files and images",
+        "moduleIds": [
+          "m03",
+          "m04"
+        ],
+        "items": [
+          {
+            "label": "Type and provenance",
+            "detail": "Validate signatures with format parsing. Record source offsets and hashes for carved objects; an extension or familiar byte sequence is insufficient."
+          },
+          {
+            "label": "Partition arithmetic",
+            "detail": "Byte offset = start sector × sector size. Sector 2048 at 512 bytes begins at 1048576; confirm the units required by each tool."
+          },
+          {
+            "label": "Recovery limits",
+            "detail": "Deleted bytes may survive; overwritten bytes cannot be reconstructed by ordinary carving. For ext4, consider journal replay even with read-only mounting."
+          }
+        ],
+        "code": "start_sector, sector_bytes = 2048, 512\nprint(start_sector * sector_bytes)  # 1048576"
+      },
+      {
+        "title": "Reconstruct account activity",
+        "moduleIds": [
+          "m06"
+        ],
+        "items": [
+          {
+            "label": "History",
+            "detail": "Shell history is partial and does not prove successful execution. Correlate authentication, audit, account and process records."
+          },
+          {
+            "label": "Persistence artifacts",
+            "detail": "Compare authorized keys, cron entries, systemd units and startup files with approved baselines. Inspect effective commands and referenced files."
+          },
+          {
+            "label": "Key identity",
+            "detail": "A fingerprint identifies a public key, not a person. A new key plus a matching login supports use, while authorization needs corroboration."
+          }
+        ]
+      },
+      {
+        "title": "Connect network and host evidence",
+        "moduleIds": [
+          "m07",
+          "m08"
+        ],
+        "items": [
+          {
+            "label": "FTP and objects",
+            "detail": "Separate FTP control and data flows. Associate exported objects with their stream, time and hash; protect any captured credentials."
+          },
+          {
+            "label": "Encrypted containers",
+            "detail": "A container hash and capture provenance remain useful when plaintext is unavailable. Do not claim guaranteed password recovery."
+          },
+          {
+            "label": "Incident sequence",
+            "detail": "Failures followed by success justify investigation. Join account, session, host and source evidence before attributing subsequent web or process activity."
+          }
+        ]
+      },
+      {
+        "title": "Interpret memory and close the case",
+        "moduleIds": [
+          "m09",
+          "m08"
+        ],
+        "items": [
+          {
+            "label": "Deleted executable",
+            "detail": "Correlate path, parent, user, start time and sockets. A deleted executable can also result from a legitimate software update."
+          },
+          {
+            "label": "Memory symbols",
+            "detail": "Match Linux memory analysis to the captured kernel and suitable symbols. Plugin failure or empty output is not reliable evidence of absence."
+          },
+          {
+            "label": "Finding format",
+            "detail": "State the observation, evidence reference, hypothesis, alternative explanation and confidence. Verify remediation through effective policy and observed behavior."
+          }
+        ]
+      }
+    ]
+  }
 }

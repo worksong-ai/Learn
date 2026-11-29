@@ -762,5 +762,134 @@
       "term": "OSINT",
       "definition": "Analysis of publicly available information with provenance and uncertainty retained."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "A desk reference for interpreting addresses, command output, passive findings and packet evidence without overstating what they prove.",
+    "sections": [
+      {
+        "title": "Numbers and transfer rates",
+        "moduleIds": [
+          "m01"
+        ],
+        "items": [
+          {
+            "label": "Same byte, different notation",
+            "detail": "Binary `00101101`, hexadecimal `2D` and decimal `45` represent the same value. Leading zeroes preserve field width, not extra information."
+          },
+          {
+            "label": "Ideal transfer time",
+            "detail": "Seconds = bytes × 8 ÷ bits per second. A 12,000,000-byte file over 24,000,000 bit/s needs at least 4 seconds before overhead."
+          },
+          {
+            "label": "Units matter",
+            "detail": "1 MB is 1,000,000 bytes; 1 MiB is 1,048,576 bytes. Keep units beside intermediate values to avoid an eightfold bits/bytes error."
+          }
+        ]
+      },
+      {
+        "title": "Address boundaries",
+        "moduleIds": [
+          "m02"
+        ],
+        "items": [
+          {
+            "label": "CIDR blocks",
+            "detail": "A /27 leaves five host bits: 32 addresses. `192.0.2.77/27` belongs to `192.0.2.64/27`, with conventional usable hosts `.65` through `.94`."
+          },
+          {
+            "label": "Private IPv4",
+            "detail": "RFC1918 ranges are `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. An address beginning with 172 is not necessarily private."
+          },
+          {
+            "label": "Scope is not trust",
+            "detail": "Loopback refers to the local host; private addressing describes allocation and routing. Neither proves identity, authorization or encryption."
+          }
+        ]
+      },
+      {
+        "title": "Services and layers",
+        "moduleIds": [
+          "m03",
+          "m09"
+        ],
+        "items": [
+          {
+            "label": "Connection sequence",
+            "detail": "DHCP supplies configuration; DNS supplies records; TCP establishes transport; TLS protects a validated connection. Application authentication and authorization are separate decisions."
+          },
+          {
+            "label": "Conventional ports",
+            "detail": "DNS commonly uses 53, HTTPS 443 and FTP control 21. Inspect protocol evidence: a familiar port does not prove which application is running."
+          },
+          {
+            "label": "Localize the failure",
+            "detail": "Cable failure suggests physical connectivity; missing routes suggest the network layer; a denied business permission belongs to application authorization."
+          }
+        ]
+      },
+      {
+        "title": "Read-only Windows checks",
+        "moduleIds": [
+          "m04"
+        ],
+        "items": [
+          {
+            "label": "Configuration",
+            "detail": "`ipconfig /all` records adapters, addressing, gateways and DNS. Include collection time because VPN and virtual interfaces can change the active path."
+          },
+          {
+            "label": "Connectivity questions",
+            "detail": "`ping` tests ICMP response, `tracert` shows responding hops and `nslookup` examines DNS. A timeout does not establish that every protocol is unavailable."
+          },
+          {
+            "label": "Process correlation",
+            "detail": "Join `netstat -ano` PIDs to contemporaneous `tasklist` output. PIDs can be reused, and a process name alone does not authenticate a binary."
+          }
+        ]
+      },
+      {
+        "title": "Passive exposure findings",
+        "moduleIds": [
+          "m05",
+          "m06"
+        ],
+        "items": [
+          {
+            "label": "Record provenance",
+            "detail": "Keep asset, source, observation time and unexpected service together. Confirm ownership against inventory; an IP registration may identify a hosting provider rather than its customer."
+          },
+          {
+            "label": "Scoped search",
+            "detail": "`site:docs.example filetype:csv` combines domain and format constraints. A missing search result does not prove privacy or complete index coverage."
+          },
+          {
+            "label": "Crawler directives",
+            "detail": "`robots.txt` requests crawler behavior; it does not enforce browser access restrictions. Protect sensitive routes with server-side authentication and authorization."
+          }
+        ]
+      },
+      {
+        "title": "Bytes and packet conclusions",
+        "moduleIds": [
+          "m07",
+          "m08"
+        ],
+        "items": [
+          {
+            "label": "Encoding versus protection",
+            "detail": "Base64 is reversible without a key. A digest compares bytes against a reference; trust in that reference must be established independently."
+          },
+          {
+            "label": "Password storage",
+            "detail": "Plain MD5 or SHA-256 is not a suitable standalone password-storage design. Dedicated password hashing needs salts and an appropriate computational cost."
+          },
+          {
+            "label": "Capture interpretation",
+            "detail": "SYN → SYN-ACK → ACK supports TCP establishment, not a successful login. Display filters hide packets from view without deleting them from the original capture."
+          }
+        ],
+        "code": "import base64\nprint(base64.b64decode('TEFCLTA3', validate=True).decode('ascii'))\n# LAB-07"
+      }
+    ]
+  }
 }

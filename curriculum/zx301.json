@@ -780,5 +780,134 @@
       "term": "Retest evidence",
       "definition": "Recorded observations showing whether a correction prevents the original issue while preserving expected behavior."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Keep each assessment claim tied to exact scope, a minimal local proof, a tested fix, and verified cleanup.",
+    "sections": [
+      {
+        "title": "Scope before discovery",
+        "moduleIds": [
+          "m01",
+          "m02"
+        ],
+        "items": [
+          {
+            "label": "Rules of engagement",
+            "detail": "Name exact targets, owners, methods, timing, exclusions, contacts, evidence handling, and stop conditions. Public visibility does not grant testing permission."
+          },
+          {
+            "label": "Range membership",
+            "detail": "`192.0.2.0/28` spans `.0` through `.15`; `.20` is outside. Numerical inclusion alone does not establish authorization."
+          },
+          {
+            "label": "TCP observations",
+            "detail": "SYN/ACK supports a listener; RST supports refusal. No observed response is ambiguous: consider filtering, loss, and capture completeness."
+          }
+        ],
+        "code": "from ipaddress import ip_address, ip_network\nscope = ip_network('192.0.2.0/28')\nprint(ip_address('192.0.2.10') in scope)  # True\nprint(ip_address('192.0.2.20') in scope)  # False"
+      },
+      {
+        "title": "Enumerate, then prove",
+        "moduleIds": [
+          "m03",
+          "m04"
+        ],
+        "items": [
+          {
+            "label": "Service claims",
+            "detail": "Preserve request, response, headers, and context. A returned version string or endpoint name is a lead, not a confirmed vulnerability."
+          },
+          {
+            "label": "Resolved boundaries",
+            "detail": "For a filesystem request, resolve symlinks and verify the resolved object remains inside the allowed root. String-prefix checks can be misleading."
+          },
+          {
+            "label": "Minimal proof",
+            "detail": "Use the designated local canary. Record preconditions, actual versus intended result, supported impact, remediation, and a focused retest."
+          }
+        ]
+      },
+      {
+        "title": "Understand session and payload context",
+        "moduleIds": [
+          "m05",
+          "m06"
+        ],
+        "items": [
+          {
+            "label": "Read versus change",
+            "detail": "In the course allowlist, `getuid`, `pwd`, and `ls` inspect context. Uploading a file or starting a process changes state and needs separate scope."
+          },
+          {
+            "label": "Connection model",
+            "detail": "Bind waits for an incoming connection; reverse initiates toward a listener. Neither label proves encryption, privilege, or exploit success."
+          },
+          {
+            "label": "Fixed-message lab",
+            "detail": "The loopback socket exercise returns `ACK:TRAINING` and then closes. It demonstrates transport direction without remote command execution."
+          }
+        ]
+      },
+      {
+        "title": "Bound impact and clean up",
+        "moduleIds": [
+          "m07"
+        ],
+        "items": [
+          {
+            "label": "Separate capabilities",
+            "detail": "Direct access, privilege escalation, and lateral movement are distinct claims. Reading one canary does not establish administrator access."
+          },
+          {
+            "label": "Graph limitation",
+            "detail": "The supplied permission graph reaches training-report but not admin-canary. Absence of a modeled path does not exclude untested mechanisms."
+          },
+          {
+            "label": "Cleanup ledger",
+            "detail": "Track created files, accounts, tasks, sessions, and configuration changes. Verify removal or restoration; never add persistence merely to strengthen a demonstration."
+          }
+        ]
+      },
+      {
+        "title": "Check the human trust boundary",
+        "moduleIds": [
+          "m08"
+        ],
+        "items": [
+          {
+            "label": "Actual hostname",
+            "detail": "Use `urlsplit(link).hostname` for structural inspection. A company name in a path or longer unrelated hostname is not an exact-host match."
+          },
+          {
+            "label": "HTTPS limitation",
+            "detail": "Transport encryption does not establish the expected organization’s identity. Verify requests through an independently known channel."
+          },
+          {
+            "label": "Consented simulation",
+            "detail": "Use approved recipients and harmless content; measure reporting and verification without collecting real passwords. This course’s URL checks make no requests."
+          }
+        ]
+      },
+      {
+        "title": "Keep web data separate from code",
+        "moduleIds": [
+          "m09"
+        ],
+        "items": [
+          {
+            "label": "Parameterized query",
+            "detail": "Bind values with `WHERE owner = ?` and a parameter tuple. The injection-shaped training input returns zero rows."
+          },
+          {
+            "label": "Authorization remains",
+            "detail": "Parameterization prevents SQL structure changes in that query; separately check whether the authenticated user may access the requested owner’s records."
+          },
+          {
+            "label": "Retest both directions",
+            "detail": "Verify the malicious-looking input is safely handled and legitimate requests still work. Review upload storage, resolved paths, and execution boundaries independently."
+          }
+        ]
+      }
+    ]
+  }
 }

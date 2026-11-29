@@ -624,5 +624,132 @@
       "term": "umask",
       "definition": "A process setting that removes permission bits from requested defaults when files are created."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Use these commands and interpretation checks when working in a disposable Linux workspace or reviewing a supplied log fixture.",
+    "sections": [
+      {
+        "title": "Workspace and file operations",
+        "moduleIds": [
+          "m01"
+        ],
+        "items": [
+          {
+            "label": "Confirm context",
+            "detail": "Run `pwd` and `ls -la` before acting. Quote paths such as `\"case notes.txt\"`; otherwise the shell can split one intended filename into multiple arguments."
+          },
+          {
+            "label": "Copy versus move",
+            "detail": "`cp` creates a copy; `mv` moves or renames. Inspect an archive before extraction and verify downloaded software provenance before execution."
+          },
+          {
+            "label": "Bound the exercise",
+            "detail": "Use `mktemp -d` for a fresh workspace. Prefer read-only package inspection before installation; an exit status is part of the result, not just printed output."
+          }
+        ]
+      },
+      {
+        "title": "Extract and aggregate logs",
+        "moduleIds": [
+          "m02"
+        ],
+        "items": [
+          {
+            "label": "Define the record format",
+            "detail": "Use `awk` fields for the declared whitespace fixture. Quoted CSV and JSON need format-aware parsers; delimiter splitting alone is insufficient."
+          },
+          {
+            "label": "Group before counting",
+            "detail": "`sort | uniq -c` aggregates repeated values because `uniq` counts adjacent runs. Retain the raw input and write derived reports separately."
+          },
+          {
+            "label": "Choose the denominator",
+            "detail": "Counts describe supplied records, not unique attackers. Missing collection data, duplicates and a wrong field selection can all change the interpretation."
+          }
+        ],
+        "code": "printf '%s\\n' 'DENY 192.0.2.7' 'ALLOW 192.0.2.8' 'DENY 192.0.2.7' | awk '$1 == \"DENY\" {print $2}' | LC_ALL=C sort | uniq -c"
+      },
+      {
+        "title": "Search names and content",
+        "moduleIds": [
+          "m03"
+        ],
+        "items": [
+          {
+            "label": "Select files",
+            "detail": "`find . -type f -name '*.log'` examines the current accessible tree. `locate` uses an index that can be stale or incomplete."
+          },
+          {
+            "label": "Select matching lines",
+            "detail": "`grep -F` treats the pattern literally; `grep -c` counts matching lines, not occurrences. Two ERROR tokens on one line contribute one matching line."
+          }
+        ]
+      },
+      {
+        "title": "Listeners and reachability",
+        "moduleIds": [
+          "m04"
+        ],
+        "items": [
+          {
+            "label": "Inspect independent layers",
+            "detail": "Compare `ip address`, `ip route`, `ss -lnt` and, where systemd exists, `systemctl status`. An active service is not proof of a reachable listener."
+          },
+          {
+            "label": "Interpret the bind address",
+            "detail": "`127.0.0.1:8000` is loopback-only. `0.0.0.0:22` binds IPv4 interfaces, but routing, filtering and authentication still determine remote access."
+          }
+        ]
+      },
+      {
+        "title": "Permissions and path access",
+        "moduleIds": [
+          "m05"
+        ],
+        "items": [
+          {
+            "label": "Decode the bits",
+            "detail": "Read=4, write=2, execute=1. File mode `640` gives owner read/write, group read and others no permissions."
+          },
+          {
+            "label": "Check effective access",
+            "detail": "Parent directories require traversal permission. Inspect ACL entries and their mask with `getfacl` when available; file mode bits may not describe the whole policy."
+          }
+        ]
+      },
+      {
+        "title": "Predictable Bash interfaces",
+        "moduleIds": [
+          "m06"
+        ],
+        "items": [
+          {
+            "label": "Validate inputs",
+            "detail": "Use `[[ -r \"$file\" ]]` before reading a file. Quote expansions; print diagnostics to stderr and return nonzero for failures."
+          },
+          {
+            "label": "Preserve outcome meaning",
+            "detail": "An unreadable log is not a healthy zero count. Keep collection failures distinct from no matching events, and map menu choices to fixed actions rather than `eval`."
+          }
+        ]
+      },
+      {
+        "title": "Character transformations",
+        "moduleIds": [
+          "m07"
+        ],
+        "items": [
+          {
+            "label": "Translate, delete, squeeze",
+            "detail": "`tr` maps individual characters; `-d` deletes and `-s` squeezes repetitions. It is not a whole-word replacement tool or a meaningful encryption method."
+          },
+          {
+            "label": "Keep record boundaries",
+            "detail": "When extracting digits, retain newlines if each line is a record. Removing separators can turn identifiers 17 and 204 into the misleading value 17204."
+          }
+        ],
+        "code": "printf 'case-17\\ncase-204\\n' | LC_ALL=C tr -cd '0-9\\n'"
+      }
+    ]
+  }
 }

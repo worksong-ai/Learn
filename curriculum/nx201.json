@@ -830,5 +830,135 @@
       "term": "Stateful firewall",
       "definition": "A firewall that tracks connection state when evaluating traffic."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Use this sequence to observe a training host, explain its traffic, and propose a bounded network control.",
+    "sections": [
+      {
+        "title": "Establish the baseline",
+        "moduleIds": [
+          "m01"
+        ],
+        "items": [
+          {
+            "label": "Identity and clock",
+            "detail": "`date -u +%FT%TZ` records UTC; `id` identifies effective user and groups. Save command, time, and output together."
+          },
+          {
+            "label": "Processes and listeners",
+            "detail": "`ps -eo pid,ppid,user,comm` shows process context; `ss -lnt` shows listening TCP sockets. A name alone does not authenticate a program."
+          },
+          {
+            "label": "Lab boundary",
+            "detail": "Record snapshot, adapter mode, routes, and shared folders. NAT or host-only labels do not establish complete isolation."
+          }
+        ]
+      },
+      {
+        "title": "Parse and automate carefully",
+        "moduleIds": [
+          "m02",
+          "m08"
+        ],
+        "items": [
+          {
+            "label": "Count the intended unit",
+            "detail": "In the fixed-format fixture, count failed records by source; three failures are not three users or proof of an attack."
+          },
+          {
+            "label": "Preserve argument boundaries",
+            "detail": "Pass filenames as `\"$1\"`; check readability and arguments. The training script returns status `2` for invalid invocation."
+          },
+          {
+            "label": "Keep evidence reproducible",
+            "detail": "Preserve original input, parser assumptions, script version, and output. Use a CSV parser for quoted CSV fields."
+          }
+        ],
+        "code": "# Existing synthetic fixture from this course\nawk '/result=fail/ {print $3}' training-auth.txt | sort | uniq -c"
+      },
+      {
+        "title": "Inspect services and discovery",
+        "moduleIds": [
+          "m03",
+          "m04"
+        ],
+        "items": [
+          {
+            "label": "Listener versus reachability",
+            "detail": "`127.0.0.1:8000` is loopback-only. Listening, routing, filtering, and application authorization are separate conditions."
+          },
+          {
+            "label": "Bound the scan",
+            "detail": "For the owned local HTTP exercise only: `nmap -sT -n -p 8000 --reason 127.0.0.1`. Record time and vantage point."
+          },
+          {
+            "label": "Interpret port states",
+            "detail": "Open indicates acceptance; closed indicates refusal; filtered leaves open-versus-closed unresolved. A banner is not a confirmed vulnerability."
+          }
+        ]
+      },
+      {
+        "title": "Read the packet evidence",
+        "moduleIds": [
+          "m05"
+        ],
+        "items": [
+          {
+            "label": "Layer order",
+            "detail": "Link frame → IP packet → TCP/UDP → application. A routed capture shows one location’s view of the connection."
+          },
+          {
+            "label": "Filters",
+            "detail": "`tcp.port == 8000` selects retained packets for display. It cannot recover packets excluded during capture."
+          },
+          {
+            "label": "Visibility limits",
+            "detail": "TLS protects application content; endpoints and timing may remain visible. Record missing segments before exporting and hashing derived objects."
+          }
+        ]
+      },
+      {
+        "title": "Evaluate authentication and sessions",
+        "moduleIds": [
+          "m06",
+          "m07",
+          "m09"
+        ],
+        "items": [
+          {
+            "label": "Correlate before attribution",
+            "detail": "Group attempts by account, source, outcome, and time. NAT and proxies mean one address can represent several actors."
+          },
+          {
+            "label": "Offline guessing",
+            "detail": "Offline comparisons bypass login throttling. Distinct salts and suitable password-hashing work parameters address different parts of the risk."
+          },
+          {
+            "label": "Session direction and impact",
+            "detail": "Reverse means the assessed host initiates toward a listener. Corroborate transcript claims with host and network evidence; one canary read proves only that read."
+          }
+        ]
+      },
+      {
+        "title": "Validate a firewall change",
+        "moduleIds": [
+          "m10"
+        ],
+        "items": [
+          {
+            "label": "Rule matrix",
+            "detail": "Specify source, destination, protocol, port, direction, action, logging, owner, and expiry before selecting product syntax."
+          },
+          {
+            "label": "State and translation",
+            "detail": "NAT is not authorization. Existing connection state may survive a policy change; test newly established flows."
+          },
+          {
+            "label": "Rollback and negative tests",
+            "detail": "Export configuration and preserve console access. Verify both intended allows and intended denies from each relevant source segment."
+          }
+        ]
+      }
+    ]
+  }
 }

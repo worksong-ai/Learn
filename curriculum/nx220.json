@@ -842,5 +842,135 @@
       "term": "False positive",
       "definition": "An alert judged not to represent the condition the detection is intended to identify."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Move from source context to a tested detection, an accountable response decision, and a clear SOC handoff.",
+    "sections": [
+      {
+        "title": "Triage the right problem",
+        "moduleIds": [
+          "m01"
+        ],
+        "items": [
+          {
+            "label": "Event → alert → incident",
+            "detail": "An observation, a detection result, and a response classification are different things. Investigation supplies the link between them."
+          },
+          {
+            "label": "Priority",
+            "detail": "Combine confidence, asset importance, privilege impact, and exposure. One unapproved privileged change can outrank hundreds of known test failures."
+          },
+          {
+            "label": "Case note",
+            "detail": "Record host, provider, UTC time, identity, action, outcome, alternative explanation, next owner, and escalation condition."
+          }
+        ]
+      },
+      {
+        "title": "Interpret network controls",
+        "moduleIds": [
+          "m02",
+          "m03"
+        ],
+        "items": [
+          {
+            "label": "Firewall decision",
+            "detail": "Preserve interface, direction, rule ID, and NAT context. A pass does not prove application success; a block does not exclude other paths."
+          },
+          {
+            "label": "IDS versus IPS",
+            "detail": "A passive IDS alert observes a match. Confirm an actual enforcement action before reporting that traffic was prevented."
+          },
+          {
+            "label": "Rule review",
+            "detail": "Read action, protocol, addresses, ports, content, SID, and revision. Test known positives and negatives; document visibility and packet-loss limits."
+          }
+        ]
+      },
+      {
+        "title": "Track identities and data health",
+        "moduleIds": [
+          "m04",
+          "m05"
+        ],
+        "items": [
+          {
+            "label": "Domain lifecycle",
+            "detail": "Link create, membership, rename, and disable events by stable target identity. Keep the acting subject separate from the affected account."
+          },
+          {
+            "label": "Approval versus execution",
+            "detail": "Compare effective membership, duration, and subsequent access with the ticket. Approval alone does not prove correct implementation."
+          },
+          {
+            "label": "Ingestion lag",
+            "detail": "Lag = ingestion time − event time. The LAB2 fixture arrives `600` seconds late; a five-minute event-time lookback can miss it."
+          }
+        ]
+      },
+      {
+        "title": "Correlate and aggregate",
+        "moduleIds": [
+          "m07",
+          "m08"
+        ],
+        "items": [
+          {
+            "label": "Count events, not lines",
+            "detail": "Group related audit records by event identifier. The four-line cross-source fixture has three unique events."
+          },
+          {
+            "label": "SPL semantics",
+            "detail": "`count` measures records; `dc(user)` counts distinct users. Filtering before aggregation changes the population being measured."
+          },
+          {
+            "label": "Alert execution",
+            "detail": "Define time window, lateness handling, deduplication key, threshold, owner, and drill-down. Validate actual field names in your deployment."
+          }
+        ],
+        "code": "index=training outcome=failure\n| stats count AS failures BY user\n| where failures >= 2"
+      },
+      {
+        "title": "Hunt and describe coverage",
+        "moduleIds": [
+          "m06",
+          "m09"
+        ],
+        "items": [
+          {
+            "label": "ATT&CK mapping",
+            "detail": "Map observed behavior, not a desired actor. One tested pattern does not establish coverage of every technique variant."
+          },
+          {
+            "label": "Telemetry prerequisites",
+            "detail": "Check Sysmon configuration, process identity, timestamps, sensor health, and retention. An excluded event type makes a negative hunt inconclusive."
+          },
+          {
+            "label": "YARA result",
+            "detail": "The training rule requires exact uppercase `TRAINING_CANARY` and size below `1024` bytes. A content match proves neither execution nor maliciousness."
+          }
+        ]
+      },
+      {
+        "title": "Respond and hand off",
+        "moduleIds": [
+          "m10"
+        ],
+        "items": [
+          {
+            "label": "Phishing sequence",
+            "detail": "Separate message delivery, click, credential submission, session creation, and endpoint execution; each needs its own evidence."
+          },
+          {
+            "label": "Decision log",
+            "detail": "Document time, evidence, owner, expected effect, validation, and rollback where relevant. Match containment to the supported exposure."
+          },
+          {
+            "label": "Recovery gate",
+            "detail": "Verify restored service, corrected access, session or credential recovery, and telemetry health. An alert stopping is not a sufficient closure criterion."
+          }
+        ]
+      }
+    ]
+  }
 }

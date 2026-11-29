@@ -83,7 +83,8 @@ Each course should have **~20 slides**. Standard slide types:
 
 - **Title slide** (slide 1): Logo icon (`<span class="logo-icon">`), `<h1>`, subtitle, tags
 - **Content slides**: `<h2>` title + layout using `two-col`, `card`, `metric-grid`, `bp-grid`, `diagram`
-- **Final slide**: "Course Complete!" with summary tags and back link to `index.html`
+- **Course review**: Completion summary and back link to `index.html`, immediately before the final reference page
+- **Final slide**: A course-specific **Cheat Sheet** with key concepts, commands, formulas and practical checks. Make it directly accessible from the course's section navigation.
 
 Only the **first slide** gets `class="slide active"`. All others get just `class="slide"`.
 
@@ -232,6 +233,7 @@ Before committing a new course:
 - [ ] Close button links to index.html
 - [ ] Mobile layout doesn't overflow
 - [ ] Code blocks are readable on both themes
+- [ ] The final slide is a useful, course-specific Cheat Sheet
 - [ ] Course added to COURSES array in index.html
 - [ ] Glossary terms added if applicable
 - [ ] No external dependencies (except glossary-terms.js)

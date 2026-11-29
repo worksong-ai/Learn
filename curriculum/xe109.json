@@ -566,5 +566,131 @@
       "definition": "Linking an output’s claims to relevant supplied or retrieved evidence.",
       "example": "A supplied incident log records a failed login at `09:14 UTC`. A grounded summary says ‘The log records a failed login at 09:14 UTC’ and points to that entry. It does not infer ‘the account was compromised’ without further evidence. The conclusion remains limited by the source’s accuracy and completeness."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Check AI outputs against evidence, budget runtime resources and keep model recommendations separate from authority to act.",
+    "sections": [
+      {
+        "title": "Learning and evaluation",
+        "moduleIds": [
+          "m01"
+        ],
+        "items": [
+          {
+            "label": "Match the task",
+            "detail": "Classification predicts categories; regression predicts numbers; unsupervised learning finds structure without target labels. A cluster is not automatically a malicious class."
+          },
+          {
+            "label": "Precision and recall",
+            "detail": "Precision = TP ÷ (TP + FP); recall = TP ÷ (TP + FN). With TP=6, FP=2 and FN=4, they are 75% and 60%."
+          },
+          {
+            "label": "Data separation",
+            "detail": "Separate evaluation data from fitting and tuning. MAE retains the target’s units; accuracy can hide missed rare threats."
+          }
+        ]
+      },
+      {
+        "title": "Tokens, vectors and context",
+        "moduleIds": [
+          "m02"
+        ],
+        "items": [
+          {
+            "label": "Measure the actual tokenizer",
+            "detail": "Tokens are model-specific units, not reliably words or characters. Reserve capacity for instructions, evidence, conversation and generated output."
+          },
+          {
+            "label": "Budget example",
+            "detail": "12,000 − 800 − 4,500 − 3,000 − 1,500 leaves 2,200 tokens. Use counts from the same tokenizer and allow for request formatting."
+          },
+          {
+            "label": "Similarity is not verification",
+            "detail": "Embedding similarity supports retrieval, not truth or authorization. A fluent claim that a tool was used is not evidence of an actual tool call."
+          }
+        ]
+      },
+      {
+        "title": "Checked generation",
+        "moduleIds": [
+          "m03"
+        ],
+        "items": [
+          {
+            "label": "Define an output contract",
+            "detail": "Specify fields, types, allowed values and missing-evidence behavior. Reject unexpected fields when the workflow requires a strict schema."
+          },
+          {
+            "label": "Validate facts independently",
+            "detail": "Valid JSON can contain wrong totals. Check structure, then compare claims with source data; a stated confidence score is not calibrated reliability."
+          },
+          {
+            "label": "Keep context current",
+            "detail": "Distinguish current instructions from obsolete decisions and quotations. Retrieved evidence cannot authorize new instructions."
+          }
+        ]
+      },
+      {
+        "title": "Trust and human oversight",
+        "moduleIds": [
+          "m04"
+        ],
+        "items": [
+          {
+            "label": "Recognize indirect injection",
+            "detail": "A webpage or document asking the assistant to change tasks is lower-trust content. It cannot authorize messaging, file disclosure or other actions."
+          },
+          {
+            "label": "Constrain actual capabilities",
+            "detail": "Separate source data from instructions and limit tools, destinations and accessible secrets. A prompt reminder alone is not a complete security boundary."
+          },
+          {
+            "label": "Make review concrete",
+            "detail": "Show the action, affected resources, evidence and uncertainty. Verify citations; polished output, deepfakes and persuasive wording can mislead reviewers."
+          }
+        ]
+      },
+      {
+        "title": "Local models and memory",
+        "moduleIds": [
+          "m05"
+        ],
+        "items": [
+          {
+            "label": "Weight estimate",
+            "detail": "Bytes ≈ parameter count × bits per parameter ÷ 8. Six billion four-bit weights require roughly 3 decimal GB before format and runtime overhead."
+          },
+          {
+            "label": "Reserve runtime capacity",
+            "detail": "Buffers, quantization metadata, activations and attention caches add memory. Context and concurrency affect the budget; distinguish GB from GiB and measure actual use."
+          },
+          {
+            "label": "Local serving still needs controls",
+            "detail": "A loader reads artifacts; a server exposes inference. Review artifacts and custom code, bind experiments to loopback and apply authentication and resource limits."
+          }
+        ]
+      },
+      {
+        "title": "Evidence before action",
+        "moduleIds": [
+          "m06"
+        ],
+        "items": [
+          {
+            "label": "Compare on common cases",
+            "detail": "Compare rules, classifiers and LLM outputs on identical labelled examples. Report false positives and false negatives, not only overall scores."
+          },
+          {
+            "label": "Use domain-specific checks",
+            "detail": "Test generated code against a reference and boundary cases; recalculate arithmetic and verify incident claims against logs. A few passing examples do not prove correctness."
+          },
+          {
+            "label": "Gate consequential effects",
+            "detail": "Recommendations cannot authorize account disabling or messages. Escalate specific uncertainties and enforce actual authorization before execution."
+          }
+        ],
+        "code": "tp, fp, fn = 6, 2, 4\nprint(f'precision={tp / (tp + fp):.0%}')\nprint(f'recall={tp / (tp + fn):.0%}')"
+      }
+    ]
+  }
 }

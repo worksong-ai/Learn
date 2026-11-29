@@ -833,5 +833,135 @@
       "term": "HMAC",
       "definition": "A keyed message-authentication construction that lets parties holding a shared secret check message integrity and origin within that trust model."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Reference the mechanics and evidence needed to assess a domain, prioritize exposure and verify controls.",
+    "sections": [
+      {
+        "title": "Subnet and domain foundations",
+        "moduleIds": [
+          "m01",
+          "m03"
+        ],
+        "items": [
+          {
+            "label": "VLSM",
+            "detail": "Allocate larger aligned blocks first. Verify containment and overlap; conventional usable IPv4 capacity is 2^(32-prefix) minus two, with special-case exceptions."
+          },
+          {
+            "label": "Boundaries",
+            "detail": "Subnets require routing and access policy to provide isolation. Record allowed source, destination, service and reason."
+          },
+          {
+            "label": "AD dependencies",
+            "detail": "DNS locates services, LDAP accesses directory data and Kerberos provides ticket authentication. Check service-record targets, reachability and time before blaming passwords."
+          }
+        ]
+      },
+      {
+        "title": "Authentication mechanisms",
+        "moduleIds": [
+          "m02"
+        ],
+        "items": [
+          {
+            "label": "Name resolution",
+            "detail": "Unexpected DNS or LLMNR/NBNS replies can steer connections. Confirm client acceptance and authentication before declaring credential exposure."
+          },
+          {
+            "label": "Credential forms",
+            "detail": "Plaintext passwords, stored hashes, challenge-responses and tickets differ. Pass-the-hash and relaying have different preconditions."
+          },
+          {
+            "label": "Protection scope",
+            "detail": "SMB signing, encryption, protected name resolution and least privilege address distinct risks. Check effective configuration and compatibility."
+          }
+        ]
+      },
+      {
+        "title": "Audit and PowerShell analysis",
+        "moduleIds": [
+          "m04",
+          "m05"
+        ],
+        "items": [
+          {
+            "label": "Event fields",
+            "detail": "4624 records successful logon; 4728 records a global security-group addition when audited. Distinguish initiating Subject from changed Member."
+          },
+          {
+            "label": "Join keys",
+            "detail": "Combine computer, event time, account identifiers and logon context. A LogonId is not a globally unique session key."
+          },
+          {
+            "label": "Object pipeline",
+            "detail": "Inspect with Get-Member, filter before formatting and compare CSV strings explicitly. Get-FileHash identifies content differences, not authorship or safety."
+          }
+        ],
+        "code": "$csv = @'\nName,Enabled\nadmin-lab,True\nretired-lab,False\n'@\n$csv | ConvertFrom-Csv | Where-Object { $_.Enabled -eq 'True' } | Select-Object -ExpandProperty Name"
+      },
+      {
+        "title": "Privilege and vulnerability validation",
+        "moduleIds": [
+          "m06",
+          "m07"
+        ],
+        "items": [
+          {
+            "label": "Nested access",
+            "detail": "Follow membership edges to privileged groups; retain the path and handle cycles. Validate ACL/delegation relationships separately."
+          },
+          {
+            "label": "Scoped inventory",
+            "detail": "Get-ADUser exposes default properties. Request needed properties explicitly, constrain the search and record the collection identity."
+          },
+          {
+            "label": "Exploit preconditions",
+            "detail": "Ports and banners are not vulnerability proof. Validate affected software, configuration, patch state and path; MS17-010 is a historical SMB case."
+          }
+        ]
+      },
+      {
+        "title": "Movement, recovery and hardening",
+        "moduleIds": [
+          "m08",
+          "m09"
+        ],
+        "items": [
+          {
+            "label": "NTLM evidence",
+            "detail": "NTLM logon plus remote-service creation supports investigation, not automatic pass-the-hash attribution. Correlate endpoint activity and authorized maintenance."
+          },
+          {
+            "label": "Recovery scope",
+            "detail": "Assess exposed credentials and domain trust material. Cleaning one workstation may not remove account or authentication-secret persistence."
+          },
+          {
+            "label": "Verify behavior",
+            "detail": "Check applied policy plus allowed/denied operations and audit delivery. Cloud-portal MFA does not automatically cover legacy network authentication."
+          }
+        ]
+      },
+      {
+        "title": "Cryptography choices",
+        "moduleIds": [
+          "m10"
+        ],
+        "items": [
+          {
+            "label": "Choose the primitive",
+            "detail": "Encoding changes representation; hashes identify content; HMAC authenticates under a shared secret; encryption protects confidentiality under its specified construction."
+          },
+          {
+            "label": "Key discipline",
+            "detail": "Use suitable libraries, protected production keys and hmac.compare_digest for authenticator comparisons. Public training keys cannot authenticate real senders."
+          },
+          {
+            "label": "Common mistakes",
+            "detail": "A replaceable unkeyed digest does not prove authorship. Store passwords with dedicated password-hashing schemes rather than bare fast hashes."
+          }
+        ]
+      }
+    ]
+  }
 }

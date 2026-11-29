@@ -889,5 +889,139 @@
       "term": "Provenance",
       "definition": "The documented origin, collection process, and transformations of evidence."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Preserve the source, calculate precisely, and corroborate each Windows forensic claim before adding it to the timeline.",
+    "sections": [
+      {
+        "title": "Preserve bytes and provenance",
+        "moduleIds": [
+          "m01"
+        ],
+        "items": [
+          {
+            "label": "Offset formula",
+            "detail": "Byte offset = logical sector number × logical sector size. LBA `8` with `512`-byte sectors starts at `4096` (`0x1000`)."
+          },
+          {
+            "label": "Acquisition record",
+            "detail": "Record device identity, method, tool version, UTC time, read errors, and hashes. Analyze protected working copies."
+          },
+          {
+            "label": "Hash meaning",
+            "detail": "Matching hashes support equality of compared byte streams; they do not establish acquisition completeness or a clean source computer."
+          }
+        ]
+      },
+      {
+        "title": "Recover without overclaiming",
+        "moduleIds": [
+          "m02",
+          "m04",
+          "m05"
+        ],
+        "items": [
+          {
+            "label": "Carve boundaries",
+            "detail": "For an exclusive end offset, length = end − start. The teaching object at `[4:19]` contains `15` bytes."
+          },
+          {
+            "label": "Carving limits",
+            "detail": "Validate format structure and fragmentation assumptions. Export names are not original paths, and recognizable headers are not complete-file proof."
+          },
+          {
+            "label": "NTFS identity",
+            "detail": "Correlate MFT record and sequence context. An unallocated entry may retain metadata while its content is overwritten, trimmed, or encrypted."
+          },
+          {
+            "label": "Hidden-content evidence",
+            "detail": "Low-bit extraction uses `value & 1`; the fixture encodes `01010001`, ASCII `Q`. High entropy alone cannot distinguish encryption from compression."
+          }
+        ]
+      },
+      {
+        "title": "Interpret metadata and artifacts",
+        "moduleIds": [
+          "m03",
+          "m07"
+        ],
+        "items": [
+          {
+            "label": "Keep time semantics",
+            "detail": "Preserve original timestamp, zone, precision, and conversion. Creation after modification can result from copying a file."
+          },
+          {
+            "label": "Separate metadata layers",
+            "detail": "MP3 ID3 author/title fields are editable embedded data; filesystem times describe another layer. Neither alone authenticates a person."
+          },
+          {
+            "label": "Corroborate actions",
+            "detail": "A download request, file creation, shortcut, and process event support different claims. Duplicate copies of one event are not independent confirmation."
+          }
+        ]
+      },
+      {
+        "title": "Connect registry and memory",
+        "moduleIds": [
+          "m06",
+          "m08"
+        ],
+        "items": [
+          {
+            "label": "Configured versus executed",
+            "detail": "A Run value identifies an autostart configuration. Seek process or logon evidence before claiming the target actually ran."
+          },
+          {
+            "label": "Registry timing",
+            "detail": "Identify hive, key, value type, and data. A key’s last-write time does not independently timestamp every value."
+          },
+          {
+            "label": "Memory context",
+            "detail": "Record capture time and symbol prerequisites. Correlate PID, parent, image, start time, and sockets; PID reuse and tool failures require caution."
+          }
+        ]
+      },
+      {
+        "title": "Read event and network evidence",
+        "moduleIds": [
+          "m09",
+          "m10"
+        ],
+        "items": [
+          {
+            "label": "Provider first",
+            "detail": "In the Security channel, `4625` concerns failed logons and `4624` successful logons. Type `3` is a network logon, not proof of an interactive desktop session."
+          },
+          {
+            "label": "Negative evidence",
+            "detail": "No file-access event is meaningful only with known audit policy, object auditing, retention, and collection coverage."
+          },
+          {
+            "label": "Resolution is not transfer",
+            "detail": "DNS query → answer → connection → application evidence are separate steps. Encrypted byte counts cannot identify a stolen document."
+          }
+        ]
+      },
+      {
+        "title": "Analyze and report the sample",
+        "moduleIds": [
+          "m11"
+        ],
+        "items": [
+          {
+            "label": "Static versus dynamic",
+            "detail": "Hashes, headers, and strings are static observations. The text `action=write_canary` does not demonstrate execution."
+          },
+          {
+            "label": "Contained observation",
+            "detail": "For approved dynamic work, control egress, credentials, shared folders, snapshots, and telemetry. One quiet run does not establish harmlessness."
+          },
+          {
+            "label": "Finding structure",
+            "detail": "State source, observation, inference, corroboration, and remaining gap. Keep originals and derived artifacts distinct; request the smallest useful next evidence set."
+          }
+        ]
+      }
+    ]
+  }
 }

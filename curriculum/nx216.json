@@ -1110,5 +1110,161 @@
       "term": "Flow log",
       "definition": "A summarized network-connection record whose fields and collection coverage depend on the provider and configuration."
     }
-  ]
+  ],
+  "cheatSheet": {
+    "intro": "Follow a connection across packets, translations, encryption boundaries and independently collected records.",
+    "sections": [
+      {
+        "title": "Addressing and visibility",
+        "moduleIds": [
+          "m01",
+          "m03"
+        ],
+        "items": [
+          {
+            "label": "IPv6",
+            "detail": "Normalize address representations before grouping. Link-local addresses need interface context; IPv6 uses ICMPv6 neighbor discovery instead of ARP."
+          },
+          {
+            "label": "Routing",
+            "detail": "The longest matching prefix wins in a simple table. Record historical routes, VLANs, VRFs and asymmetric paths."
+          },
+          {
+            "label": "Sensor scope",
+            "detail": "Document capture position, direction, loss and time. Missing traffic may reflect filtering or visibility limits."
+          }
+        ]
+      },
+      {
+        "title": "Packet analysis at the command line",
+        "moduleIds": [
+          "m02",
+          "m06"
+        ],
+        "items": [
+          {
+            "label": "Offline input",
+            "detail": "Use -r for a preserved capture. Save its hash, tool version and exact query with derived outputs."
+          },
+          {
+            "label": "Filter distinction",
+            "detail": "-Y filters decoded packets. Capture filters use different syntax and discard nonmatching traffic during collection."
+          },
+          {
+            "label": "Reassembly",
+            "detail": "Account for sequence, overlap, retransmission and loss. Associate exported objects with their originating conversation."
+          }
+        ],
+        "code": "tshark -r training-dns.pcap -Y dns -T fields -e dns.qry.name\n# The course-generated fixture returns portal.example"
+      },
+      {
+        "title": "TLS evidence",
+        "moduleIds": [
+          "m04"
+        ],
+        "items": [
+          {
+            "label": "Negotiation",
+            "detail": "Client offers are proposals; server selection describes the negotiated version. Certificate validation does not prove benign application behavior."
+          },
+          {
+            "label": "Authorized plaintext",
+            "detail": "Ephemeral TLS generally cannot be decrypted with a server private key alone. Document session-secret provenance and protect derived plaintext."
+          }
+        ]
+      },
+      {
+        "title": "Wireless and crafted fixtures",
+        "moduleIds": [
+          "m05",
+          "m07"
+        ],
+        "items": [
+          {
+            "label": "Radio identity",
+            "detail": "Compare SSID, BSSID, security mode, channel and inventory. A familiar name or MAC alone does not authenticate a network."
+          },
+          {
+            "label": "Offline construction",
+            "detail": "Packet objects and PCAP writes need not transmit traffic. Recompute dependent lengths/checksums; apparent checksum errors may reflect offloading."
+          }
+        ]
+      },
+      {
+        "title": "Email investigation",
+        "moduleIds": [
+          "m08"
+        ],
+        "items": [
+          {
+            "label": "Trusted headers",
+            "detail": "Identify the receiving gateway boundary before trusting Received or Authentication-Results. Sender-controlled headers are claims."
+          },
+          {
+            "label": "Alignment and attachments",
+            "detail": "SPF/DKIM passes for unrelated domains do not establish DMARC alignment. Decode MIME as data, hash attachments and avoid execution."
+          }
+        ]
+      },
+      {
+        "title": "Router and device state",
+        "moduleIds": [
+          "m09",
+          "m11"
+        ],
+        "items": [
+          {
+            "label": "NAT attribution",
+            "detail": "Join original and translated tuples with protocol and time. Shared public addresses and reused ports do not uniquely identify users."
+          },
+          {
+            "label": "Policy context",
+            "detail": "Read routes and ACLs in their table, direction and collection context. Network permission does not prove application authentication."
+          },
+          {
+            "label": "Cisco persistence",
+            "detail": "Compare running and startup configurations. SSH enabled does not imply Telnet disabled; inspect transports, source restrictions and AAA."
+          }
+        ]
+      },
+      {
+        "title": "IDS and cloud correlation",
+        "moduleIds": [
+          "m10",
+          "m12"
+        ],
+        "items": [
+          {
+            "label": "EVE joins",
+            "detail": "Correlate flow_id within sensor context, checking time and tuple. An alert is an observation; action=allowed does not mean benign."
+          },
+          {
+            "label": "Rule validation",
+            "detail": "Use specific protocol buffers and positive/negative fixtures. Preserve rule identifiers and revisions when reporting detections."
+          },
+          {
+            "label": "Cloud planes",
+            "detail": "Join network logs, resource history and control-plane records. ACCEPT is not successful login; sampling and publication delays limit absence claims."
+          }
+        ]
+      },
+      {
+        "title": "Tunnels and attack interpretation",
+        "moduleIds": [
+          "m13",
+          "m14"
+        ],
+        "items": [
+          {
+            "label": "Anonymity limits",
+            "detail": "A relay or VPN endpoint is not the original user or necessarily the application destination. Seek authorized endpoint evidence."
+          },
+          {
+            "label": "Mechanism before mitigation",
+            "detail": "Compare ARP changes with failover inventory and traffic spikes with baseline/impact. Verify the chosen control and application health."
+          }
+        ]
+      }
+    ]
+  }
 }
