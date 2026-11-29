@@ -4,6 +4,7 @@
 No runtime dependencies, network requests, or server are required by the courses.
 Run: python scripts/build-cybersecurity.py
 """
+import ast
 import html
 import json
 import re
@@ -322,7 +323,10 @@ def render_course(course):
       <table class="source-table"><thead><tr><th>Public module</th><th>Public topics covered</th><th>Original lesson</th></tr></thead><tbody>{rows}</tbody></table>'''
     slides.append(slide('Source and coverage record', coverage, 'sources'))
     references = '<ul class="reference-list">' + ''.join('<li>'+link(r['url'],r['title'])+'</li>' for r in c['references']) + '</ul>'
-    glossary = ''.join(f'<div class="card"><h3>{esc(g["term"])}</h3>{prose(g["definition"])}</div>' for g in c['glossary'])
+    glossary = ''
+    for g in c['glossary']:
+        example = f'<div class="notice"><strong>Example</strong>{prose(g["example"])}</div>' if g.get('example') else ''
+        glossary += f'<div class="card"><h3>{esc(g["term"])}</h3>{prose(g["definition"])}{example}</div>'
     slides.append(slide('Further study and key terms', references + '<h3 style="margin-top:28px">Key terms</h3>' + glossary, 'references'))
     complete = f'<div class="hero"><h2>Course review</h2><p>You have reached the end of the material. Use your evidence and the checks to assess your progress.</p><div class="summary-status" id="completionSummary" role="status"></div><div class="button-row"><button class="btn primary" data-jump="2">Review module progress</button><button class="btn" data-export>Export study notes</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a><a class="btn" href="index.html">All courses</a></div><p class="storage-status source-note"></p><p class="small muted">Completion records are personal study aids, not a professional certification or an assessment of workplace readiness.</p></div>'
     slides.append(slide('', complete, 'complete'))
@@ -400,7 +404,12 @@ def update_index(courses, counts):
             where=match.start()
         invitation='<div style="max-width:1200px;margin:24px auto;text-align:center;padding:18px;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg)"><a href="cybersecurity-pathway.html" style="color:var(--text);font-size:1.1rem;font-weight:600">Cybersecurity L1–L4 pathway</a><p style="margin-top:8px;color:var(--text-muted);font-size:.95rem">12 courses · 108 modules · practical labs and knowledge checks</p></div>\n'
         text=text[:where]+invitation+text[where:]
-    text=text.replace("'favicon.svg', 'claw-code-diagrams.html'", "'favicon.svg', 'claw-code-diagrams.html', 'cybersecurity-pathway.html'")
+    extra_pages = re.search(r'const EXTRA_PAGES = (\[[^\]]*\]);', text)
+    if not extra_pages:
+        raise ValueError('Offline extra pages list missing')
+    pages = list(dict.fromkeys(ast.literal_eval(extra_pages.group(1)) + ['cybersecurity-pathway.html']))
+    replacement = '[' + ', '.join(repr(page) for page in pages) + ']'
+    text = text[:extra_pages.start(1)] + replacement + text[extra_pages.end(1):]
     path.write_text(text)
 
 

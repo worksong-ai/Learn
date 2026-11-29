@@ -59,7 +59,7 @@ all visible topic headings through original teaching, with source/topic mapping.
     "rubric": [{"criterion": "What is assessed", "points": 25}],
     "solution": "Substantive model approach and expected conclusions. Rubric totals 100."
   },
-  "glossary": [{"term": "Relevant term", "definition": "Original definition"}]
+  "glossary": [{"term": "Relevant term", "definition": "Original definition", "example": "A concrete scenario, calculation or input/output showing what the term means."}]
 }
 ```
 
@@ -69,6 +69,8 @@ all visible topic headings through original teaching, with source/topic mapping.
   one worked example, one reproducible lab with solution, two distinct questions,
   and a deterministic lab check per module. Aim for 300–500 useful words/module.
 - No boilerplate repeated across modules. No empty sections, TODOs or placeholders.
+- Add a concrete `example` to each new glossary entry. The renderer displays it
+  beneath the definition; the field remains optional for existing course data.
 - No destructive commands, real credentials, real victim targeting, or live
   malware. Use loopback, documentation IPs, reserved `.test`/`.example` domains,
   synthetic logs and isolated owned lab systems. Teach attack mechanisms and
