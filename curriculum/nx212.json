@@ -65,15 +65,18 @@
       "lessons": [
         {
           "title": "Offsets and logical sectors",
-          "body": "A disk image is a sequence of bytes interpreted through a model of storage. Sectors are logical addressable units; a sector number is not a byte offset. To convert an LBA to an offset, multiply by the logical sector size. Some devices report 512-byte logical sectors while using a different physical layout, so record the acquisition tool's metadata instead of assuming a universal size."
+          "body": "A disk image is a sequence of bytes interpreted through a model of storage. Sectors are logical addressable units; a sector number is not a byte offset. To convert an LBA to an offset, multiply by the logical sector size. Some devices report 512-byte logical sectors while using a different physical layout, so record the acquisition tool's metadata instead of assuming a universal size.",
+          "concreteExample": "A disk reports 512-byte logical sectors. LBA 8 starts at `8 × 512 = 4096` bytes (0x1000). On a 4096-byte logical-sector device, the same LBA starts at 32768 bytes (0x8000). The LBA alone is insufficient."
         },
         {
           "title": "Acquisition integrity",
-          "body": "Forensic acquisition aims to preserve a reproducible representation and its provenance. Record the device, acquisition method, timestamps, tool version, errors, and cryptographic hashes. A matching hash supports byte equality between two acquired files; it does not prove the original host was uncompromised or that every hidden device area was acquired. Mounting an original read-write can alter metadata, so analyze a protected copy where possible."
+          "body": "Forensic acquisition aims to preserve a reproducible representation and its provenance. Record the device, acquisition method, timestamps, tool version, errors, and cryptographic hashes. A matching hash supports byte equality between two acquired files; it does not prove the original host was uncompromised or that every hidden device area was acquired. Mounting an original read-write can alter metadata, so analyze a protected copy where possible.",
+          "concreteExample": "Create a synthetic evidence file containing `hello` with no newline, and copy it. Both SHA-256 digests should be `2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824`. An identical digest supports equality, not completeness of the original acquisition."
         },
         {
           "title": "SSD and hexadecimal limits",
-          "body": "SSDs add complications such as TRIM, wear leveling, encryption, and controller behavior. Deleted content may no longer be recoverable even when an old file-system entry remains. Hexadecimal is simply a compact notation for bytes: an offset such as 0x200 equals 512 decimal. A hex viewer can show a signature, but a few familiar bytes do not establish that the entire object is a valid file."
+          "body": "SSDs add complications such as TRIM, wear leveling, encryption, and controller behavior. Deleted content may no longer be recoverable even when an old file-system entry remains. Hexadecimal is simply a compact notation for bytes: an offset such as 0x200 equals 512 decimal. A hex viewer can show a signature, but a few familiar bytes do not establish that the entire object is a valid file.",
+          "concreteExample": "The bytes `89 50 4E 47 0D 0A 1A 0A` match the PNG signature. A truncated eight-byte file still has that signature but is not a complete PNG. An SSD's old directory entry can similarly survive even when its data is gone."
         }
       ],
       "example": {
@@ -99,7 +102,9 @@
             "4,096"
           ],
           "explanation": "8 × 512 = 4096. The logical sector-size assumption must be recorded."
-        }
+        },
+        "solutionCode": "# PowerShell: runnable in a Windows training terminal.\n# Create only synthetic data in a new temporary directory.\n$work = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())\nNew-Item -ItemType Directory -Path $work | Out-Null\n$source = Join-Path $work 'synthetic-image.bin'\n$copy = Join-Path $work 'working-copy.bin'\n[System.IO.File]::WriteAllBytes($source, [byte[]](104,101,108,108,111))\nCopy-Item -LiteralPath $source -Destination $copy\n$lba = 8\n$sector = 512\n$offset = $lba * $sector\n\"Byte offset: $offset\"\n\"Hex offset: 0x{0:X}\" -f $offset\n$a = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash\n$b = (Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash\n\"Source SHA256: $a\"\n\"Hashes match: $($a -eq $b)\"\n# The tiny file illustrates integrity only; it is not a disk image\n# large enough to contain the worksheet's LBA 8.",
+        "solutionOutput": "Byte offset: 4096\nHex offset: 0x1000\nSource SHA256: 2CF24DBA5FB0A30E26E83B2AC5B9E29E1B161E5C1FA7425E73043362938B9824\nHashes match: True"
       },
       "quiz": [
         {
@@ -137,15 +142,18 @@
       "lessons": [
         {
           "title": "What carving recovers",
-          "body": "Carving searches raw data for patterns associated with file structures. It can recover content when directory metadata is missing, but it normally loses original names, paths, and ownership unless other evidence supplies them. A signature can occur inside another file or by coincidence. Therefore a carve is a candidate object requiring structural validation, not an automatically authenticated document."
+          "body": "Carving searches raw data for patterns associated with file structures. It can recover content when directory metadata is missing, but it normally loses original names, paths, and ownership unless other evidence supplies them. A signature can occur inside another file or by coincidence. Therefore a carve is a candidate object requiring structural validation, not an automatically authenticated document.",
+          "concreteExample": "The synthetic byte string `xxxxBEGIN:hello:ENDyyyy` contains a candidate at offset 4, length 15. Carving those bytes recovers content but not its original filename or owner."
         },
         {
           "title": "Tool assumptions and fragmentation",
-          "body": "Tools such as Binwalk identify embedded formats and offsets, while Foremost and Scalpel apply carving rules to raw data. Their output depends on signatures, maximum lengths, and assumptions about contiguous storage. Fragmentation can break those assumptions: a header and footer may belong to different objects, or the middle of a file may be elsewhere. Record the tool configuration and byte ranges used."
+          "body": "Tools such as Binwalk identify embedded formats and offsets, while Foremost and Scalpel apply carving rules to raw data. Their output depends on signatures, maximum lengths, and assumptions about contiguous storage. Fragmentation can break those assumptions: a header and footer may belong to different objects, or the middle of a file may be elsewhere. Record the tool configuration and byte ranges used.",
+          "concreteExample": "Suppose a toy image contains `BEGIN:he` in one region and `llo:END` in another, separated by unrelated bytes. A contiguous carve incorrectly includes the unrelated bytes. Record boundaries and validate the format rather than trusting a header match."
         },
         {
           "title": "Validate the derived artifact",
-          "body": "A useful recovery report separates the source image, extraction offsets, derived object hash, and validation result. Inspect format consistency and contextual metadata without executing unknown content. Compare a carving result with file-system references when available. Failed recovery can reflect overwritten content, encryption, missing segments, or a mismatched signature rule rather than deliberate destruction."
+          "body": "A useful recovery report separates the source image, extraction offsets, derived object hash, and validation result. Inspect format consistency and contextual metadata without executing unknown content. Compare a carving result with file-system references when available. Failed recovery can reflect overwritten content, encryption, missing segments, or a mismatched signature rule rather than deliberate destruction.",
+          "concreteExample": "Save the carved data to `candidate.bin` in a disposable workspace. Record source offset 4, exclusive end 19, length 15, SHA-256 and validation outcome. A second analyst can reproduce the extraction without modifying the source."
         }
       ],
       "example": {
@@ -171,7 +179,9 @@
             "fifteen"
           ],
           "explanation": "The range is [4,19), so length is 19 − 4 = 15 bytes."
-        }
+        },
+        "solutionCode": "# Python 3: save as carve_demo.py and run python carve_demo.py\nimport hashlib\nblob = b'xxxxBEGIN:hello:ENDyyyy'\nstart = blob.index(b'BEGIN:')\nend = blob.index(b':END', start) + len(b':END')\ncarved = blob[start:end]\nprint('Start:', start)\nprint('Exclusive end:', end)\nprint('Length:', len(carved))\nprint('Content:', carved.decode())\nprint('SHA256:', hashlib.sha256(carved).hexdigest())\n# Test a second candidate with no ending marker.\nextra = blob + b'BEGIN:unfinished'\nsecond = extra.index(b'BEGIN:', end)\nprint('Second start:', second)\nprint('Closing marker found:', extra.find(b':END', second) != -1)",
+        "solutionOutput": "Start: 4\nExclusive end: 19\nLength: 15\nContent: BEGIN:hello:END\nSHA256: ec209d3e58a0657886aea22f404a60d76e75202e477471d59fe4abf1951e5d5e\nSecond start: 23\nClosing marker found: False"
       },
       "quiz": [
         {
@@ -209,15 +219,18 @@
       "lessons": [
         {
           "title": "Metadata has several layers",
-          "body": "Metadata can describe a file at several layers. A file system records attributes such as names, sizes, and timestamps, while an MP3 may contain ID3 tags and a photograph may contain embedded camera or location information. Copying a file can change file-system times while leaving embedded fields unchanged. Neither layer is automatically authoritative, and applications can rewrite both."
+          "body": "Metadata can describe a file at several layers. A file system records attributes such as names, sizes, and timestamps, while an MP3 may contain ID3 tags and a photograph may contain embedded camera or location information. Copying a file can change file-system times while leaving embedded fields unchanged. Neither layer is automatically authoritative, and applications can rewrite both.",
+          "concreteExample": "An MP3 has filesystem creation time November 3 and modification time November 2, while its embedded ID3 title is Interview Practice. A copy can preserve modification time while assigning a new creation time; the title does not identify the recording date."
         },
         {
           "title": "Preserve time semantics",
-          "body": "Tools that extract metadata help reveal these layers, but interpretation needs provenance. Save the original value, time zone, precision, tool version, and any normalization applied. A displayed local time may be converted from UTC or may have no time-zone information at all. Do not silently merge those cases into a single apparently precise timeline."
+          "body": "Tools that extract metadata help reveal these layers, but interpretation needs provenance. Save the original value, time zone, precision, tool version, and any normalization applied. A displayed local time may be converted from UTC or may have no time-zone information at all. Do not silently merge those cases into a single apparently precise timeline.",
+          "concreteExample": "A log timestamp `2026-11-03T10:00:00+02:00` represents `08:00:00Z`. A separate timestamp `2026-11-03 10:00:00` has no stated zone; it must remain ambiguous until the source convention is established."
         },
         {
           "title": "Corroborate editable fields",
-          "body": "Metadata supports hypotheses when corroborated. An author field is a user-editable string, not proof of who wrote a document. A geolocation field may be absent, copied, or altered. Compare metadata with file-system records, application history, and independent logs. When reporting contradictions, preserve both observations and explain plausible causes instead of choosing the convenient timestamp."
+          "body": "Metadata supports hypotheses when corroborated. An author field is a user-editable string, not proof of who wrote a document. A geolocation field may be absent, copied, or altered. Compare metadata with file-system records, application history, and independent logs. When reporting contradictions, preserve both observations and explain plausible causes instead of choosing the convenient timestamp.",
+          "concreteExample": "An embedded author field says Alice but the authenticated upload record shows account bob. These facts can coexist: Alice could be a template author, or the field could have been edited. Neither alone proves who authored the content."
         }
       ],
       "example": {
@@ -244,7 +257,9 @@
             "3 November 2026"
           ],
           "explanation": "Filesystem.CreatedUtc is 2026-11-03T08:00:00Z; this does not establish recording time."
-        }
+        },
+        "solutionCode": "# PowerShell: analyze synthetic exported fields.\n$record = [pscustomobject]@{\n  File = 'interview.mp3'\n  ModifiedUtc = '2026-11-02T10:00:00Z'\n  CreatedUtc = '2026-11-03T08:00:00Z'\n  Artist = 'Training Artist'\n  Title = 'Interview Practice'\n}\n$m = [DateTimeOffset]::Parse($record.ModifiedUtc)\n$c = [DateTimeOffset]::Parse($record.CreatedUtc)\n\"File: $($record.File)\"\n\"Created (UTC): $($c.UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ssZ'))\"\n\"Modified (UTC): $($m.UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ssZ'))\"\n\"Creation after modification: $($c -gt $m)\"\n\"Difference in hours: $(($c - $m).TotalHours)\"\n\"ID3 artist: $($record.Artist)\"\n\"ID3 title: $($record.Title)\"\n# Optional for a real approved copy, with ExifTool installed:\n# exiftool -G1 -a -s .\\interview.mp3\n# This command is illustrative and needs an actual file.",
+        "solutionOutput": "File: interview.mp3\nCreated (UTC): 2026-11-03T08:00:00Z\nModified (UTC): 2026-11-02T10:00:00Z\nCreation after modification: True\nDifference in hours: 22\nID3 artist: Training Artist\nID3 title: Interview Practice"
       },
       "quiz": [
         {
@@ -282,15 +297,18 @@
       "lessons": [
         {
           "title": "Hiding versus encoding",
-          "body": "Steganography conceals a message within another carrier. Encoding changes representation, compression reduces redundancy, and encryption protects intelligibility using a key. A file can combine all four. High entropy alone cannot distinguish encrypted data from compressed media, and an unusual file size does not prove a hidden message. Establish a comparison baseline appropriate to the format."
+          "body": "Steganography conceals a message within another carrier. Encoding changes representation, compression reduces redundancy, and encryption protects intelligibility using a key. A file can combine all four. High entropy alone cannot distinguish encrypted data from compressed media, and an unusual file size does not prove a hidden message. Establish a comparison baseline appropriate to the format.",
+          "concreteExample": "The bytes for `hello` can be represented as Base64 `aGVsbG8=`; that is encoding, not encryption. A compressed photograph may have high entropy without containing a hidden message."
         },
         {
           "title": "Carrier structure and tooling",
-          "body": "Analysis can compare structural boundaries, appended bytes, metadata, and statistical characteristics. Automated carving may find embedded objects, but a valid container can legitimately hold multiple components. Tools such as Steghide use supported carriers and can protect embedded content with a password; StegSeek illustrates specialized recovery workflows. The tool's result still needs a documented carrier, method, and output hash."
+          "body": "Analysis can compare structural boundaries, appended bytes, metadata, and statistical characteristics. Automated carving may find embedded objects, but a valid container can legitimately hold multiple components. Tools such as Steghide use supported carriers and can protect embedded content with a password; StegSeek illustrates specialized recovery workflows. The tool's result still needs a documented carrier, method, and output hash.",
+          "concreteExample": "A synthetic parser reports an embedded object at offset 1024 in a container. Before calling it hidden, check whether that offset corresponds to a legitimate thumbnail or attachment declared by the container format."
         },
         {
           "title": "A benign bit-level demonstration",
-          "body": "Use benign markers to practice. A simple least-significant-bit exercise demonstrates that changing small numerical values can encode a bit string without producing an obvious visual difference. This does not implement a secure hiding system. In investigations, avoid declaring a file harmless because one tool found nothing; report the tests performed and their limits."
+          "body": "Use benign markers to practice. A simple least-significant-bit exercise demonstrates that changing small numerical values can encode a bit string without producing an obvious visual difference. This does not implement a secure hiding system. In investigations, avoid declaring a file harmless because one tool found nothing; report the tests performed and their limits.",
+          "concreteExample": "Eight sample values 100,101,102,103,104,104,106,107 have low bits `01010001`. This corresponds to decimal 81, character Q. This is an intentionally tiny benign fixture, not a general detector."
         }
       ],
       "example": {
@@ -316,7 +334,9 @@
             "q"
           ],
           "explanation": "01010001 is decimal 81 and uppercase ASCII Q."
-        }
+        },
+        "solutionCode": "# Python 3: save as bits_demo.py and run python bits_demo.py\nsamples = [100, 101, 102, 103, 104, 104, 106, 107]\nfor value in samples:\n    print(f'{value}: low bit = {value & 1}')\nbits = ''.join(str(value & 1) for value in samples)\nnumber = int(bits, 2)\nprint('Bits:', bits)\nprint('Decimal:', number)\nprint('Hex:', hex(number))\nprint('ASCII:', chr(number))",
+        "solutionOutput": "100: low bit = 0\n101: low bit = 1\n102: low bit = 0\n103: low bit = 1\n104: low bit = 0\n104: low bit = 0\n106: low bit = 0\n107: low bit = 1\nBits: 01010001\nDecimal: 81\nHex: 0x51\nASCII: Q"
       },
       "quiz": [
         {
@@ -354,15 +374,18 @@
       "lessons": [
         {
           "title": "NTFS record structure",
-          "body": "NTFS maintains file records in the Master File Table and uses attributes to describe names, timestamps, data, and other properties. Some content can reside inside its record; larger content may use external clusters referenced by runs. A directory listing is a convenient view, while a forensic parser can expose additional record-level evidence. A filename alone is not a stable identity because names can change and records can be reused."
+          "body": "NTFS maintains file records in the Master File Table and uses attributes to describe names, timestamps, data, and other properties. Some content can reside inside its record; larger content may use external clusters referenced by runs. A directory listing is a convenient view, while a forensic parser can expose additional record-level evidence. A filename alone is not a stable identity because names can change and records can be reused.",
+          "concreteExample": "A synthetic MFT export contains record 41, sequence 3, name `report.txt`, in use. A later export shows record 41, sequence 4, name `new.txt`. Record number alone is not enough to identify the same file across snapshots."
         },
         {
           "title": "Deletion and recoverability",
-          "body": "Deletion usually changes allocation and metadata before all old content disappears. Subsequent writes, TRIM, encryption, and fragmentation affect recoverability. File-system timestamps have different semantics and can be altered; compare their sources rather than assuming one universal creation time. Journaling artifacts may help describe changes but retention and implementation limits mean they are not a complete historical ledger."
+          "body": "Deletion usually changes allocation and metadata before all old content disappears. Subsequent writes, TRIM, encryption, and fragmentation affect recoverability. File-system timestamps have different semantics and can be altered; compare their sources rather than assuming one universal creation time. Journaling artifacts may help describe changes but retention and implementation limits mean they are not a complete historical ledger.",
+          "concreteExample": "Record 42 is unallocated, named `old-note.txt`, with size 300. If its former clusters were reused, the old name could remain but its original bytes could be unavailable. Metadata is not recovered content."
         },
         {
           "title": "Correlate records and content",
-          "body": "FTK and other forensic tools can navigate acquired images and export records. Keep the image protected and save tool versions and export settings. Use record references and sequence information where available to avoid combining evidence from reused records. Correlate content, metadata, and journal observations before reconstructing a user's activity."
+          "body": "FTK and other forensic tools can navigate acquired images and export records. Keep the image protected and save tool versions and export settings. Use record references and sequence information where available to avoid combining evidence from reused records. Correlate content, metadata, and journal observations before reconstructing a user's activity.",
+          "concreteExample": "A hypothetical journal entry references record 41 sequence 3 and reports a rename. Compare it to that exact record reference and timestamp, not record 41 sequence 4. Preserve the source image and exported record identifiers."
         }
       ],
       "example": {
@@ -388,7 +411,9 @@
             "record 42"
           ],
           "explanation": "Record 42 has InUse=no."
-        }
+        },
+        "solutionCode": "# PowerShell: parse a synthetic NTFS-style export, not a real MFT.\n$rows = @'\nRecord,Sequence,InUse,Name,LogicalBytes\n41,3,yes,report.txt,1200\n42,1,no,old-note.txt,300\n43,7,yes,image.png,4096\n'@ | ConvertFrom-Csv\n$deleted = $rows | Where-Object InUse -eq 'no'\nforeach ($r in $deleted) {\n  \"Record: $($r.Record) Sequence: $($r.Sequence)\"\n  \"Name: $($r.Name)\"\n  \"Reported logical bytes: $($r.LogicalBytes)\"\n  \"Content recovery: not attempted\"\n}\n# Optional read-only inspection of a real acquired copy requires\n# an NTFS forensic parser and a properly acquired source image.",
+        "solutionOutput": "Record: 42 Sequence: 1\nName: old-note.txt\nReported logical bytes: 300\nContent recovery: not attempted"
       },
       "quiz": [
         {
@@ -426,15 +451,18 @@
       "lessons": [
         {
           "title": "Hives, keys, and value scope",
-          "body": "The Windows Registry organizes configuration in hives, keys, and values. System hives and user-specific hives serve different scopes; NTUSER.DAT is associated with a user profile rather than the machine as a whole. A key's last-write time generally refers to the key, not an independent timestamp for every value. A forensic export should preserve the hive, path, value type, data, and parser context."
+          "body": "The Windows Registry organizes configuration in hives, keys, and values. System hives and user-specific hives serve different scopes; NTUSER.DAT is associated with a user profile rather than the machine as a whole. A key's last-write time generally refers to the key, not an independent timestamp for every value. A forensic export should preserve the hive, path, value type, data, and parser context.",
+          "concreteExample": "A synthetic NTUSER.DAT hive contains a value `TrainingHelper` under a user-level Run key. The value points to a training executable. The key timestamp belongs to the key, and the hive scope is userA, not every user."
         },
         {
           "title": "Configuration is not execution",
-          "body": "Account and authentication artifacts can describe configuration or history, but the meaning depends on the exact location and Windows version. Do not infer a login merely because a profile hive exists. Likewise, an autostart entry can indicate a configured launch path without proving that it executed. Pair the registry observation with process creation, file existence, service, or logon records."
+          "body": "Account and authentication artifacts can describe configuration or history, but the meaning depends on the exact location and Windows version. Do not infer a login merely because a profile hive exists. Likewise, an autostart entry can indicate a configured launch path without proving that it executed. Pair the registry observation with process creation, file existence, service, or logon records.",
+          "concreteExample": "An exported autostart setting names `C:\\Training\\helper.exe`, but no process event exists in the supplied dataset. The configuration is observed; the execution remains unknown. Look for a matching process start, identity and time."
         },
         {
           "title": "Investigate the launch mechanism",
-          "body": "Persistence analysis is strongest when it answers a concrete question: what mechanism would launch which program under which identity and trigger? Inspect the target path, signature, ownership, and change timeline in a preserved copy. Legitimate software also uses autostart locations, so prevalence and approved deployment records can explain otherwise suspicious values. Registry changes on an original system can destroy useful evidence."
+          "body": "Persistence analysis is strongest when it answers a concrete question: what mechanism would launch which program under which identity and trigger? Inspect the target path, signature, ownership, and change timeline in a preserved copy. Legitimate software also uses autostart locations, so prevalence and approved deployment records can explain otherwise suspicious values. Registry changes on an original system can destroy useful evidence.",
+          "concreteExample": "Suppose deployment records show the same signed helper on 500 approved lab machines. That can explain an autostart entry. Verify the actual file hash, path and signer against the approved package before concluding that the entry is benign."
         }
       ],
       "example": {
@@ -460,7 +488,9 @@
             "traininghelper"
           ],
           "explanation": "The Run key contains the value TrainingHelper pointing to the training path."
-        }
+        },
+        "solutionCode": "# PowerShell: analyze a fictional export, without changing the Registry.\n$entry = [pscustomobject]@{\n  Hive = 'userA-NTUSER.DAT'\n  Key = 'Software\\Microsoft\\Windows\\CurrentVersion\\Run'\n  Name = 'TrainingHelper'\n  Data = 'C:\\Training\\helper.exe'\n  KeyLastWriteUtc = '2026-11-01T09:10:00Z'\n}\n$entry | Format-List\n\"Process event supplied: False\"\n# Optional read-only query of the current user's own lab registry:\n# Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -ErrorAction SilentlyContinue\n# The live registry is different from the synthetic export.",
+        "solutionOutput": "Hive            : userA-NTUSER.DAT\nKey             : Software\\Microsoft\\Windows\\CurrentVersion\\Run\nName            : TrainingHelper\nData            : C:\\Training\\helper.exe\nKeyLastWriteUtc : 2026-11-01T09:10:00Z\n\nProcess event supplied: False"
       },
       "quiz": [
         {
@@ -498,15 +528,18 @@
       "lessons": [
         {
           "title": "Application traces differ",
-          "body": "Windows applications leave many traces: browser history and downloads, caches, shortcut files, recent-item lists, temporary files, and application databases. These artifacts have different meanings. A download record may document an attempted transfer; it may not establish that the file completed or ran. An application can create traces automatically, so distinguish a software observation from a deliberate user decision."
+          "body": "Windows applications leave many traces: browser history and downloads, caches, shortcut files, recent-item lists, temporary files, and application databases. These artifacts have different meanings. A download record may document an attempted transfer; it may not establish that the file completed or ran. An application can create traces automatically, so distinguish a software observation from a deliberate user decision.",
+          "concreteExample": "Browser history shows a download request at 08:00, and the filesystem shows `training.zip` at 08:01. A later text-editor process opens `notes.txt`. These records support archive acquisition and separate text-file access, not archive execution."
         },
         {
           "title": "Snapshots and extraction tools",
-          "body": "Volume Shadow Copies can preserve earlier file states, but their presence and retention depend on system configuration and storage pressure. NirSoft utilities and specialized parsers can extract targeted artifacts; exports should retain source path, record identifiers, time conventions, and tool version. Do not let a convenient tool summary erase the underlying provenance."
+          "body": "Volume Shadow Copies can preserve earlier file states, but their presence and retention depend on system configuration and storage pressure. NirSoft utilities and specialized parsers can extract targeted artifacts; exports should retain source path, record identifiers, time conventions, and tool version. Do not let a convenient tool summary erase the underlying provenance.",
+          "concreteExample": "A fictional shadow copy from Monday contains version A of a document; the current filesystem contains version B. A missing Tuesday snapshot does not prove no Tuesday changes occurred: the snapshot schedule or retention may explain the gap."
         },
         {
           "title": "Build independent corroboration",
-          "body": "Network-related traces and traces of security tools can support a timeline, but software installed for administration may resemble attacker tooling. Correlate at least two independent artifact classes when making consequential claims. A timeline should show event time, collection time, source, entity, and confidence. Duplicate records from one upstream source are not independent corroboration."
+          "body": "Network-related traces and traces of security tools can support a timeline, but software installed for administration may resemble attacker tooling. Correlate at least two independent artifact classes when making consequential claims. A timeline should show event time, collection time, source, entity, and confidence. Duplicate records from one upstream source are not independent corroboration.",
+          "concreteExample": "A browser export and a duplicate dashboard derived from that same export are one evidence source. A filesystem creation record from an independently acquired image adds a different artifact class and stronger corroboration."
         }
       ],
       "example": {
@@ -532,7 +565,9 @@
             "four"
           ],
           "explanation": "Download request, file creation, shortcut reference, and process open are four listed observations."
-        }
+        },
+        "solutionCode": "# PowerShell: build a timeline from synthetic records.\n$events = @'\nTime,Source,Observation\n08:05,process log,text-editor.exe opened notes.txt\n08:01,filesystem,training.zip created\n08:00,browser,download requested /training.zip\n08:04,shortcut,C:\\Training\\notes.txt referenced\n'@ | ConvertFrom-Csv\n$events | Sort-Object Time | Format-Table -AutoSize\n\"Event count: $(@($events).Count)\"\n\"Archive execution event supplied: False\"",
+        "solutionOutput": "Time  Source      Observation\n----  ------      -----------\n08:00 browser     download requested /training.zip\n08:01 filesystem  training.zip created\n08:04 shortcut    C:\\Training\\notes.txt referenced\n08:05 process log text-editor.exe opened notes.txt\n\nEvent count: 4\nArchive execution event supplied: False"
       },
       "quiz": [
         {
@@ -570,15 +605,18 @@
       "lessons": [
         {
           "title": "A volatile snapshot",
-          "body": "Memory captures volatile system state that may not survive shutdown, including process structures, command lines, mapped code, and some network information. Acquisition itself changes the running system and produces a snapshot at a particular time. Record the capture method, host time, tool version, and known limitations. The absence of an artifact from one dump does not prove that it never existed."
+          "body": "Memory captures volatile system state that may not survive shutdown, including process structures, command lines, mapped code, and some network information. Acquisition itself changes the running system and produces a snapshot at a particular time. Record the capture method, host time, tool version, and known limitations. The absence of an artifact from one dump does not prove that it never existed.",
+          "concreteExample": "A process exists at 09:05 but exits at 09:05:40; the memory image is acquired at 09:06. A later process list may omit it even though an earlier process-creation log records it."
         },
         {
           "title": "Symbols and plugin prerequisites",
-          "body": "Volatility 3 interprets memory using layers, symbols, and plugins. Correct operating-system information and matching symbols are essential; a plugin failure can reflect an unsupported image or symbol problem rather than absence of evidence. Process enumeration methods can expose different structures, so compare results and investigate discrepancies. A suspicious parent-child relationship is a lead, not a verdict."
+          "body": "Volatility 3 interprets memory using layers, symbols, and plugins. Correct operating-system information and matching symbols are essential; a plugin failure can reflect an unsupported image or symbol problem rather than absence of evidence. Process enumeration methods can expose different structures, so compare results and investigate discrepancies. A suspicious parent-child relationship is a lead, not a verdict.",
+          "concreteExample": "In a training case, a Volatility plugin reports a missing symbol table rather than returning a process list. Mark the analysis as failed or incomplete. Do not interpret an error as zero processes found."
         },
         {
           "title": "Correlate process and network evidence",
-          "body": "Command-line history, process start times, and network objects become stronger when correlated with disk and event logs. Processes can exit before capture, PIDs can be reused, and timestamps can have different precision. Avoid collecting or displaying unnecessary secrets from memory. For this course, analyze a synthetic plugin-style export, with optional real-image practice restricted to a consenting, owned lab system."
+          "body": "Command-line history, process start times, and network objects become stronger when correlated with disk and event logs. Processes can exit before capture, PIDs can be reused, and timestamps can have different precision. Avoid collecting or displaying unnecessary secrets from memory. For this course, analyze a synthetic plugin-style export, with optional real-image practice restricted to a consenting, owned lab system.",
+          "concreteExample": "The synthetic process tree is explorer.exe (400) → text-editor.exe (800) → training-tool.exe (900). A socket export associates PID 900 with 192.0.2.90:443. Correlate with the process start time and executable hash; the socket alone does not establish intent."
         }
       ],
       "example": {
@@ -604,7 +642,9 @@
             "PID 900"
           ],
           "explanation": "The connection export explicitly associates the socket with PID 900."
-        }
+        },
+        "solutionCode": "# PowerShell: correlate synthetic memory-parser exports.\n$processes = @'\nPID,PPID,Image,StartedUtc\n400,100,explorer.exe,09:00:00\n800,400,text-editor.exe,09:05:00\n900,800,training-tool.exe,09:05:03\n'@ | ConvertFrom-Csv\n$connection = [pscustomobject]@{PID='900'; Destination='192.0.2.90:443'; Time='09:05:04'}\n$byPid = @{}\nforeach ($p in $processes) { $byPid[$p.PID] = $p }\n\"Connection owner: $($connection.PID) -> $($connection.Destination)\"\n$current = $connection.PID\nwhile ($byPid.ContainsKey($current)) {\n  $p = $byPid[$current]\n  \"$($p.PID) $($p.Image) parent=$($p.PPID)\"\n  $current = $p.PPID\n}\n# Optional on an authorized lab memory image with Volatility 3:\n# vol -f memory.raw windows.pslist.PsList\n# vol -f memory.raw windows.netscan.NetScan\n# Plugin availability/symbol requirements vary by installation.",
+        "solutionOutput": "Connection owner: 900 -> 192.0.2.90:443\n900 training-tool.exe parent=800\n800 text-editor.exe parent=400\n400 explorer.exe parent=100"
       },
       "quiz": [
         {
@@ -642,15 +682,18 @@
       "lessons": [
         {
           "title": "Provider and event semantics",
-          "body": "An event ID has meaning within its provider and channel. Windows Security event 4624 describes a successful logon under relevant audit conditions, while 4625 concerns failed logons; Sysmon uses a different ID space. Read fields such as account, logon type, source address, host, and record time instead of reducing an event to its number. A network logon is not automatically an interactive desktop session."
+          "body": "An event ID has meaning within its provider and channel. Windows Security event 4624 describes a successful logon under relevant audit conditions, while 4625 concerns failed logons; Sysmon uses a different ID space. Read fields such as account, logon type, source address, host, and record time instead of reducing an event to its number. A network logon is not automatically an interactive desktop session.",
+          "concreteExample": "Security event 4624 with LogonType 3 is a successful network logon; LogonType 10 describes RemoteInteractive logon. Sysmon event 1, by contrast, describes process creation. Always retain provider, channel and fields."
         },
         {
           "title": "Audit policy determines visibility",
-          "body": "Audit policy determines which categories are recorded. Object-access events may also require object-specific auditing, and collection agents can filter or lose events. System configuration events can help explain a visibility change, but local administrative rights and retention affect trust. Preserve raw event records and document the effective policy and collection path whenever feasible."
+          "body": "Audit policy determines which categories are recorded. Object-access events may also require object-specific auditing, and collection agents can filter or lose events. System configuration events can help explain a visibility change, but local administrative rights and retention affect trust. Preserve raw event records and document the effective policy and collection path whenever feasible.",
+          "concreteExample": "A host has successful logon auditing enabled but no configured file-access auditing for the training folder. Seeing 4624 without a file-access event cannot establish that no file was opened."
         },
         {
           "title": "Correlate without overclaiming",
-          "body": "Use time windows and identifiers to correlate events without overjoining unrelated sessions. A login success after failures is an investigation lead, while account changes, process activity, and resource access help establish impact. Normalize clocks while retaining original timestamps. A missing event can result from disabled auditing, overwritten logs, collection failure, or a different activity path."
+          "body": "Use time windows and identifiers to correlate events without overjoining unrelated sessions. A login success after failures is an investigation lead, while account changes, process activity, and resource access help establish impact. Normalize clocks while retaining original timestamps. A missing event can result from disabled auditing, overwritten logs, collection failure, or a different activity path.",
+          "concreteExample": "Two failures for lee at 10:00:01 and 10:00:02 followed by a type-3 success at 10:00:05 from the same source create a lead. Match Logon ID and host where applicable before tying subsequent activity to that session."
         }
       ],
       "example": {
@@ -676,7 +719,9 @@
             "two"
           ],
           "explanation": "The two 4625 records precede the 4624 record."
-        }
+        },
+        "solutionCode": "# PowerShell: reproducible Security-event analysis on a synthetic export.\n$events = @'\nTime,HostName,Id,User,Source,LogonType\n10:00:01,LAB1,4625,lee,192.0.2.7,\n10:00:02,LAB1,4625,lee,192.0.2.7,\n10:00:05,LAB1,4624,lee,192.0.2.7,3\n'@ | ConvertFrom-Csv\n$failed = @($events | Where-Object Id -eq '4625')\n$success = @($events | Where-Object Id -eq '4624')\n\"Failures: $($failed.Count)\"\n\"Successes: $($success.Count)\"\n$success | Format-Table Time,HostName,User,Source,LogonType\n# Optional read-only Windows Security log query on an authorized lab VM\n# (requires appropriate access; results depend on audit policy):\n# Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624,4625} -MaxEvents 20",
+        "solutionOutput": "Failures: 2\nSuccesses: 1\n\nTime     HostName User Source    LogonType\n----     -------- ---- ------    ---------\n10:00:05 LAB1     lee  192.0.2.7 3"
       },
       "quiz": [
         {
@@ -714,15 +759,18 @@
       "lessons": [
         {
           "title": "Different network observations",
-          "body": "Host-level network evidence can include resolver cache entries, connection objects, firewall logs, browser records, and packet captures. Each source answers a different question. A DNS query shows an attempt to resolve a name; it does not by itself prove that a connection was made. A connection log shows communication metadata, while a payload capture may reveal application data if it was visible and collected."
+          "body": "Host-level network evidence can include resolver cache entries, connection objects, firewall logs, browser records, and packet captures. Each source answers a different question. A DNS query shows an attempt to resolve a name; it does not by itself prove that a connection was made. A connection log shows communication metadata, while a payload capture may reveal application data if it was visible and collected.",
+          "concreteExample": "At 11:00:00 a DNS query requests `updates.training.test`; a response maps it to 192.0.2.60. A separate connection record at 11:00:02 shows TCP/443 to that address. The second observation is stronger evidence of communication than the query alone."
         },
         {
           "title": "Names and reputation need context",
-          "body": "DNS names can change addresses, share hosting, or be queried by background services. Dark-web or Tor-related indicators need context: access to an anonymity network is not itself proof of criminal activity. Preserve the original indicator and observation time, and use reputation as enrichment rather than a substitute for local evidence. Avoid visiting suspicious destinations from an investigator workstation."
+          "body": "DNS names can change addresses, share hosting, or be queried by background services. Dark-web or Tor-related indicators need context: access to an anonymity network is not itself proof of criminal activity. Preserve the original indicator and observation time, and use reputation as enrichment rather than a substitute for local evidence. Avoid visiting suspicious destinations from an investigator workstation.",
+          "concreteExample": "A shared hosting address may serve two unrelated domains. A reputation alert for the address is enrichment, not attribution of all connections to one domain or malicious service. Check the observed DNS answer, time, process and available TLS metadata."
         },
         {
           "title": "Export content with provenance",
-          "body": "When extracting a file from a capture, record the stream, offsets or export method, hash, and any missing-data warning. Never execute the exported object merely to identify it. Compare its metadata with endpoint file and process records. An incomplete capture may prevent size or content conclusions even when a connection is clearly visible."
+          "body": "When extracting a file from a capture, record the stream, offsets or export method, hash, and any missing-data warning. Never execute the exported object merely to identify it. Compare its metadata with endpoint file and process records. An incomplete capture may prevent size or content conclusions even when a connection is clearly visible.",
+          "concreteExample": "An authorized local capture contains a benign HTTP object. After export, record the capture hash, stream identifier, extraction method, exported bytes and SHA-256. If segments were missing, report the export as potentially incomplete."
         }
       ],
       "example": {
@@ -748,7 +796,9 @@
             "443/tcp"
           ],
           "explanation": "The fixture shows LAB1 connecting to 192.0.2.60:443."
-        }
+        },
+        "solutionCode": "# PowerShell: correlate a synthetic DNS answer and TCP record.\n$dns = [pscustomobject]@{Time='11:00:01'; Name='updates.training.test'; Address='192.0.2.60'}\n$flow = [pscustomobject]@{Time='11:00:02'; Destination='192.0.2.60'; Port=443; ObservedTlsBytes=2048}\n\"Name: $($dns.Name)\"\n\"Destination: $($flow.Destination):$($flow.Port)\"\n\"Address match: $($dns.Address -eq $flow.Destination)\"\n\"Observed TLS bytes: $($flow.ObservedTlsBytes)\"\n\"Decrypted content supplied: False\"\n# Optional read-only query of your own lab's local state:\n# Get-NetTCPConnection | Select-Object -First 10 LocalAddress,LocalPort,RemoteAddress,RemotePort,State,OwningProcess\n# Get-DnsClientCache | Select-Object -First 10 Entry,Data\n# These are current live observations, not the fictional fixture.",
+        "solutionOutput": "Name: updates.training.test\nDestination: 192.0.2.60:443\nAddress match: True\nObserved TLS bytes: 2048\nDecrypted content supplied: False"
       },
       "quiz": [
         {
@@ -786,15 +836,18 @@
       "lessons": [
         {
           "title": "Static observations",
-          "body": "Static analysis inspects a file without executing it: hashes, format headers, imports, strings, signatures, and metadata can guide hypotheses. A suspicious string can be unused data, a decoy, or part of a legitimate tool. A trusted signature identifies a signing relationship, not an unconditional guarantee of safety. Document which observations are directly present and which are inferred."
+          "body": "Static analysis inspects a file without executing it: hashes, format headers, imports, strings, signatures, and metadata can guide hypotheses. A suspicious string can be unused data, a decoy, or part of a legitimate tool. A trusted signature identifies a signing relationship, not an unconditional guarantee of safety. Document which observations are directly present and which are inferred.",
+          "concreteExample": "An inert file contains the string `action=write_canary`. Reading this string and hashing the file do not cause a write. The string is static evidence, not execution telemetry."
         },
         {
           "title": "Contained dynamic analysis",
-          "body": "Dynamic analysis observes behavior during execution in a controlled environment. Isolation requires more than a VM label: consider network egress, shared folders, clipboard, credentials, snapshots, and collection tools. Some behavior depends on time, environment, or user interaction, so one quiet run does not prove harmlessness. This course uses an inert text fixture and a fictional behavior log; no live malware is required."
+          "body": "Dynamic analysis observes behavior during execution in a controlled environment. Isolation requires more than a VM label: consider network egress, shared folders, clipboard, credentials, snapshots, and collection tools. Some behavior depends on time, environment, or user interaction, so one quiet run does not prove harmlessness. This course uses an inert text fixture and a fictional behavior log; no live malware is required.",
+          "concreteExample": "A fictional behavioral log reports a process starting and writing a canary file. That is different evidence from a static string. Use an approved isolated environment for any actual execution, with no production credentials or shared folders."
         },
         {
           "title": "From findings to detection",
-          "body": "Memory protections such as non-executable pages reduce certain exploitation paths but do not classify files as benign or malicious. The analyst's output should connect artifact identity, observed actions, affected resources, and detection opportunities. Preserve original and derived files separately, and choose indicators with sufficient context to avoid blocking unrelated software that shares a common string."
+          "body": "Memory protections such as non-executable pages reduce certain exploitation paths but do not classify files as benign or malicious. The analyst's output should connect artifact identity, observed actions, affected resources, and detection opportunities. Preserve original and derived files separately, and choose indicators with sufficient context to avoid blocking unrelated software that shares a common string.",
+          "concreteExample": "A detection that matches a generic word such as `action` will match many harmless files. A lab rule combining a distinctive training marker with a specific observed process/file event can be evaluated against positive and benign negative fixtures."
         }
       ],
       "example": {
@@ -820,7 +873,9 @@
             "three"
           ],
           "explanation": "The fixture has marker, config, and action lines; the trailing newline does not create a fourth splitlines entry."
-        }
+        },
+        "solutionCode": "# Python 3: save as static_demo.py and run python static_demo.py.\n# Inert bytes only; no execution or external connection.\nimport hashlib\nsample = b'TRAINING_ONLY\\nconfig=training.test\\naction=write_canary\\n'\nprint('SHA256:', hashlib.sha256(sample).hexdigest())\nlines = sample.decode().splitlines()\nprint('Line count:', len(lines))\nfor line in lines:\n    print(line)\nprint('Marker present:', b'TRAINING_ONLY' in sample)\nprint('Runtime execution: not performed')",
+        "solutionOutput": "SHA256: 3f65aa8654916a3c646ddbf44b92eef3d9f2ecf4914606db1028608babb5d60e\nLine count: 3\nTRAINING_ONLY\nconfig=training.test\naction=write_canary\nMarker present: True\nRuntime execution: not performed"
       },
       "quiz": [
         {
@@ -879,15 +934,18 @@
   "glossary": [
     {
       "term": "Carving",
-      "definition": "Recovering candidate objects from raw bytes using structural patterns, often without original file-system metadata."
+      "definition": "Recovering candidate objects from raw bytes using structural patterns, often without original file-system metadata.",
+      "example": "From `xxxxBEGIN:hello:ENDyyyy`, recover bytes at offset 4 through 18. The resulting candidate has no original filename or owner information."
     },
     {
       "term": "Hive",
-      "definition": "A persistent unit of Windows Registry data containing keys and values."
+      "definition": "A persistent unit of Windows Registry data containing keys and values.",
+      "example": "`NTUSER.DAT` is a per-user registry hive. An exported value from userA's hive is evidence about that hive, not proof of a setting for every user."
     },
     {
       "term": "Provenance",
-      "definition": "The documented origin, collection process, and transformations of evidence."
+      "definition": "The documented origin, collection process, and transformations of evidence.",
+      "example": "A report records image acquisition time, tool version, SHA-256, source offsets and the hash of an exported candidate. Another analyst can trace the derived artifact back to the source."
     }
   ],
   "cheatSheet": {
