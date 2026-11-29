@@ -327,6 +327,23 @@ showSlide(0,true);updateCompletion();updateStorageStatus();
 '''
 
 
+def lesson_example(lesson):
+    if not lesson.get('concreteExample'):
+        return ''
+    return '<div class="notice"><strong>Concrete example</strong>' + prose(lesson['concreteExample']) + '</div>'
+
+
+def worked_solution(lab):
+    result = ''
+    if lab.get('solutionCode'):
+        result += '<h3>Run these commands</h3>' + codeblock(lab['solutionCode'], 'Worked solution commands or code')
+    if lab.get('solutionOutput'):
+        result += '<h3>Example output</h3>' + codeblock(lab['solutionOutput'], 'Illustrative solution output')
+    if result:
+        result += '<h3>Interpret the result</h3>'
+    return result + prose(lab['solution'])
+
+
 def render_course(course):
     c = course
     source = c['source']
@@ -351,7 +368,7 @@ def render_course(course):
     for index, m in enumerate(modules):
         module = m['id']
         eyebrow = f'<p class="eyebrow">Module {index+1} of {len(modules)} · {esc(m["sourceTitle"])}</p>'
-        lessons = ''.join(f'<section class="card"><h3>{esc(l["title"])}</h3>{prose(l["body"])}</section>' for l in m['lessons'])
+        lessons = ''.join(f'<section class="card"><h3>{esc(l["title"])}</h3>{prose(l["body"])}{lesson_example(l)}</section>' for l in m['lessons'])
         slides.append(slide(m['title'], eyebrow + f'<div class="notice">{prose(m["objective"])}</div>' + lessons, 'lesson', module))
         ex = m['example']
         slides.append(slide(ex['title'], eyebrow + codeblock(ex['code']) + f'<div class="card"><h3>Read the evidence</h3>{prose(ex["explanation"])}</div>' + f'<p class="source-note">Public topic mapping: {esc(" · ".join(m["sourceTopics"]))}</p>', 'example', module))
@@ -360,7 +377,7 @@ def render_course(course):
         lab_body += codeblock(lab.get('code', ''), 'Lab fixture or commands')
         lab_body += f'<div class="card"><h3>Your task</h3>{items(lab["steps"], ordered=True)}<h3>Expected result</h3>{prose(lab["expected"])}</div>'
         lab_body += f'''<form class="lab-check" data-lab="{esc(module)}"><label for="answer-{esc(module)}">{esc(lab['check']['question'])}</label><div class="lab-input-row"><input id="answer-{esc(module)}" name="answer" autocomplete="off" required placeholder="Enter your answer"><button type="submit" class="btn primary">Check answer</button></div><p class="lab-result feedback" role="status" aria-live="polite"></p></form>
-          <details><summary>Reveal the worked solution</summary>{prose(lab['solution'])}</details>
+          <details><summary>Reveal the worked solution</summary>{worked_solution(lab)}</details>
           <label class="note-label" for="note-{esc(module)}">Your investigation notes</label><textarea class="module-notes" id="note-{esc(module)}" data-note="{esc(module)}" placeholder="Record your working, observations and remaining questions."></textarea><p class="storage-status source-note"></p>'''
         slides.append(slide(lab['title'], lab_body, 'lab', module))
         questions = ''

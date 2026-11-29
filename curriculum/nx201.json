@@ -73,15 +73,18 @@
       "lessons": [
         {
           "title": "A baseline before a finding",
-          "body": "A security finding begins with a trustworthy description of the machine. Record the operating system, current user, clock, active processes, and listeners before installing tools. A process name alone is weak evidence: different programs can use the same name. Combine its PID, executable path, parent, user, and start time. A package manager records which files belong to a package; a manually downloaded binary may have no package provenance."
+          "body": "A security finding begins with a trustworthy description of the machine. Record the operating system, current user, clock, active processes, and listeners before installing tools. A process name alone is weak evidence: different programs can use the same name. Combine its PID, executable path, parent, user, and start time. A package manager records which files belong to a package; a manually downloaded binary may have no package provenance.",
+          "concreteExample": "Suppose `id` prints `uid=1000(learner) gid=1000(learner)` and `ps` lists PID 2451 owned by learner. This establishes the observed identity and process ownership at collection time, not whether the host is clean."
         },
         {
           "title": "Choose a lab boundary",
-          "body": "Use a VM snapshot as a recovery point, then choose the network mode deliberately. NAT normally permits outbound connections through the host, while a host-only segment is useful for exercises between your own machines. Neither label guarantees complete isolation: inspect adapters, routes, forwarding, and shared folders. Learn to query state first; commands that stop services or change permissions alter the evidence you are studying."
+          "body": "Use a VM snapshot as a recovery point, then choose the network mode deliberately. NAT normally permits outbound connections through the host, while a host-only segment is useful for exercises between your own machines. Neither label guarantees complete isolation: inspect adapters, routes, forwarding, and shared folders. Learn to query state first; commands that stop services or change permissions alter the evidence you are studying.",
+          "concreteExample": "A lab VM has a host-only adapter at 192.168.56.10 and no default route. A second owned VM at 192.168.56.20 can communicate on that link, but the absence of a default route alone does not rule out another adapter or shared folder."
         },
         {
           "title": "Connect commands to evidence",
-          "body": "Shell commands connect a question to evidence. pwd and ls show where you are; id identifies your effective identity; ps reports processes; ss reports sockets. Their outputs are observations at a particular time, not permanent properties of the host. Save the command, UTC timestamp, and output together so another analyst can repeat the observation."
+          "body": "Shell commands connect a question to evidence. pwd and ls show where you are; id identifies your effective identity; ps reports processes; ss reports sockets. Their outputs are observations at a particular time, not permanent properties of the host. Save the command, UTC timestamp, and output together so another analyst can repeat the observation.",
+          "concreteExample": "Run `pwd` → `/home/learner`; `id -un` → `learner`; `ss -lnt` might show `127.0.0.1:8000`. Each answers a distinct question: working directory, effective account and listening TCP socket."
         }
       ],
       "example": {
@@ -105,7 +108,9 @@
           "answer": "id",
           "aliases": [],
           "explanation": "The id command reports the current user and group identities; ps and ss answer different questions."
-        }
+        },
+        "solutionCode": "# Terminal 1: Linux training VM; use a new directory.\nwork=$(mktemp -d)\nprintf 'Baseline directory: %s\\n' \"$work\"\n{ date -u +%FT%TZ; id; uname -sr; ps -eo pid,ppid,user,comm --sort=pid; ss -lnt; } > \"$work/before.txt\"\ncat \"$work/before.txt\"\n# Terminal 2: open a harmless editor (nano must be installed).\nnano\n# Terminal 1, while the editor is open:\n{ date -u +%FT%TZ; id; uname -sr; ps -eo pid,ppid,user,comm --sort=pid; ss -lnt; } > \"$work/after.txt\"\ndiff -u \"$work/before.txt\" \"$work/after.txt\" || test \"$?\" -eq 1\n# Return to terminal 2 and exit nano with Ctrl-X.",
+        "solutionOutput": "Illustrative excerpt (timestamps, users, PIDs and sockets vary):\n2026-11-29T12:00:00Z\nuid=1000(learner) gid=1000(learner) groups=1000(learner)\nLinux 6.8.0\n+ 2451  2100 learner nano\nThe new process is visible; the socket list may be unchanged."
       },
       "quiz": [
         {
@@ -144,15 +149,18 @@
       "lessons": [
         {
           "title": "Understand the record format",
-          "body": "Logs are structured observations even when they look like plain text. First identify the delimiter, time format, quoting rules, and meaning of each field. Splitting a CSV file with a comma is unsafe if fields may contain quoted commas; use a CSV parser in that case. For a simple, documented space-delimited fixture, awk can select fields while sort and uniq summarize them."
+          "body": "Logs are structured observations even when they look like plain text. First identify the delimiter, time format, quoting rules, and meaning of each field. Splitting a CSV file with a comma is unsafe if fields may contain quoted commas; use a CSV parser in that case. For a simple, documented space-delimited fixture, awk can select fields while sort and uniq summarize them.",
+          "concreteExample": "In `09:00 user=lee src=192.0.2.10 result=fail`, space-delimited field 3 is the source and field 4 the result. In CSV, `lee,\"London, UK\",fail` has three fields, not four: use a CSV parser."
         },
         {
           "title": "Count the right thing",
-          "body": "A pipeline should answer one explicit question. Filtering for failure before counting addresses measures failed records, not unique users or all attempts. Counting lines can overcount multiline events and undercount aggregated records. Preserve the original input and describe exactly what a filter excludes. An empty result means the query found no matching records in the available data; it does not establish that an event never occurred."
+          "body": "A pipeline should answer one explicit question. Filtering for failure before counting addresses measures failed records, not unique users or all attempts. Counting lines can overcount multiline events and undercount aggregated records. Preserve the original input and describe exactly what a filter excludes. An empty result means the query found no matching records in the available data; it does not establish that an event never occurred.",
+          "concreteExample": "For the four supplied records, `awk '$4==\"result=fail\" {print $3}' training-auth.txt | sort | uniq -c` reports two failures for .10 and one for .20. This is three records, two source addresses, not necessarily two people."
         },
         {
           "title": "Preserve inputs and outputs",
-          "body": "Redirection and pipes serve different purposes: a pipe sends standard output to another process, while redirection writes to a file. Standard error may need separate capture. Prefer a new output filename during analysis so that a typo cannot overwrite the evidence. Check a small sample by hand before trusting totals from a large file."
+          "body": "Redirection and pipes serve different purposes: a pipe sends standard output to another process, while redirection writes to a file. Standard error may need separate capture. Prefer a new output filename during analysis so that a typo cannot overwrite the evidence. Check a small sample by hand before trusting totals from a large file.",
+          "concreteExample": "`awk '$4==\"result=fail\"' training-auth.txt > failures.txt` writes a new derived file. `wc -l failures.txt` reports 3. The original input remains intact; use a distinct output filename."
         }
       ],
       "example": {
@@ -178,7 +186,9 @@
             "three"
           ],
           "explanation": "Two failures come from 192.0.2.10 and one from 192.0.2.20."
-        }
+        },
+        "solutionCode": "work=$(mktemp -d)\ncd \"$work\"\ncat > training-auth.txt <<'EOF'\n09:00 user=lee src=192.0.2.10 result=fail\n09:01 user=lee src=192.0.2.10 result=fail\n09:02 user=lee src=192.0.2.10 result=success\n09:03 user=sam src=192.0.2.20 result=fail\nEOF\necho 'Failed records by source:'\nawk '$4==\"result=fail\" {print $3}' training-auth.txt | sort | uniq -c\necho 'Total failures:'\nawk '$4==\"result=fail\" {n++} END {print n+0}' training-auth.txt\necho 'Successes by source:'\nawk '$4==\"result=success\" {print $3}' training-auth.txt | sort | uniq -c",
+        "solutionOutput": "Failed records by source:\n      2 src=192.0.2.10\n      1 src=192.0.2.20\nTotal failures:\n3\nSuccesses by source:\n      1 src=192.0.2.10"
       },
       "quiz": [
         {
@@ -217,15 +227,18 @@
       "lessons": [
         {
           "title": "A listener is only one condition",
-          "body": "A network service requires several conditions: a process is listening, its bind address accepts the relevant interface, the route reaches it, and filtering permits the connection. A process listening only on 127.0.0.1 is available locally; a listener on 0.0.0.0 accepts connections on all IPv4 interfaces subject to other controls. An open port does not establish that the application is configured securely."
+          "body": "A network service requires several conditions: a process is listening, its bind address accepts the relevant interface, the route reaches it, and filtering permits the connection. A process listening only on 127.0.0.1 is available locally; a listener on 0.0.0.0 accepts connections on all IPv4 interfaces subject to other controls. An open port does not establish that the application is configured securely.",
+          "concreteExample": "A local `ss -lnt` observation shows `127.0.0.1:8000`. A curl request from the same machine returns 200, while a remote client cannot use that loopback address to reach this server. No firewall conclusion follows."
         },
         {
           "title": "Services have different roles",
-          "body": "DNS maps names to records and can fail independently of routing. DHCP supplies address configuration and often resolver and gateway information; it does not guarantee the lease holder is trustworthy. HTTP carries application requests and responses. SSH supplies encrypted remote access and server authentication, while traditional FTP exposes important metadata and often credentials unless additional protection is used. Investigate each protocol according to its role."
+          "body": "DNS maps names to records and can fail independently of routing. DHCP supplies address configuration and often resolver and gateway information; it does not guarantee the lease holder is trustworthy. HTTP carries application requests and responses. SSH supplies encrypted remote access and server authentication, while traditional FTP exposes important metadata and often credentials unless additional protection is used. Investigate each protocol according to its role.",
+          "concreteExample": "A fictional DNS answer maps `app.example` to `192.0.2.20`; an HTTP request then returns `404 Not Found`. Name resolution and the transport path worked for that request, but the requested resource was absent."
         },
         {
           "title": "Troubleshoot one boundary at a time",
-          "body": "Troubleshoot from the narrowest scope. Confirm a service locally, inspect its response, then compare a permitted client path. Record the exact hostname and resolved address because virtual hosts, proxies, and load balancers can change behavior. A response header is a clue about software, not reliable proof of an installed version or vulnerability."
+          "body": "Troubleshoot from the narrowest scope. Confirm a service locally, inspect its response, then compare a permitted client path. Record the exact hostname and resolved address because virtual hosts, proxies, and load balancers can change behavior. A response header is a clue about software, not reliable proof of an installed version or vulnerability.",
+          "concreteExample": "Run `curl -i http://127.0.0.1:8000/` against the owned lab server. `HTTP/1.0 200 OK` and a `training-only` body establish a successful local HTTP exchange. A Server header is not a verified vulnerability."
         }
       ],
       "example": {
@@ -252,7 +265,9 @@
             "loopback"
           ],
           "explanation": "The --bind option explicitly restricts the listener to IPv4 loopback."
-        }
+        },
+        "solutionCode": "# Terminal 1 (owned Linux VM):\nwork=$(mktemp -d)\nprintf 'training-only\\n' > \"$work/index.html\"\npython3 -m http.server 8000 --bind 127.0.0.1 --directory \"$work\"\n# Terminal 2, while server is running:\nss -lnt | grep ':8000'\ncurl -i http://127.0.0.1:8000/\n# Terminal 1: Ctrl-C to stop.",
+        "solutionOutput": "Illustrative excerpt (headers and queue sizes vary):\nLISTEN 0 5 127.0.0.1:8000 0.0.0.0:*\nHTTP/1.0 200 OK\nContent-type: text/html\nContent-Length: 14\n\ntraining-only"
       },
       "quiz": [
         {
@@ -291,15 +306,18 @@
       "lessons": [
         {
           "title": "Scope the discovery question",
-          "body": "Discovery turns an authorized target list into an inventory of observed hosts and services. Before running a scanner, define exact addresses, allowed ports, timing, prohibited systems, and stop conditions. Start with a small local target and a low-impact TCP connect scan. A scanner sends traffic and can affect fragile services, so expanding the range is a decision rather than a harmless formatting change."
+          "body": "Discovery turns an authorized target list into an inventory of observed hosts and services. Before running a scanner, define exact addresses, allowed ports, timing, prohibited systems, and stop conditions. Start with a small local target and a low-impact TCP connect scan. A scanner sends traffic and can affect fragile services, so expanding the range is a decision rather than a harmless formatting change.",
+          "concreteExample": "An approved local test has exactly one target, 127.0.0.1, and TCP port 8000. Record start time and stop if unexpected services or nonlocal targets enter the scope. This is not approval for a subnet sweep."
         },
         {
           "title": "Interpret port states",
-          "body": "Open means a service accepted the probe; closed means a host responded that the port was not listening; filtered means the scanner could not determine the state because probes or responses were obstructed. Those states belong to an observation point and time. A service may be open from one segment and filtered from another. Service names based on port numbers are guesses until validated."
+          "body": "Open means a service accepted the probe; closed means a host responded that the port was not listening; filtered means the scanner could not determine the state because probes or responses were obstructed. Those states belong to an observation point and time. A service may be open from one segment and filtered from another. Service names based on port numbers are guesses until validated.",
+          "concreteExample": "With the loopback server running, an illustrative report says `8000/tcp open`; after stopping it, `8000/tcp closed`. A filtered result instead indicates insufficient response evidence to establish open or closed."
         },
         {
           "title": "Preserve scan context",
-          "body": "Nmap offers detailed discovery, while Masscan prioritizes high-rate enumeration. Speed can increase false negatives, overwhelm equipment, and produce incomplete application identification. Preserve machine-readable output and compare scope and options when assessing differences. Never turn a banner into a confirmed vulnerability without checking affected versions, configuration, and a safe validation method."
+          "body": "Nmap offers detailed discovery, while Masscan prioritizes high-rate enumeration. Speed can increase false negatives, overwhelm equipment, and produce incomplete application identification. Preserve machine-readable output and compare scope and options when assessing differences. Never turn a banner into a confirmed vulnerability without checking affected versions, configuration, and a safe validation method.",
+          "concreteExample": "Save the before and after observations under distinct output names. If the first result is open and the second closed, compare timing, target and scan options before attributing the change to the service."
         }
       ],
       "example": {
@@ -325,7 +343,9 @@
             "8000/tcp"
           ],
           "explanation": "The command uses -p 8000 against one loopback address."
-        }
+        },
+        "solutionCode": "# Only use your own loopback training VM; Nmap must be installed.\n# Terminal 1:\nwork=$(mktemp -d)\nprintf 'training-only\\n' > \"$work/index.html\"\npython3 -m http.server 8000 --bind 127.0.0.1 --directory \"$work\"\n# Terminal 2:\nwork=$(mktemp -d)\ncd \"$work\"\ndate -u +%FT%TZ\nnmap -sT -n -p 8000 --reason -oA training-local 127.0.0.1\n# Stop the server in terminal 1 with Ctrl-C.\n# Terminal 2:\ndate -u +%FT%TZ\nnmap -sT -n -p 8000 --reason -oA training-stopped 127.0.0.1\ngrep '8000/tcp' training-local.nmap training-stopped.nmap",
+        "solutionOutput": "Representative output (service labels and reasons vary by Nmap version):\ntraining-local.nmap:8000/tcp open   http-alt syn-ack\ntraining-stopped.nmap:8000/tcp closed http-alt conn-refused\nIf another process owns port 8000, the observed result will differ."
       },
       "quiz": [
         {
@@ -364,15 +384,18 @@
       "lessons": [
         {
           "title": "Follow encapsulation",
-          "body": "Encapsulation lets each layer solve a different problem. A link frame reaches a neighboring interface, an IP packet addresses an endpoint across networks, TCP or UDP carries transport data, and an application protocol gives that data meaning. Ethernet addresses usually change at a routed hop; IP addresses can change under NAT. A capture from one interface therefore shows a particular view, not the entire end-to-end path."
+          "body": "Encapsulation lets each layer solve a different problem. A link frame reaches a neighboring interface, an IP packet addresses an endpoint across networks, TCP or UDP carries transport data, and an application protocol gives that data meaning. Ethernet addresses usually change at a routed hop; IP addresses can change under NAT. A capture from one interface therefore shows a particular view, not the entire end-to-end path.",
+          "concreteExample": "A fictional laptop sends IP 192.168.50.10 → 203.0.113.20 and TCP 51000 → 443. Its LAN frame addresses the gateway MAC; the next routed link uses new link addresses. At NAT, the source IP/port may be translated. The encrypted application bytes are not another independent TCP connection."
         },
         {
           "title": "Capture versus display",
-          "body": "A capture filter controls what is collected; a display filter selects from data already captured. If packets were excluded during capture, a later display filter cannot recover them. TCP stream reassembly can make a conversation easier to read, but missing segments and capture drops can limit reconstruction. Look at timestamps, five-tuples, sequence information, and both directions before concluding that one packet is a complete transaction."
+          "body": "A capture filter controls what is collected; a display filter selects from data already captured. If packets were excluded during capture, a later display filter cannot recover them. TCP stream reassembly can make a conversation easier to read, but missing segments and capture drops can limit reconstruction. Look at timestamps, five-tuples, sequence information, and both directions before concluding that one packet is a complete transaction.",
+          "concreteExample": "A capture filter `tcp port 8000` excludes unrelated packets before recording. A Wireshark display filter `tcp.port == 8000` only hides other already captured packets; removing it can reveal them again."
         },
         {
           "title": "Visibility and exported evidence",
-          "body": "HTTP or Telnet may expose application text; SSH and TLS protect payload content while leaving some timing and addressing information visible. SMB observations depend on protocol version and signing or encryption settings. Do not assume all traffic on a familiar port has the expected protocol. File export from a capture produces a new evidentiary artifact: hash it, record its source stream, and avoid executing it."
+          "body": "HTTP or Telnet may expose application text; SSH and TLS protect payload content while leaving some timing and addressing information visible. SMB observations depend on protocol version and signing or encryption settings. Do not assume all traffic on a familiar port has the expected protocol. File export from a capture produces a new evidentiary artifact: hash it, record its source stream, and avoid executing it.",
+          "concreteExample": "A local HTTP capture can show `GET /` and the body `training-only`. A TLS-protected exchange normally shows encrypted application records instead, while IPs, ports and timing remain observable. Encryption and signing are different controls."
         }
       ],
       "example": {
@@ -398,7 +421,9 @@
             "51000/tcp"
           ],
           "explanation": "The initiating SYN comes from 192.0.2.10:51000 to server port 80."
-        }
+        },
+        "solutionCode": "# Analyze the supplied synthetic trace without collecting traffic.\npython3 - <<'PY'\ntrace = [\n (1, '192.0.2.10:51000', '192.0.2.20:80', 'SYN'),\n (2, '192.0.2.20:80', '192.0.2.10:51000', 'SYN,ACK'),\n (3, '192.0.2.10:51000', '192.0.2.20:80', 'ACK'),\n (4, '192.0.2.10:51000', '192.0.2.20:80', 'HTTP GET /status'),\n (5, '192.0.2.20:80', '192.0.2.10:51000', 'HTTP 200'),\n]\n_, client, server, _ = trace[0]\nprint('Client:', client)\nprint('Server:', server)\nprint('Handshake packets:', ', '.join(str(r[0]) for r in trace[:3]))\nfor n, src, dst, info in trace[3:]:\n    print(n, src, '->', dst, info)\nPY\n# Optional: capture your own loopback HTTP lab (module 3)\n# In Wireshark select lo and use display filter tcp.port == 8000.\n# Run curl -i http://127.0.0.1:8000/ while that server is running.",
+        "solutionOutput": "Client: 192.0.2.10:51000\nServer: 192.0.2.20:80\nHandshake packets: 1, 2, 3\n4 192.0.2.10:51000 -> 192.0.2.20:80 HTTP GET /status\n5 192.0.2.20:80 -> 192.0.2.10:51000 HTTP 200"
       },
       "quiz": [
         {
@@ -437,15 +462,18 @@
       "lessons": [
         {
           "title": "Authentication patterns",
-          "body": "Online password attacks interact with a live authentication service. Repeated attempts against one account differ from password spraying across many accounts, and both differ from normal user mistakes. Aggregate by account, source, outcome, and time window. A successful login after failures deserves investigation, but success alone does not reveal whether it was the legitimate user or an intruder."
+          "body": "Online password attacks interact with a live authentication service. Repeated attempts against one account differ from password spraying across many accounts, and both differ from normal user mistakes. Aggregate by account, source, outcome, and time window. A successful login after failures deserves investigation, but success alone does not reveal whether it was the legitimate user or an intruder.",
+          "concreteExample": "Compare two fictional one-minute windows: A: 5 failures for user alex; B: one failure each for alex, blair and casey from the same source. A resembles repeated single-account guessing; B resembles spraying, but neither proves which passwords were tried. A later success needs independent session evidence."
         },
         {
           "title": "Local-neighbor manipulation",
-          "body": "ARP resolves local IPv4 neighbors to link-layer addresses and ordinarily lacks authentication. Unexpected address changes can indicate manipulation, but also legitimate failover or hardware replacement. Compare switch, endpoint, DHCP, and packet evidence. TLS certificate validation can protect application authenticity even on an untrusted network; it does not repair every routing or availability problem."
+          "body": "ARP resolves local IPv4 neighbors to link-layer addresses and ordinarily lacks authentication. Unexpected address changes can indicate manipulation, but also legitimate failover or hardware replacement. Compare switch, endpoint, DHCP, and packet evidence. TLS certificate validation can protect application authenticity even on an untrusted network; it does not repair every routing or availability problem.",
+          "concreteExample": "An endpoint's synthetic ARP snapshots show gateway `192.168.50.1 → 02:00:00:00:00:01` at 12:00 and `→ 02:00:00:00:00:99` at 12:01. Ask whether a planned router failover occurred; compare approved gateway inventory and switch observations. Do not modify the ARP cache to reproduce the change."
         },
         {
           "title": "Controls and competing explanations",
-          "body": "Defenses include strong authentication, MFA where appropriate, throttling, detection, segmentation, and secure transport. Account lockout needs careful design because an attacker can use it to deny service. A safe learning exercise can analyze a synthetic attempt log and propose a detection threshold without generating real password attacks."
+          "body": "Defenses include strong authentication, MFA where appropriate, throttling, detection, segmentation, and secure transport. Account lockout needs careful design because an attacker can use it to deny service. A safe learning exercise can analyze a synthetic attempt log and propose a detection threshold without generating real password attacks.",
+          "concreteExample": "A synthetic rule flags 3 distinct failed accounts per source within 60 seconds. A shared office proxy can produce that pattern during normal password changes. Enrich with device ID, MFA outcome and session context; escalate unexpected success rather than locking every user."
         }
       ],
       "example": {
@@ -471,7 +499,9 @@
             "one"
           ],
           "explanation": "Only the 12:00:08 record has result=success."
-        }
+        },
+        "solutionCode": "# Analyze only the four synthetic records. No logins or ARP changes.\npython3 - <<'PY'\nfrom collections import defaultdict\nrecords = [\n ('12:00:01','192.0.2.8','alex','fail'),\n ('12:00:02','192.0.2.8','blair','fail'),\n ('12:00:03','192.0.2.8','casey','fail'),\n ('12:00:08','192.0.2.8','alex','success'),\n]\n# All four fixture records are within a single 60-second window.\nfailed = defaultdict(set)\nsuccess = 0\nfor time, source, user, result in records:\n    if result == 'fail':\n        failed[source].add(user)\n    elif result == 'success':\n        success += 1\nfor source, accounts in sorted(failed.items()):\n    print(source, 'distinct failed accounts:', len(accounts))\n    print('Review alert:', len(accounts) >= 3)\nprint('Successful records:', success)\nPY",
+        "solutionOutput": "192.0.2.8 distinct failed accounts: 3\nReview alert: True\nSuccessful records: 1\nInterpretation: shared-proxy context remains unresolved; this is a review signal, not a confirmed attack."
       },
       "quiz": [
         {
@@ -510,15 +540,18 @@
       "lessons": [
         {
           "title": "Offline work bypasses login limits",
-          "body": "Offline guessing evaluates candidate secrets against a captured verifier without asking the original authentication service. Rate limiting at that service therefore does not slow the offline loop. The security of stored passwords depends on an appropriate password-hashing function, individual salts, parameters that increase work, and protected storage. A fast general-purpose hash demonstrates equality but is unsuitable for password storage by itself."
+          "body": "Offline guessing evaluates candidate secrets against a captured verifier without asking the original authentication service. Rate limiting at that service therefore does not slow the offline loop. The security of stored passwords depends on an appropriate password-hashing function, individual salts, parameters that increase work, and protected storage. A fast general-purpose hash demonstrates equality but is unsuitable for password storage by itself.",
+          "concreteExample": "A fictional login server permits three failed requests before throttling. A stolen verifier would not call that server during offline comparisons. The control therefore cannot protect the stored verifier; use suitable password hashing and restricted storage."
         },
         {
           "title": "Candidate assumptions",
-          "body": "Wordlists encode assumptions about possible secrets. A dictionary built from real people or leaked credentials raises privacy and authorization concerns; training can use three invented words instead. Tools such as John the Ripper automate candidate comparison, while Cupp and CeWL illustrate how wordlist construction changes search space. Knowing the tool name is less important than explaining what the recovered value does and does not establish."
+          "body": "Wordlists encode assumptions about possible secrets. A dictionary built from real people or leaked credentials raises privacy and authorization concerns; training can use three invented words instead. Tools such as John the Ripper automate candidate comparison, while Cupp and CeWL illustrate how wordlist construction changes search space. Knowing the tool name is less important than explaining what the recovered value does and does not establish.",
+          "concreteExample": "The existing toy fixture uses three invented words. Only `training-otter` equals the input used to create the demonstration verifier. That observation says nothing about an actual user's password or permission to reuse it."
         },
         {
           "title": "Salt and work factors",
-          "body": "Salt prevents identical passwords from producing identical stored values when the salt differs; it does not make weak passwords impossible to guess. A successful toy recovery proves that one candidate matches the verifier under the chosen algorithm. It does not authorize using that secret elsewhere. Record algorithm assumptions and data provenance, then recommend modern storage and credential rotation only within an approved response process."
+          "body": "Salt prevents identical passwords from producing identical stored values when the salt differs; it does not make weak passwords impossible to guess. A successful toy recovery proves that one candidate matches the verifier under the chosen algorithm. It does not authorize using that secret elsewhere. Record algorithm assumptions and data provenance, then recommend modern storage and credential rotation only within an approved response process.",
+          "concreteExample": "Two fictional accounts use the same demonstration secret but different salts. Their stored values differ. Each salt is stored with its verifier; it is not a secret key. A proper password hash also applies a configurable work factor."
         }
       ],
       "example": {
@@ -542,7 +575,9 @@
           "answer": "training-otter",
           "aliases": [],
           "explanation": "The verifier is constructed from the exact bytes training-otter."
-        }
+        },
+        "solutionCode": "# Existing three-candidate toy fixture only: no external data or services.\npython3 - <<'PY'\nimport hashlib\nverifier = hashlib.sha256(b'training-otter').hexdigest()\nfor candidate in ['training-wren', 'training-otter', 'training-pine']:\n    if hashlib.sha256(candidate.encode()).hexdigest() == verifier:\n        print('Toy match:', candidate)\n# Demonstrate different salts on a fixed invented secret.\ndef toy(salt):\n    return hashlib.sha256(salt + b'training-otter').hexdigest()\nprint('Different salts give different values:', toy(b'lab-A') != toy(b'lab-B'))\nPY\n# SHA-256 in this toy example is not suitable for password storage.",
+        "solutionOutput": "Toy match: training-otter\nDifferent salts give different values: True\nNo authentication requests are sent. Production storage should use a vetted password-hashing design."
       },
       "quiz": [
         {
@@ -581,15 +616,18 @@
       "lessons": [
         {
           "title": "Define the transformation",
-          "body": "Automation should preserve the reasoning of a manual analysis. Define the input format, accepted arguments, output format, and failure behavior before writing loops. Quoting variables prevents whitespace and wildcard characters from silently changing argument boundaries. Avoid constructing shell commands from untrusted log fields; treat evidence as data, not executable instructions."
+          "body": "Automation should preserve the reasoning of a manual analysis. Define the input format, accepted arguments, output format, and failure behavior before writing loops. Quoting variables prevents whitespace and wildcard characters from silently changing argument boundaries. Avoid constructing shell commands from untrusted log fields; treat evidence as data, not executable instructions.",
+          "concreteExample": "A filename `training auth.txt` is one argument when quoted as `\"training auth.txt\"`. Without quotes the shell passes two arguments. The script should reject that invalid invocation rather than silently read unintended files."
         },
         {
           "title": "Make failure visible",
-          "body": "A script needs observable failure. Check that inputs exist and are readable, return a nonzero status on failure, and send diagnostic text to standard error. set -e can help but has context-dependent behavior; it is not a substitute for understanding command statuses. A pipeline may need pipefail in Bash to avoid hiding an earlier failure behind a successful final command."
+          "body": "A script needs observable failure. Check that inputs exist and are readable, return a nonzero status on failure, and send diagnostic text to standard error. set -e can help but has context-dependent behavior; it is not a substitute for understanding command statuses. A pipeline may need pipefail in Bash to avoid hiding an earlier failure behind a successful final command.",
+          "concreteExample": "Run the counter without its required argument: it prints a usage message to stderr and returns status 2. Capture the code immediately with `echo $?`; later commands overwrite the shell's last status."
         },
         {
           "title": "Test against a fixed fixture",
-          "body": "Test using a small fixed fixture whose expected output you can calculate. Include empty input and a filename containing spaces. Record the script version and hash alongside results. A repeatable summary becomes useful evidence only when someone can identify exactly which input and transformation produced it."
+          "body": "Test using a small fixed fixture whose expected output you can calculate. Include empty input and a filename containing spaces. Record the script version and hash alongside results. A repeatable summary becomes useful evidence only when someone can identify exactly which input and transformation produced it.",
+          "concreteExample": "Create a fixture with 3 failure lines and an empty file. A correct counter returns 3 and 0 respectively. Copy the first fixture to a path containing spaces and expect 3 again."
         }
       ],
       "example": {
@@ -613,7 +651,9 @@
           "answer": "2",
           "aliases": [],
           "explanation": "The argument/readability guard executes exit 2."
-        }
+        },
+        "solutionCode": "work=$(mktemp -d)\ncd \"$work\"\ncat > training-auth.txt <<'EOF'\n09:00 user=lee src=192.0.2.10 result=fail\n09:01 user=lee src=192.0.2.10 result=fail\n09:02 user=lee src=192.0.2.10 result=success\n09:03 user=sam src=192.0.2.20 result=fail\nEOF\ncat > count-failures.sh <<'EOF'\n#!/usr/bin/env bash\nset -u\nif [ \"$#\" -ne 1 ] || [ ! -r \"$1\" ]; then\n  printf 'Usage: %s readable-log\\n' \"$0\" >&2\n  exit 2\nfi\nawk '$4==\"result=fail\" {count++} END {print count+0}' \"$1\"\nEOF\nbash count-failures.sh training-auth.txt\ncp training-auth.txt 'training auth.txt'\nbash count-failures.sh 'training auth.txt'\ntouch empty.txt\nbash count-failures.sh empty.txt\nbash count-failures.sh\necho \"Exit status: $?\"",
+        "solutionOutput": "3\n3\n0\nUsage: count-failures.sh readable-log\nExit status: 2"
       },
       "quiz": [
         {
@@ -652,15 +692,18 @@
       "lessons": [
         {
           "title": "Delivery is not execution",
-          "body": "A trojan presents a benign purpose while performing an unwanted action. The delivery file, execution mechanism, payload, and communication channel are separate parts of the story. Metasploit and msfvenom are tools used in authorized testing as well as abuse; their presence alone does not prove malicious intent. A responder asks what executed, under which identity, and with what observable effects."
+          "body": "A trojan presents a benign purpose while performing an unwanted action. The delivery file, execution mechanism, payload, and communication channel are separate parts of the story. Metasploit and msfvenom are tools used in authorized testing as well as abuse; their presence alone does not prove malicious intent. A responder asks what executed, under which identity, and with what observable effects.",
+          "concreteExample": "A fictional timeline shows file delivery at 13:58 and a process-start event at 13:59:59. Delivery alone is not execution; corroborate the process path, identity and time before linking them."
         },
         {
           "title": "Interpret session direction",
-          "body": "A reverse connection starts from the affected host toward a listener; a bind connection waits for an incoming connection on the affected host. Direction matters for network controls and evidence, but neither model implies encryption or invisibility. A Meterpreter transcript can show commands and files, yet it may be incomplete or adversary-controlled. Corroborate it with process, file, authentication, and network events."
+          "body": "A reverse connection starts from the affected host toward a listener; a bind connection waits for an incoming connection on the affected host. Direction matters for network controls and evidence, but neither model implies encryption or invisibility. A Meterpreter transcript can show commands and files, yet it may be incomplete or adversary-controlled. Corroborate it with process, file, authentication, and network events.",
+          "concreteExample": "In the supplied fictional records, LAB-WS1 initiates an outbound connection. A bind-style session instead involves an inbound connection to a listener on the affected host. Direction is an observation about traffic, not a proof of intent or encryption."
         },
         {
           "title": "Corroborate a transcript",
-          "body": "This module uses a fictional transcript instead of generating a payload. The goal is to learn the lifecycle and evidence mapping without shipping executable malware. Preserve records, identify the earliest supported activity, scope potentially exposed data, and document uncertainty. Recovery requires removing the root cause and validating controls rather than merely deleting the most visible file."
+          "body": "This module uses a fictional transcript instead of generating a payload. The goal is to learn the lifecycle and evidence mapping without shipping executable malware. Preserve records, identify the earliest supported activity, scope potentially exposed data, and document uncertainty. Recovery requires removing the root cause and validating controls rather than merely deleting the most visible file.",
+          "concreteExample": "The transcript says `read: C:\\Training\\canary.txt`. A corresponding file audit record would strengthen this claim. An absent record could reflect missing audit coverage, so do not claim all other files are safe or stolen."
         }
       ],
       "example": {
@@ -686,7 +729,9 @@
             "C:\\Training\\canary.txt"
           ],
           "explanation": "The transcript names one approved canary read; other file access is not shown."
-        }
+        },
+        "solutionCode": "# Parse the fictional transcript as data; no connections or payloads.\npython3 - <<'PY'\nrecords = [\n ('13:59:59', 'host', 'process training-demo.exe started'),\n ('14:00:00', 'network', 'LAB-WS1 -> 192.0.2.50:4444 outbound TCP'),\n ('14:00:00', 'transcript', 'session opened'),\n ('14:01:00', 'transcript', r'identity: LAB\\trainee'),\n ('14:02:00', 'transcript', r'read: C:\\Training\\canary.txt'),\n ('14:03:00', 'transcript', 'session closed'),\n]\nfor time, source, event in sorted(records):\n    print(time, source, event)\nprint('Corroborated: outbound direction and process-start timing')\nprint('Requires independent file-audit evidence: canary read')\nprint('Not established: other file access or persistence')\nPY",
+        "solutionOutput": "13:59:59 host process training-demo.exe started\n14:00:00 network LAB-WS1 -> 192.0.2.50:4444 outbound TCP\n14:00:00 transcript session opened\n14:01:00 transcript identity: LAB\\trainee\n14:02:00 transcript read: C:\\Training\\canary.txt\n14:03:00 transcript session closed\nCorroborated: outbound direction and process-start timing\nRequires independent file-audit evidence: canary read\nNot established: other file access or persistence"
       },
       "quiz": [
         {
@@ -725,15 +770,18 @@
       "lessons": [
         {
           "title": "Translate intent into policy",
-          "body": "A firewall policy is an executable access model. A rule must identify source, destination, protocol, port, direction, action, and logging needs. Evaluation order and implicit defaults depend on the product. Stateful firewalls track permitted connections so that return traffic can be handled differently from a new inbound connection. NAT changes addresses or ports; it is not a complete authorization policy."
+          "body": "A firewall policy is an executable access model. A rule must identify source, destination, protocol, port, direction, action, and logging needs. Evaluation order and implicit defaults depend on the product. Stateful firewalls track permitted connections so that return traffic can be handled differently from a new inbound connection. NAT changes addresses or ports; it is not a complete authorization policy.",
+          "concreteExample": "Translate 'students need the training website' into a scoped row: Student segment → Training server → TCP/443 → Allow. Student → TCP/22 remains denied. This is a policy specification, not a firewall command."
         },
         {
           "title": "Plan rollback and new-flow tests",
-          "body": "A safe change includes a rollback path and out-of-band access. Export the current configuration, verify the management path, then change the smallest necessary scope. Existing state entries can survive a rule change on some platforms, so a successful existing session is not sufficient evidence that a new connection is allowed. Test both allowed and denied paths from their actual source networks."
+          "body": "A safe change includes a rollback path and out-of-band access. Export the current configuration, verify the management path, then change the smallest necessary scope. Existing state entries can survive a rule change on some platforms, so a successful existing session is not sufficient evidence that a new connection is allowed. Test both allowed and denied paths from their actual source networks.",
+          "concreteExample": "After a change, a pre-existing HTTPS connection may still work due to state tracking. Create a new authorized test flow from the intended source and compare its decision with the deny test. Keep the existing management path available."
         },
         {
           "title": "Keep platform semantics explicit",
-          "body": "netsh advfirewall and modern Windows firewall interfaces expose host policies; pfSense and other appliances expose network policy. Their syntax and evaluation models differ. Translate business intent into a matrix before selecting syntax. Log enough to investigate decisions without filling storage or exposing unnecessary sensitive data."
+          "body": "netsh advfirewall and modern Windows firewall interfaces expose host policies; pfSense and other appliances expose network policy. Their syntax and evaluation models differ. Translate business intent into a matrix before selecting syntax. Log enough to investigate decisions without filling storage or exposing unnecessary sensitive data.",
+          "concreteExample": "The policy matrix is portable; product syntax is not. An ordered rule evaluator may stop at its first match, while another platform combines policies differently. Verify the actual platform's defaults and rule processing before deployment."
         }
       ],
       "example": {
@@ -760,7 +808,9 @@
             "block"
           ],
           "explanation": "The matrix explicitly denies and logs student SSH to the training server."
-        }
+        },
+        "solutionCode": "# Offline policy simulator, not an actual firewall configuration.\npython3 - <<'PY'\npolicy = {\n ('Admin', 22): 'ALLOW + LOG',\n ('Student', 443): 'ALLOW',\n ('Student', 22): 'DENY + LOG',\n}\ntests = [('Admin',22),('Student',443),('Student',22),('Other',443)]\nfor group, port in tests:\n    print(f'{group} -> Training server TCP/{port}: {policy.get((group, port), \"DENY\")}')\nPY\n# Before any real authorized change: record owner, expiry, exported\n# configuration, console access, rollback trigger and new-flow tests.",
+        "solutionOutput": "Admin -> Training server TCP/22: ALLOW + LOG\nStudent -> Training server TCP/443: ALLOW\nStudent -> Training server TCP/22: DENY + LOG\nOther -> Training server TCP/443: DENY\nThis is a design check, not evidence that a real firewall enforces the rules."
       },
       "quiz": [
         {
