@@ -75,15 +75,18 @@
       "lessons": [
         {
           "title": "A variable names a value",
-          "body": "Python assignment associates a name with an object. Strings represent text, integers represent whole numbers, floats approximate many real values, and booleans represent True or False. A numeric-looking account identifier may need to remain a string to preserve leading zeroes. print displays values for inspection but is not the same as returning a result from a function or saving structured evidence."
+          "body": "Python assignment associates a name with an object. Strings represent text, integers represent whole numbers, floats approximate many real values, and booleans represent True or False. A numeric-looking account identifier may need to remain a string to preserve leading zeroes. print displays values for inspection but is not the same as returning a result from a function or saving structured evidence.",
+          "concreteExample": "`asset_id = '007'` preserves the leading zero. `int(asset_id)` produces 7; only use that conversion for a numeric quantity, not a textual join key."
         },
         {
           "title": "Collections encode relationships",
-          "body": "A list preserves an ordered sequence, a tuple is an immutable sequence, and a dictionary maps keys to values. Use a dictionary for named fields such as source and outcome instead of remembering numeric positions. Mutating a list changes that object, so two names referring to the same list can observe the change. Copying or constructing a new collection makes ownership clearer when records pass between processing steps."
+          "body": "A list preserves an ordered sequence, a tuple is an immutable sequence, and a dictionary maps keys to values. Use a dictionary for named fields such as source and outcome instead of remembering numeric positions. Mutating a list changes that object, so two names referring to the same list can observe the change. Copying or constructing a new collection makes ownership clearer when records pass between processing steps.",
+          "concreteExample": "A dictionary `{'host':'lab1','events':3}` maps named fields to values. A list of such dictionaries represents multiple records."
         },
         {
           "title": "Arithmetic and comparisons need explicit meaning",
-          "body": "Use arithmetic for measurements and comparisons for decisions. The operator == compares equality, while = assigns. Boolean expressions can combine conditions such as a denied result and a high event count. Avoid assuming a nonempty string containing the word false becomes False; Python treats nonempty strings as truthy. Parse external representations explicitly before making an access or triage decision."
+          "body": "Use arithmetic for measurements and comparisons for decisions. The operator == compares equality, while = assigns. Boolean expressions can combine conditions such as a denied result and a high event count. Avoid assuming a nonempty string containing the word false becomes False; Python treats nonempty strings as truthy. Parse external representations explicitly before making an access or triage decision.",
+          "concreteExample": "`4/2` returns 2.0; `4 >= 3 and True` returns True. A rate and a decision flag represent different outputs."
         }
       ],
       "example": {
@@ -109,7 +112,9 @@
             "eight"
           ],
           "explanation": "Three plus five is eight."
-        }
+        },
+        "solutionCode": "records = [{'id': '007', 'events': 3}, {'id': '008', 'events': 5}]\ntotal = records[0]['events'] + records[1]['events']\nprint(total, records[0]['id'], type(records[0]['id']).__name__)",
+        "solutionOutput": "8 007 str"
       },
       "quiz": [
         {
@@ -148,15 +153,18 @@
       "lessons": [
         {
           "title": "Builtins and methods provide different interfaces",
-          "body": "len, sorted, min and max are builtins that accept objects. A method is accessed through an object, such as text.strip() or items.append(). Some methods return a transformed value; others mutate the object and return None. In particular, list.sort() changes the original list, whereas sorted() creates a new sorted list. Read this behavior before assigning the result to a variable."
+          "body": "len, sorted, min and max are builtins that accept objects. A method is accessed through an object, such as text.strip() or items.append(). Some methods return a transformed value; others mutate the object and return None. In particular, list.sort() changes the original list, whereas sorted() creates a new sorted list. Read this behavior before assigning the result to a variable.",
+          "concreteExample": "`values.sort()` changes a list in place and returns None; `sorted(values)` creates a sorted list. Assigning the former to a result variable is a common error."
         },
         {
           "title": "Normalize with a purpose",
-          "body": "String methods can strip surrounding whitespace, change case and split defined delimiters. Do not normalize identifiers blindly: case may be meaningful in the source system. For an approved case-insensitive hostname comparison, lowercasing can be appropriate; for an arbitrary password it would change the secret. Keep the raw value alongside a normalized field when auditability matters, and document why the transformation preserves meaning."
+          "body": "String methods can strip surrounding whitespace, change case and split defined delimiters. Do not normalize identifiers blindly: case may be meaningful in the source system. For an approved case-insensitive hostname comparison, lowercasing can be appropriate; for an arbitrary password it would change the secret. Keep the raw value alongside a normalized field when auditability matters, and document why the transformation preserves meaning.",
+          "concreteExample": "`'  ALERT '.strip().lower()` gives `alert`. Do not normalize a case-sensitive identifier without a declared rule."
         },
         {
           "title": "Define a reusable operation",
-          "body": "def introduces a function with named parameters. return sends a value back to its caller; printing merely writes output. ord maps one character to its Unicode code point, and chr reverses that mapping for a valid code point. A code point is not necessarily one UTF-8 byte. Keep functions small enough that their input, output and side effects can be explained with a concrete example."
+          "body": "def introduces a function with named parameters. return sends a value back to its caller; printing merely writes output. ord maps one character to its Unicode code point, and chr reverses that mapping for a valid code point. A code point is not necessarily one UTF-8 byte. Keep functions small enough that their input, output and side effects can be explained with a concrete example.",
+          "concreteExample": "`def double(n): return n*2` lets the caller compute `double(3)+1`, which is 7. Printing 6 instead of returning it does not supply a numeric value."
         }
       ],
       "example": {
@@ -182,7 +190,9 @@
             "one"
           ],
           "explanation": "Both input labels normalize to the same string."
-        }
+        },
+        "solutionCode": "def normalize_label(value):\n    return value.strip().lower()\nlabels = ['  ALERT ', 'Alert']\nnormalized = [normalize_label(x) for x in labels]\nprint(normalized)\nprint(len(set(normalized)))",
+        "solutionOutput": "['alert', 'alert']\n1"
       },
       "quiz": [
         {
@@ -221,15 +231,18 @@
       "lessons": [
         {
           "title": "Indexes and slices have precise boundaries",
-          "body": "Python sequences are indexed from zero. Negative indexes count backward, so text[-1] is the last character. A slice start:stop includes start but excludes stop; a step can skip positions or reverse a sequence. Out-of-range single indexes raise an error, while slices generally clamp to available boundaries. This difference matters when parsing short or malformed input."
+          "body": "Python sequences are indexed from zero. Negative indexes count backward, so text[-1] is the last character. A slice start:stop includes start but excludes stop; a step can skip positions or reverse a sequence. Out-of-range single indexes raise an error, while slices generally clamp to available boundaries. This difference matters when parsing short or malformed input.",
+          "concreteExample": "For `CASE-0042`, `[5:]` returns '0042', `[:4]` returns 'CASE', and `[-1]` returns '2'. Slice endpoints are exclusive."
         },
         {
           "title": "Conversions can reject invalid data",
-          "body": "int converts a suitable string to an integer, but arbitrary text or a decimal representation such as 4.2 will not parse as an integer directly. Catch the expected exception where the data enters the program and report the offending record. Do not use broad exception suppression that silently drops failures. A number parsed successfully may still be outside the permitted business range."
+          "body": "int converts a suitable string to an integer, but arbitrary text or a decimal representation such as 4.2 will not parse as an integer directly. Catch the expected exception where the data enters the program and report the offending record. Do not use broad exception suppression that silently drops failures. A number parsed successfully may still be outside the permitted business range.",
+          "concreteExample": "`int('8443')` succeeds, but `int('8x')` raises ValueError. A valid integer still needs a range check for a TCP port."
         },
         {
           "title": "Text operations are not numeric operations",
-          "body": "The expression \"4\" + \"2\" produces \"42\", while 4 + 2 produces six. Repeating a string creates copies of its text; it does not multiply its numeric meaning. Methods such as split and partition can be clearer than fixed offsets when fields have variable lengths. Use fixed slices only when the input contract guarantees the layout, and validate prefixes before relying on them."
+          "body": "The expression \"4\" + \"2\" produces \"42\", while 4 + 2 produces six. Repeating a string creates copies of its text; it does not multiply its numeric meaning. Methods such as split and partition can be clearer than fixed offsets when fields have variable lengths. Use fixed slices only when the input contract guarantees the layout, and validate prefixes before relying on them.",
+          "concreteExample": "`'3' + '4'` gives '34'; `int('3') + int('4')` gives 7. Choose text or numeric operations deliberately."
         }
       ],
       "example": {
@@ -253,7 +266,9 @@
           "answer": "8443",
           "aliases": [],
           "explanation": "The suffix after port= is the integer 8443."
-        }
+        },
+        "solutionCode": "field = 'port=8443'\nname, separator, raw = field.partition('=')\nif name != 'port' or not separator:\n    raise ValueError('invalid field')\nport = int(raw)\nprint(port, 1 <= port <= 65535)",
+        "solutionOutput": "8443 True"
       },
       "quiz": [
         {
@@ -292,15 +307,18 @@
       "lessons": [
         {
           "title": "Iteration should match the data structure",
-          "body": "A for loop visits each item in an iterable such as a list or file. A while loop repeats while a condition holds and needs a clear progress condition to avoid running forever. For event processing, a for loop often expresses intent directly. Initialize totals before the loop, update them only for qualifying records and decide explicitly how missing or malformed records affect the result."
+          "body": "A for loop visits each item in an iterable such as a list or file. A while loop repeats while a condition holds and needs a clear progress condition to avoid running forever. For event processing, a for loop often expresses intent directly. Initialize totals before the loop, update them only for qualifying records and decide explicitly how missing or malformed records affect the result.",
+          "concreteExample": "Iterate over a list of event dictionaries and access `event['outcome']`; iterating over a dictionary alone gives keys, not whole records."
         },
         {
           "title": "Control statements change coverage",
-          "body": "continue skips the rest of the current iteration; break ends the loop entirely. Confusing them can silently omit later evidence. If one malformed record should be reported and skipped, continue may fit; stopping at the first expected sentinel may require break. State the policy so a reviewer understands which records were processed and which were excluded. Count exclusions separately where data quality matters."
+          "body": "continue skips the rest of the current iteration; break ends the loop entirely. Confusing them can silently omit later evidence. If one malformed record should be reported and skipped, continue may fit; stopping at the first expected sentinel may require break. State the policy so a reviewer understands which records were processed and which were excluded. Count exclusions separately where data quality matters.",
+          "concreteExample": "With rows 3, bad, 5, continue skips bad and still counts 5; break would end the loop early and lose that observation."
         },
         {
           "title": "Characters and numbers are different inputs",
-          "body": "Looping through a string visits characters. ord can turn a character into its code point, but adding those values measures codes, not the numeric value of the text. Use numeric conversion for quantities and explicit predicates for character classification. A secure parser should have a defined accepted format rather than guessing that any mixture of letters and digits is meaningful."
+          "body": "Looping through a string visits characters. ord can turn a character into its code point, but adding those values measures codes, not the numeric value of the text. Use numeric conversion for quantities and explicit predicates for character classification. A secure parser should have a defined accepted format rather than guessing that any mixture of letters and digits is meaningful.",
+          "concreteExample": "`for c in '12'` visits '1' and '2', not the number twelve. Convert the entire field before using it as a count."
         }
       ],
       "example": {
@@ -326,7 +344,9 @@
             "eight"
           ],
           "explanation": "3 + 5 + 0 equals eight."
-        }
+        },
+        "solutionCode": "rows = ['3', 'bad', '5', '-2', '0']\ntotal = rejected = 0\nfor raw in rows:\n    try:\n        number = int(raw)\n    except ValueError:\n        rejected += 1\n        continue\n    if number < 0:\n        rejected += 1\n        continue\n    total += number\nprint(total, rejected)",
+        "solutionOutput": "8 2"
       },
       "quiz": [
         {
@@ -365,15 +385,18 @@
       "lessons": [
         {
           "title": "A file operation has a mode and encoding",
-          "body": "Opening with r reads, while w creates or truncates a file. Never point a write operation at the original evidence by accident. A with block closes the file when processing ends, including many error paths. Specify an encoding such as UTF-8 rather than relying on a platform default. Binary mode is appropriate when exact bytes, rather than decoded text, are the object of analysis."
+          "body": "Opening with r reads, while w creates or truncates a file. Never point a write operation at the original evidence by accident. A with block closes the file when processing ends, including many error paths. Specify an encoding such as UTF-8 rather than relying on a platform default. Binary mode is appropriate when exact bytes, rather than decoded text, are the object of analysis.",
+          "concreteExample": "`Path('report.txt').write_text('hello', encoding='utf-8')` overwrites that file; create it only in a temporary workspace. Read with the same declared encoding."
         },
         {
           "title": "Parse the actual format",
-          "body": "Use csv for CSV and json for JSON instead of ad hoc splitting when quoting or escaping can appear. For a controlled one-integer-per-line format, strip whitespace, validate each row and record errors explicitly. Formatting output with an f-string is useful for humans, while structured JSON makes downstream processing less ambiguous. A parse error is evidence about input quality, not a reason to silently fabricate a default value."
+          "body": "Use csv for CSV and json for JSON instead of ad hoc splitting when quoting or escaping can appear. For a controlled one-integer-per-line format, strip whitespace, validate each row and record errors explicitly. Formatting output with an f-string is useful for humans, while structured JSON makes downstream processing less ambiguous. A parse error is evidence about input quality, not a reason to silently fabricate a default value.",
+          "concreteExample": "A line containing `\"London, UK\",3` requires a CSV parser rather than `split(',')`, which would incorrectly create three fields."
         },
         {
           "title": "Keep analysis reproducible",
-          "body": "Store the source path, relevant processing choices and result in a separate report. Use a temporary directory for practice and small fixtures whose expected result can be checked manually. Streaming one line at a time avoids loading very large files unnecessarily. Close files before another process reads the report, and distinguish a successfully written report from the correctness of the interpretation it contains."
+          "body": "Store the source path, relevant processing choices and result in a separate report. Use a temporary directory for practice and small fixtures whose expected result can be checked manually. Streaming one line at a time avoids loading very large files unnecessarily. Close files before another process reads the report, and distinguish a successfully written report from the correctness of the interpretation it contains.",
+          "concreteExample": "Write `{'records':3,'total':10}` to a separate JSON output and read it back. Preserve the original input and record the parser version."
         }
       ],
       "example": {
@@ -399,7 +422,9 @@
             "ten"
           ],
           "explanation": "Seven plus two plus one equals ten."
-        }
+        },
+        "solutionCode": "import json\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nwith TemporaryDirectory() as directory:\n    source = Path(directory) / 'input.txt'\n    source.write_text('7\\n2\\n1\\n', encoding='utf-8')\n    counts = [int(x) for x in source.read_text(encoding='utf-8').splitlines()]\n    report = {'records': len(counts), 'total': sum(counts)}\n    target = Path(directory) / 'report.json'\n    target.write_text(json.dumps(report), encoding='utf-8')\n    print(json.loads(target.read_text(encoding='utf-8')))",
+        "solutionOutput": "{'records': 3, 'total': 10}"
       },
       "quiz": [
         {
@@ -438,15 +463,18 @@
       "lessons": [
         {
           "title": "Imports create explicit dependencies",
-          "body": "A module organizes reusable definitions. Import only what the program needs and avoid naming a local file after a standard-library module, which can shadow the expected import. The standard library covers paths, hashing, JSON, random data and time. Third-party packages add capability but also versioning and provenance obligations; use an isolated environment and review dependencies instead of installing an arbitrary package to perform a simple builtin task."
+          "body": "A module organizes reusable definitions. Import only what the program needs and avoid naming a local file after a standard-library module, which can shadow the expected import. The standard library covers paths, hashing, JSON, random data and time. Third-party packages add capability but also versioning and provenance obligations; use an isolated environment and review dependencies instead of installing an arbitrary package to perform a simple builtin task.",
+          "concreteExample": "`import hashlib` makes the module's SHA-256 implementation available; `hashlib.sha256(b'hello').hexdigest()` returns a hex digest."
         },
         {
           "title": "Randomness depends on the purpose",
-          "body": "random is useful for simulations and reproducible synthetic data, especially when a fixed seed helps debugging. Security tokens and generated passwords require unpredictable randomness, so use secrets. Do not print real secrets into logs or demonstrations. time can represent timestamps and delays; use a monotonic clock for elapsed durations so a wall-clock adjustment does not make an operation appear to take negative time."
+          "body": "random is useful for simulations and reproducible synthetic data, especially when a fixed seed helps debugging. Security tokens and generated passwords require unpredictable randomness, so use secrets. Do not print real secrets into logs or demonstrations. time can represent timestamps and delays; use a monotonic clock for elapsed durations so a wall-clock adjustment does not make an operation appear to take negative time.",
+          "concreteExample": "A seeded `random.Random(7)` gives reproducible teaching values; a real security token should use `secrets`, not a predictable seed."
         },
         {
           "title": "Duplicate detection is an evidence workflow",
-          "body": "Files can be grouped by size, then a content digest, and finally byte comparison where exact certainty is required. Equal names do not prove equal content, and equal digests are evidence within a chosen algorithm’s limitations. A duplicate-finder should report candidates before deleting anything. Keep file paths and digest values as data, avoid shell construction and restrict the scan to the explicitly selected workspace."
+          "body": "Files can be grouped by size, then a content digest, and finally byte comparison where exact certainty is required. Equal names do not prove equal content, and equal digests are evidence within a chosen algorithm’s limitations. A duplicate-finder should report candidates before deleting anything. Keep file paths and digest values as data, avoid shell construction and restrict the scan to the explicitly selected workspace.",
+          "concreteExample": "Two files containing b'alpha' share a digest; a third containing b'beta' differs. Report candidates without deleting original files."
         }
       ],
       "example": {
@@ -472,7 +500,9 @@
             "one"
           ],
           "explanation": "Only a.txt and b.txt share the same content."
-        }
+        },
+        "solutionCode": "import hashlib\nfiles = {'a.txt': b'alpha', 'b.txt': b'alpha', 'c.txt': b'beta'}\ngroups = {}\nfor name, content in files.items():\n    digest = hashlib.sha256(content).hexdigest()\n    groups.setdefault(digest, []).append(name)\nduplicates = [names for names in groups.values() if len(names) > 1]\nprint(duplicates)\nprint(len(duplicates))",
+        "solutionOutput": "[['a.txt', 'b.txt']]\n1"
       },
       "quiz": [
         {
@@ -511,15 +541,18 @@
       "lessons": [
         {
           "title": "An interface clarifies responsibility",
-          "body": "A function’s parameters describe required inputs; defaults make selected inputs optional. Keyword arguments improve readability when several values have similar types. Return a result that callers can use, and keep printing at the outer presentation layer. A function that both modifies global state and prints a report is harder to test because its effects are spread across channels rather than stated in a small contract."
+          "body": "A function’s parameters describe required inputs; defaults make selected inputs optional. Keyword arguments improve readability when several values have similar types. Return a result that callers can use, and keep printing at the outer presentation layer. A function that both modifies global state and prints a report is harder to test because its effects are spread across channels rather than stated in a small contract.",
+          "concreteExample": "A function `rate(count, seconds=60)` documents a default time window. The caller can override it with `rate(30,15)` → 2.0."
         },
         {
           "title": "Scope and mutability change behavior",
-          "body": "Local variables belong to a call, while module-level names can be shared across calls. Avoid changing shared state when a returned value is sufficient. Mutable default arguments are created once when the function is defined, so a default list can unexpectedly accumulate values across calls. Use None as a sentinel and create a fresh list inside when per-call storage is intended."
+          "body": "Local variables belong to a call, while module-level names can be shared across calls. Avoid changing shared state when a returned value is sufficient. Mutable default arguments are created once when the function is defined, so a default list can unexpectedly accumulate values across calls. Use None as a sentinel and create a fresh list inside when per-call storage is intended.",
+          "concreteExample": "If a function appends to a list passed by reference, the caller sees the change. `list(items)` creates a shallow copy before modifying the outer list."
         },
         {
           "title": "Exceptions should be specific",
-          "body": "Validate syntax and domain rules at the boundary. Raise a clear ValueError for an out-of-range value and catch only the failures the caller can meaningfully handle. Returning zero for every error can make invalid data look legitimate. When a function returns multiple values, use a consistent tuple or named structure and document what each means. Read a function by tracing inputs, branches, side effects and return paths."
+          "body": "Validate syntax and domain rules at the boundary. Raise a clear ValueError for an out-of-range value and catch only the failures the caller can meaningfully handle. Returning zero for every error can make invalid data look legitimate. When a function returns multiple values, use a consistent tuple or named structure and document what each means. Read a function by tracing inputs, branches, side effects and return paths.",
+          "concreteExample": "`int('bad')` raises ValueError. Catch that specific error for rejected rows rather than catching every exception and hiding unrelated bugs."
         }
       ],
       "example": {
@@ -545,7 +578,9 @@
             "one"
           ],
           "explanation": "Only the count of five reaches the threshold used for its call."
-        }
+        },
+        "solutionCode": "def classify_count(count, threshold=5):\n    if count < 0:\n        raise ValueError('negative count')\n    return 'review' if count >= threshold else 'routine'\nresults = [classify_count(2), classify_count(5), classify_count(8, threshold=10)]\nprint(results)\nprint(results.count('review'))\ntry:\n    classify_count(-1)\nexcept ValueError as e:\n    print(e)",
+        "solutionOutput": "['routine', 'review', 'routine']\n1\nnegative count"
       },
       "quiz": [
         {
@@ -584,15 +619,18 @@
       "lessons": [
         {
           "title": "Separate collection from interpretation",
-          "body": "A practical utility can have three stages: acquire bounded input, parse and validate records, then produce a report. Keeping these stages separate allows the parser to be tested with an in-memory fixture and the same interpretation to be reused on a file. Record how many rows were accepted and rejected so totals can be reconciled. Avoid claiming complete environmental coverage from a tiny local snapshot."
+          "body": "A practical utility can have three stages: acquire bounded input, parse and validate records, then produce a report. Keeping these stages separate allows the parser to be tested with an in-memory fixture and the same interpretation to be reused on a file. Record how many rows were accepted and rejected so totals can be reconciled. Avoid claiming complete environmental coverage from a tiny local snapshot.",
+          "concreteExample": "A collector produces raw `deny,3`; a parser returns ('deny',3); the reporting step aggregates 3. Separation makes the parser testable without a live service."
         },
         {
           "title": "Inspect the environment without exposing secrets",
-          "body": "Python can obtain selected system information through platform and os. Only collect fields relevant to the task; dumping all environment variables can reveal credentials. Use pathlib for explicit paths and subprocess with argument lists if a system command is truly required. This course’s final utility needs no shell subprocess or elevated permissions. A local interpreter and a temporary file are sufficient for the exercise."
+          "body": "Python can obtain selected system information through platform and os. Only collect fields relevant to the task; dumping all environment variables can reveal credentials. Use pathlib for explicit paths and subprocess with argument lists if a system command is truly required. This course’s final utility needs no shell subprocess or elevated permissions. A local interpreter and a temporary file are sufficient for the exercise.",
+          "concreteExample": "`sys.version` provides interpreter information. Do not dump all environment variables into a report: some may contain tokens or passwords."
         },
         {
           "title": "Make the result testable",
-          "body": "An integrated report should include stable keys, deterministic ordering where useful and a stated rule for invalid rows. Before using real logs, test duplicates, blank lines, malformed input and boundary values. A working script is not evidence that its assumptions match every real data source. Document the accepted format and expected failure behavior so a teammate can decide whether the program applies to a new dataset."
+          "body": "An integrated report should include stable keys, deterministic ordering where useful and a stated rule for invalid rows. Before using real logs, test duplicates, blank lines, malformed input and boundary values. A working script is not evidence that its assumptions match every real data source. Document the accepted format and expected failure behavior so a teammate can decide whether the program applies to a new dataset.",
+          "concreteExample": "For five input rows, accepted=3 plus rejected=2 equals 5; denied total=7 is a different measure. Add an assertion for the reconciliation."
         }
       ],
       "example": {
@@ -618,7 +656,9 @@
             "seven"
           ],
           "explanation": "Only valid deny rows contribute: three plus four."
-        }
+        },
+        "solutionCode": "def parse_record(line):\n    decision, raw_count = line.split(',')\n    if decision not in {'allow', 'deny'}:\n        raise ValueError('unknown decision')\n    count = int(raw_count)\n    if count < 0:\n        raise ValueError('negative count')\n    return decision, count\nimport json\nrows = ['deny,3', 'allow,7', 'bad,2', 'deny,4', 'deny,-1']\naccepted = rejected = denied = 0\nfor row in rows:\n    try:\n        decision, count = parse_record(row)\n    except ValueError:\n        rejected += 1\n        continue\n    accepted += 1\n    if decision == 'deny':\n        denied += count\nprint(json.dumps({'accepted': accepted, 'rejected': rejected, 'denied': denied}, sort_keys=True))",
+        "solutionOutput": "{\"accepted\": 3, \"denied\": 7, \"rejected\": 2}"
       },
       "quiz": [
         {
@@ -676,27 +716,33 @@
   "glossary": [
     {
       "term": "Mutable",
-      "definition": "An object whose contents can change after creation."
+      "definition": "An object whose contents can change after creation.",
+      "example": "A list changes when `items.append(3)` is called."
     },
     {
       "term": "Return value",
-      "definition": "The value a function passes to its caller when it finishes."
+      "definition": "The value a function passes to its caller when it finishes.",
+      "example": "`len(['a','b'])` returns 2 to its caller."
     },
     {
       "term": "Exception",
-      "definition": "A structured signal that normal execution could not continue as expected."
+      "definition": "A structured signal that normal execution could not continue as expected.",
+      "example": "`int('bad')` raises ValueError."
     },
     {
       "term": "Context manager",
-      "definition": "An object used with a with block to manage setup and cleanup, such as closing files."
+      "definition": "An object used with a with block to manage setup and cleanup, such as closing files.",
+      "example": "`with open(path) as f:` closes the file on exit."
     },
     {
       "term": "Module",
-      "definition": "A named collection of Python code that can be imported."
+      "definition": "A named collection of Python code that can be imported.",
+      "example": "`import json` provides JSON parsing and serialization functions."
     },
     {
       "term": "Deterministic",
-      "definition": "Producing the same result from the same defined input and conditions."
+      "definition": "Producing the same result from the same defined input and conditions.",
+      "example": "A parser given the same fixture and configuration yields the same report."
     }
   ],
   "cheatSheet": {

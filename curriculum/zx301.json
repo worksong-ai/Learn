@@ -77,15 +77,18 @@
       "lessons": [
         {
           "title": "Start with an agreed boundary",
-          "body": "Reconnaissance reduces uncertainty about assets, services and relationships. Ownership evidence and permission are separate: a company name in a record does not authorize testing every associated address. Write the allowed network ranges, domains, accounts, dates and techniques first. Record excluded third parties and how to handle an unexpected asset. A useful evidence register retains the source, observation time and confidence of every claim."
+          "body": "Reconnaissance reduces uncertainty about assets, services and relationships. Ownership evidence and permission are separate: a company name in a record does not authorize testing every associated address. Write the allowed network ranges, domains, accounts, dates and techniques first. Record excluded third parties and how to handle an unexpected asset. A useful evidence register retains the source, observation time and confidence of every claim.",
+          "concreteExample": "An assessment scope contains only 192.0.2.0/28 in the supplied worksheet. A public index record outside that range is not permission to test it."
         },
         {
           "title": "Use passive records as leads",
-          "body": "Shodan results describe observations from an earlier scan, often with banners or inferred product names. WHOIS or registration records may identify a provider or privacy service rather than the operational owner. Leaked-credential databases can indicate exposure, but the presence of an address does not establish that a password is current or reused. Use approved exposure-checking channels and synthetic records in training; never treat a search result as verified live access."
+          "body": "Shodan results describe observations from an earlier scan, often with banners or inferred product names. WHOIS or registration records may identify a provider or privacy service rather than the operational owner. Leaked-credential databases can indicate exposure, but the presence of an address does not establish that a password is current or reused. Use approved exposure-checking channels and synthetic records in training; never treat a search result as verified live access.",
+          "concreteExample": "A dated index says 443 and 8443 were observed on an approved asset. Treat this as a lead; it is not evidence that those ports are currently open."
         },
         {
           "title": "Convert scope into an enforceable target list",
-          "body": "Parse addresses and CIDR ranges with an address library instead of string prefixes. A textual match on 192.0.2 could accidentally accept an unrelated hostname. Distinguish an explicit host observation from an inferred network range and keep out-of-scope entries visible in the report. This module uses documentation addresses as inert data; no packet is sent to them. Active discovery begins only after the target list passes review."
+          "body": "Parse addresses and CIDR ranges with an address library instead of string prefixes. A textual match on 192.0.2 could accidentally accept an unrelated hostname. Distinguish an explicit host observation from an inferred network range and keep out-of-scope entries visible in the report. This module uses documentation addresses as inert data; no packet is sent to them. Active discovery begins only after the target list passes review.",
+          "concreteExample": "Filter the three synthetic candidates through the agreed /28. Only 192.0.2.10 is in scope; retain the two excluded records without contacting them."
         }
       ],
       "example": {
@@ -111,7 +114,9 @@
             "two"
           ],
           "explanation": "192.0.2.20 and 198.51.100.8 are outside 192.0.2.0/28."
-        }
+        },
+        "solutionCode": "from ipaddress import ip_address, ip_network\nscope = ip_network(\"192.0.2.0/28\")\ncandidates = [\"192.0.2.10\", \"192.0.2.20\", \"198.51.100.8\"]\nallowed = [x for x in candidates if ip_address(x) in scope]\nprint(\"in-scope:\", \",\".join(allowed))\nprint(\"excluded:\", len(candidates) - len(allowed))",
+        "solutionOutput": "in-scope: 192.0.2.10\nexcluded: 2"
       },
       "quiz": [
         {
@@ -149,15 +154,18 @@
       "lessons": [
         {
           "title": "A scan measures a path at a time",
-          "body": "An open TCP observation means a connection can reach a listening service from the scanner’s position. A refusal usually supports a closed observation; silence may reflect filtering, loss or an unreachable host. These are observations of a path, not permanent properties of a machine. Record the source location, destination, time, protocol and probe type so another tester can reproduce the conditions."
+          "body": "An open TCP observation means a connection can reach a listening service from the scanner’s position. A refusal usually supports a closed observation; silence may reflect filtering, loss or an unreachable host. These are observations of a path, not permanent properties of a machine. Record the source location, destination, time, protocol and probe type so another tester can reproduce the conditions.",
+          "concreteExample": "A local test socket enters LISTEN; a second bound socket never calls listen. A connection succeeds only against the listener, demonstrating an observed service state."
         },
         {
           "title": "Scope and rate are part of correctness",
-          "body": "Nmap can limit targets, ports and timing, and a TCP connect scan uses the operating system’s normal connection handling. Do not interpret a broad default scan as equivalent to an agreed test. A small explicit port set and conservative timing reduce unnecessary load and make packet interpretation easier. Inventory validation and an emergency stop condition belong alongside the scan command, especially for fragile or operational devices."
+          "body": "Nmap can limit targets, ports and timing, and a TCP connect scan uses the operating system’s normal connection handling. Do not interpret a broad default scan as equivalent to an agreed test. A small explicit port set and conservative timing reduce unnecessary load and make packet interpretation easier. Inventory validation and an emergency stop condition belong alongside the scan command, especially for fragile or operational devices.",
+          "concreteExample": "A lab scope authorizes two loopback sockets only. Changing the target to a live subnet or increasing traffic changes the agreed test boundary."
         },
         {
           "title": "Read the traffic and the discovery layer",
-          "body": "Wireshark can show SYN, SYN/ACK, ACK and reset behavior behind a TCP result. A packet capture may miss a direction or be taken on the wrong interface, so reconcile it with the scan log. Netdiscover works through local-link ARP discovery in relevant Ethernet environments; it does not reveal every host behind routers. The loopback lab below has no Ethernet neighbor discovery, which is why TCP evidence is the correct layer to inspect."
+          "body": "Wireshark can show SYN, SYN/ACK, ACK and reset behavior behind a TCP result. A packet capture may miss a direction or be taken on the wrong interface, so reconcile it with the scan log. Netdiscover works through local-link ARP discovery in relevant Ethernet environments; it does not reveal every host behind routers. The loopback lab below has no Ethernet neighbor discovery, which is why TCP evidence is the correct layer to inspect.",
+          "concreteExample": "A successful TCP connect is consistent with SYN, SYN-ACK and ACK; a rejected connect might show a reset. Capture state and observation point before inferring firewall policy."
         }
       ],
       "example": {
@@ -183,7 +191,9 @@
             "one"
           ],
           "explanation": "Only the socket on which listen was called accepts TCP connections."
-        }
+        },
+        "solutionCode": "import socket\nwith socket.socket() as listening, socket.socket() as bound_only:\n    listening.bind((\"127.0.0.1\", 0))\n    listening.listen(1)\n    bound_only.bind((\"127.0.0.1\", 0))\n    opened = 0\n    for label, target in [(\"listener\", listening), (\"bound-only\", bound_only)]:\n        with socket.socket() as probe:\n            probe.settimeout(1)\n            result = probe.connect_ex(target.getsockname())\n            opened += result == 0\n            print(label, \"open\" if result == 0 else \"not accepting\")\n    print(\"open count:\", opened)",
+        "solutionOutput": "listener open\nbound-only not accepting\nopen count: 1"
       },
       "quiz": [
         {
@@ -221,15 +231,18 @@
       "lessons": [
         {
           "title": "Enumeration adds protocol meaning",
-          "body": "A port number suggests a convention, not an identity. Applications can bind to unusual ports, proxies can alter headers, and administrators can suppress or customize banners. Enumeration asks a protocol-aware question and records the response bytes. Compare the response with configuration or owner-supplied inventory before treating a product name or version as established. The strongest finding includes a reproducible behavior, not just a guessed label."
+          "body": "A port number suggests a convention, not an identity. Applications can bind to unusual ports, proxies can alter headers, and administrators can suppress or customize banners. Enumeration asks a protocol-aware question and records the response bytes. Compare the response with configuration or owner-supplied inventory before treating a product name or version as established. The strongest finding includes a reproducible behavior, not just a guessed label.",
+          "concreteExample": "A local HTTP response includes X-Lab-Service: inventory-lab and a JSON body with the same service name. That is more protocol context than an open socket alone."
         },
         {
           "title": "Select tooling by the operation it performs",
-          "body": "Nmap service detection sends application probes. NSE scripts can perform very different operations, including discovery, authentication or intrusive checks; inspect the individual script, arguments and permissions instead of assuming an entire category is safe. Metasploit also contains auxiliary scanners and enumeration modules that do not use an exploit payload. A framework’s name is not sufficient to classify the action or its expected side effects."
+          "body": "Nmap service detection sends application probes. NSE scripts can perform very different operations, including discovery, authentication or intrusive checks; inspect the individual script, arguments and permissions instead of assuming an entire category is safe. Metasploit also contains auxiliary scanners and enumeration modules that do not use an exploit payload. A framework’s name is not sufficient to classify the action or its expected side effects.",
+          "concreteExample": "A DNS query retrieves a name record, while an HTTP client retrieves an application response. Use a tool matching the approved question rather than probing unrelated services."
         },
         {
           "title": "Make evidence small and useful",
-          "body": "For HTTP, retain a request path, relevant response headers, status and a sanitized body excerpt. For SMB, separate share visibility from the ability to read or write particular objects. For remote login, use approved test accounts and avoid lockout-prone guessing. Enumeration should answer a specific hypothesis and stop once the evidence is adequate; repeated broad probes add noise without necessarily increasing confidence."
+          "body": "For HTTP, retain a request path, relevant response headers, status and a sanitized body excerpt. For SMB, separate share visibility from the ability to read or write particular objects. For remote login, use approved test accounts and avoid lockout-prone guessing. Enumeration should answer a specific hypothesis and stop once the evidence is adequate; repeated broad probes add noise without necessarily increasing confidence.",
+          "concreteExample": "Keep just the relevant health endpoint response, time and local service identifier. A banner version is not independently validated evidence of a vulnerability."
         }
       ],
       "example": {
@@ -253,7 +266,9 @@
           "answer": "inventory-lab",
           "aliases": [],
           "explanation": "Both the response header and JSON service field contain inventory-lab."
-        }
+        },
+        "solutionCode": "from http.server import BaseHTTPRequestHandler, HTTPServer\nfrom threading import Thread\nfrom urllib.request import urlopen\nimport json\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        body = json.dumps({\"service\": \"inventory-lab\", \"version\": \"1.0\"}).encode()\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"X-Lab-Service\", \"inventory-lab\")\n        self.end_headers()\n        self.wfile.write(body)\n    def log_message(self, *args):\n        pass\nserver = HTTPServer((\"127.0.0.1\", 0), Handler)\nthread = Thread(target=server.serve_forever, daemon=True)\nthread.start()\ntry:\n    with urlopen(f\"http://127.0.0.1:{server.server_port}/health\", timeout=2) as response:\n        print(response.headers[\"X-Lab-Service\"])\n        print(json.load(response)[\"service\"])\nfinally:\n    server.shutdown()\n    server.server_close()\n    thread.join()",
+        "solutionOutput": "inventory-lab\ninventory-lab"
       },
       "quiz": [
         {
@@ -291,15 +306,18 @@
       "lessons": [
         {
           "title": "A proof tests a hypothesis",
-          "body": "Exploitation converts a suspected weakness into a demonstrated security impact under agreed conditions. Define the smallest observation that would establish the finding, use a canary or test account where possible, and agree a stop condition. Metasploit modules automate some checks and payload handling, but a successful tool message still needs verification of the target, context and effect. A crash is not a substitute for a well-understood proof."
+          "body": "Exploitation converts a suspected weakness into a demonstrated security impact under agreed conditions. Define the smallest observation that would establish the finding, use a canary or test account where possible, and agree a stop condition. Metasploit modules automate some checks and payload handling, but a successful tool message still needs verification of the target, context and effect. A crash is not a substitute for a well-understood proof.",
+          "concreteExample": "A bounded proof checks a deliberately constructed canary in a temporary directory. The result supports a precise access-control hypothesis, not unrestricted access."
         },
         {
           "title": "Paths have lexical and resolved meanings",
-          "body": "SMB shares and application file services can expose objects through permissions, path traversal or symbolic links. A filename beginning inside a permitted directory can resolve to an object outside it. A lexical prefix check does not account for symlinks. Resolve the target and enforce an appropriate boundary, then consider race conditions and platform-specific file-opening controls. For sensitive applications, prefer explicit object identifiers and a narrow manifest over arbitrary caller-supplied filesystem paths."
+          "body": "SMB shares and application file services can expose objects through permissions, path traversal or symbolic links. A filename beginning inside a permitted directory can resolve to an object outside it. A lexical prefix check does not account for symlinks. Resolve the target and enforce an appropriate boundary, then consider race conditions and platform-specific file-opening controls. For sensitive applications, prefer explicit object identifiers and a narrow manifest over arbitrary caller-supplied filesystem paths.",
+          "concreteExample": "A path may appear inside a public directory lexically but resolve to a different directory through a link. An authorization decision should use the actual resolved object and a safe access design."
         },
         {
           "title": "Authentication testing requires independent constraints",
-          "body": "A remote login succeeds only if identity, credential, policy and service conditions permit it. Password guessing can lock accounts or trigger defensive actions, so the approved method, test accounts and limits matter. Document both a success and relevant controls rather than generalizing from one account. Credential reuse, share access and code execution are different impacts; do not merge them into a single claim merely because one framework can test all three."
+          "body": "A remote login succeeds only if identity, credential, policy and service conditions permit it. Password guessing can lock accounts or trigger defensive actions, so the approved method, test accounts and limits matter. Document both a success and relevant controls rather than generalizing from one account. Credential reuse, share access and code execution are different impacts; do not merge them into a single claim merely because one framework can test all three.",
+          "concreteExample": "Authentication and authorization are separate. A test user who can log in may still be forbidden to view another user's data; evaluate the intended boundary in an approved lab."
         }
       ],
       "example": {
@@ -325,7 +343,9 @@
             "no"
           ],
           "explanation": "The symlink resolves into the sibling private directory."
-        }
+        },
+        "solutionCode": "# Python 3.10+ on a lab OS allowing symlink creation.\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nwith TemporaryDirectory() as directory:\n    base = Path(directory)\n    public = base / \"public\"\n    private = base / \"private\"\n    public.mkdir(); private.mkdir()\n    (private / \"canary.txt\").write_text(\"training-only\", encoding=\"utf-8\")\n    requested = public / \"link.txt\"\n    requested.symlink_to(private / \"canary.txt\")\n    print(\"lexical:\", requested.is_relative_to(public))\n    print(\"demonstrated read:\", requested.read_text())\n    print(\"resolved allowed:\", requested.resolve().is_relative_to(public.resolve()))",
+        "solutionOutput": "lexical: True\ndemonstrated read: training-only\nresolved allowed: False"
       },
       "quiz": [
         {
@@ -363,15 +383,18 @@
       "lessons": [
         {
           "title": "A session has an identity and scope",
-          "body": "Meterpreter is a post-exploitation session interface with capabilities that differ from a native command shell. The current identity, process architecture and privileges constrain what a session can do. A command executed through a native shell may start another process and leave additional evidence. Record the session identifier and environment before interpreting output; a familiar prompt alone does not prove administrator access or persistence."
+          "body": "Meterpreter is a post-exploitation session interface with capabilities that differ from a native command shell. The current identity, process architecture and privileges constrain what a session can do. A command executed through a native shell may start another process and leave additional evidence. Record the session identifier and environment before interpreting output; a familiar prompt alone does not prove administrator access or persistence.",
+          "concreteExample": "A fictional transcript shows a session owned by trainee with only read-only operations authorized. A session identifier does not imply administrative privileges."
         },
         {
           "title": "Read filesystem operations by their effect",
-          "body": "Listing a directory, changing the session’s current directory, reading a file, uploading a file and executing a program have different effects. Even reading may change access metadata or generate logs. A screenshot of filenames does not prove file contents were accessible. For a controlled test, use explicit canary files and an action log; retain only the evidence needed for the agreed impact, and record created artifacts for cleanup."
+          "body": "Listing a directory, changing the session’s current directory, reading a file, uploading a file and executing a program have different effects. Even reading may change access metadata or generate logs. A screenshot of filenames does not prove file contents were accessible. For a controlled test, use explicit canary files and an action log; retain only the evidence needed for the agreed impact, and record created artifacts for cleanup.",
+          "concreteExample": "Reading a file, uploading a file and executing a command have different effects. Separate operations in the evidence record and flag actions outside the approved plan."
         },
         {
           "title": "Network context is a route to a hypothesis",
-          "body": "An interface address and route table indicate possible paths from the host, not authorization to use them. A connected corporate range may be outside the engagement. Separate evidence of reachability from permission and authentication. Session-derived network information should update the evidence register and test plan. The exercise below audits a synthetic command log; it does not create a remote session or install a payload."
+          "body": "An interface address and route table indicate possible paths from the host, not authorization to use them. A connected corporate range may be outside the engagement. Separate evidence of reachability from permission and authentication. Session-derived network information should update the evidence register and test plan. The exercise below audits a synthetic command log; it does not create a remote session or install a payload.",
+          "concreteExample": "An outbound connection associated with a session indicates direction and endpoints; it does not reveal all accessible resources. Use documented scope and independent telemetry."
         }
       ],
       "example": {
@@ -397,7 +420,9 @@
             "two"
           ],
           "explanation": "Upload and execute are absent from the three-action allowlist."
-        }
+        },
+        "solutionCode": "allowed = {\"getuid\", \"pwd\", \"ls\"}\nactions = [\"getuid\", \"pwd\", \"ls\", \"upload\", \"execute\"]\nviolations = [name for name in actions if name not in allowed]\nprint(\"out-of-plan:\", \",\".join(violations))\nprint(\"count:\", len(violations))",
+        "solutionOutput": "out-of-plan: upload,execute\ncount: 2"
       },
       "quiz": [
         {
@@ -435,15 +460,18 @@
       "lessons": [
         {
           "title": "Separate delivery, connection and behavior",
-          "body": "A payload is the action carried by a delivery mechanism. In testing tools, generators such as msfvenom select platform-specific behavior and output formats; a generated file is not proof that it will execute in a target environment. Architecture, policy, interpreter availability, dependencies, and permissions all matter. Inspecting a file's format and hash answers different questions from observing its runtime behavior."
+          "body": "A payload is the action carried by a delivery mechanism. In testing tools, generators such as msfvenom select platform-specific behavior and output formats; a generated file is not proof that it will execute in a target environment. Architecture, policy, interpreter availability, dependencies, and permissions all matter. Inspecting a file's format and hash answers different questions from observing its runtime behavior.",
+          "concreteExample": "A fictional delivery record shows a file received at 09:00, a process start at 09:01 and a connection at 09:02. Each stage needs separate evidence."
         },
         {
           "title": "Inspect an artifact before using it",
-          "body": "Bind and reverse describe who listens and who initiates a connection. A bind model waits on the assessed host; a reverse model initiates toward an assessment listener. Either can be implemented with harmless messages. Network direction does not imply encryption, stealth, or successful exploitation. Automated or web-delivered generation adds more artifacts and trust boundaries, so provenance and cleanup must be explicit."
+          "body": "Bind and reverse describe who listens and who initiates a connection. A bind model waits on the assessed host; a reverse model initiates toward an assessment listener. Either can be implemented with harmless messages. Network direction does not imply encryption, stealth, or successful exploitation. Automated or web-delivered generation adds more artifacts and trust boundaries, so provenance and cleanup must be explicit.",
+          "concreteExample": "An inert text artifact can be hashed and read without execution. A string describing a possible action is not proof the action occurred."
         },
         {
           "title": "Demonstrate only the connection primitive",
-          "body": "The loopback demonstration uses a server and client on the same machine and sends only a fixed marker. It executes no commands from the network, accepts no files, and closes after one exchange. This isolates connection mechanics from harmful behavior. A production assessment should separately approve any executable payload, delivery channel, data handling, and cleanup, and should never assume encoding makes content safe or authorized."
+          "body": "The loopback demonstration uses a server and client on the same machine and sends only a fixed marker. It executes no commands from the network, accepts no files, and closes after one exchange. This isolates connection mechanics from harmful behavior. A production assessment should separately approve any executable payload, delivery channel, data handling, and cleanup, and should never assume encoding makes content safe or authorized.",
+          "concreteExample": "The local demo sends exactly TRAINING to a loopback listener and receives ACK:TRAINING. It illustrates client/server direction, not a remote-control capability."
         }
       ],
       "example": {
@@ -469,7 +497,9 @@
           "answer": "ACK:TRAINING",
           "aliases": [],
           "explanation": "The server prepends ACK: to the fixed TRAINING bytes."
-        }
+        },
+        "solutionCode": "import socket, threading\nserver = socket.socket()\nserver.bind(('127.0.0.1', 0))\nserver.listen(1)\nserver.settimeout(3)\nport = server.getsockname()[1]\ndef receive_once():\n    connection, _ = server.accept()\n    with connection:\n        connection.settimeout(3)\n        data = connection.recv(64)\n        connection.sendall(b'ACK:' + data)\n    server.close()\nworker = threading.Thread(target=receive_once)\nworker.start()\nwith socket.create_connection(('127.0.0.1', port), timeout=3) as client:\n    client.sendall(b'TRAINING')\n    print(client.recv(64).decode())\nworker.join(timeout=4)",
+        "solutionOutput": "ACK:TRAINING"
       },
       "quiz": [
         {
@@ -508,15 +538,18 @@
       "lessons": [
         {
           "title": "Define the demonstrated authority",
-          "body": "Post-exploitation asks what the demonstrated foothold could affect under the agreed assessment scope. Direct access uses current permissions; privilege escalation gains additional authority; lateral movement reaches another system or identity context. These are different claims. A normal-user foothold on Linux does not establish root access, and visibility of a credential file path does not prove the contents were recovered or usable."
+          "body": "Post-exploitation asks what the demonstrated foothold could affect under the agreed assessment scope. Direct access uses current permissions; privilege escalation gains additional authority; lateral movement reaches another system or identity context. These are different claims. A normal-user foothold on Linux does not establish root access, and visibility of a credential file path does not prove the contents were recovered or usable.",
+          "concreteExample": "The trainee reaches LabReaders and training-report in a fictional permission graph. There is no path to admin-canary in the supplied data."
         },
         {
           "title": "Minimize exposure while testing paths",
-          "body": "Credential harvesting and movement techniques are often discussed together, but an assessment should minimize secret exposure. Use designated canaries, permission graphs, or approved test accounts to validate boundaries. Record effective permissions, group memberships, resource ownership, and the mechanism that permits access. A path in an architecture diagram is a hypothesis until the relevant authorization and network controls are tested."
+          "body": "Credential harvesting and movement techniques are often discussed together, but an assessment should minimize secret exposure. Use designated canaries, permission graphs, or approved test accounts to validate boundaries. Record effective permissions, group memberships, resource ownership, and the mechanism that permits access. A path in an architecture diagram is a hypothesis until the relevant authorization and network controls are tested.",
+          "concreteExample": "For an approved proof, read only the designated harmless canary and retain the relevant access decision. Do not collect unrelated private content."
         },
         {
           "title": "Plan verification and cleanup",
-          "body": "Every added account, scheduled task, file, session, or configuration change creates a cleanup obligation. Persistence should never be added merely to make a report more dramatic. The exercise below models access as explicit edges and calculates reachable resources with no network activity. The report should distinguish observed rights, modeled reachability, untested escalation opportunities, and verified cleanup."
+          "body": "Every added account, scheduled task, file, session, or configuration change creates a cleanup obligation. Persistence should never be added merely to make a report more dramatic. The exercise below models access as explicit edges and calculates reachable resources with no network activity. The report should distinguish observed rights, modeled reachability, untested escalation opportunities, and verified cleanup.",
+          "concreteExample": "At the end of a lab, compare initial and final state, stop the test service and record cleanup and retest evidence. A successful proof does not prove remediation."
         }
       ],
       "example": {
@@ -544,7 +577,9 @@
             "no"
           ],
           "explanation": "No edge connects trainee or LabReaders to Administrators or admin-canary."
-        }
+        },
+        "solutionCode": "edges = {\n    'trainee': ['LabReaders'],\n    'LabReaders': ['training-report'],\n    'Administrators': ['admin-canary']\n}\nseen, pending = set(), ['trainee']\nwhile pending:\n    node = pending.pop()\n    if node in seen:\n        continue\n    seen.add(node)\n    pending.extend(edges.get(node, []))\nprint('training-report' in seen)\nprint('admin-canary' in seen)",
+        "solutionOutput": "True\nFalse"
       },
       "quiz": [
         {
@@ -583,15 +618,18 @@
       "lessons": [
         {
           "title": "Evaluate identity beyond visual cues",
-          "body": "Social engineering exploits a person's trust, expectations, urgency, or routine. A polished message, familiar display name, or plausible business context is not identity verification. Examine the actual destination, sender path, requested action, and an independent verification channel. A legitimate-looking domain can be part of an unrelated hostname, and HTTPS protects transport rather than proving that a page belongs to the expected organization."
+          "body": "Social engineering exploits a person's trust, expectations, urgency, or routine. A polished message, familiar display name, or plausible business context is not identity verification. Examine the actual destination, sender path, requested action, and an independent verification channel. A legitimate-looking domain can be part of an unrelated hostname, and HTTPS protects transport rather than proving that a page belongs to the expected organization.",
+          "concreteExample": "A URL displaying a familiar brand in its path can still have an unrelated hostname. Parse the hostname and compare it to the exact approved name."
         },
         {
           "title": "Understand automatic authentication risks",
-          "body": "Malicious documents and authentication-relay scenarios can expose credentials or hashes, including NTLM-related material. Recognize the mechanism at a conceptual level: an unexpected document or resource can trigger authentication or persuade a user to disclose a secret. Defensive controls include restricting unnecessary automatic authentication, safer document handling, phishing-resistant authentication where suitable, and reporting workflows. Do not collect real credentials for a training exercise. Distinguish NTLM challenge-response material from plaintext passwords and stored NT hashes; replay or relay feasibility depends on the protocol and controls."
+          "body": "Malicious documents and authentication-relay scenarios can expose credentials or hashes, including NTLM-related material. Recognize the mechanism at a conceptual level: an unexpected document or resource can trigger authentication or persuade a user to disclose a secret. Defensive controls include restricting unnecessary automatic authentication, safer document handling, phishing-resistant authentication where suitable, and reporting workflows. Do not collect real credentials for a training exercise. Distinguish NTLM challenge-response material from plaintext passwords and stored NT hashes; replay or relay feasibility depends on the protocol and controls.",
+          "concreteExample": "An application may automatically negotiate authentication in certain contexts. Treat unexpected identity events as investigation leads; configure trust boundaries instead of collecting credentials."
         },
         {
           "title": "Measure a respectful simulation",
-          "body": "A professional simulation needs written scope, participant handling, approved content, data minimization, and a supportive debrief. Measure reporting quality and verification behavior as well as clicks. This module uses synthetic URLs only and a local parser, so nobody receives a message. Exact-host comparison illustrates one check; it is not a complete phishing detector because redirects, compromised legitimate sites, and contextual deception require further analysis."
+          "body": "A professional simulation needs written scope, participant handling, approved content, data minimization, and a supportive debrief. Measure reporting quality and verification behavior as well as clicks. This module uses synthetic URLs only and a local parser, so nobody receives a message. Exact-host comparison illustrates one check; it is not a complete phishing detector because redirects, compromised legitimate sites, and contextual deception require further analysis.",
+          "concreteExample": "An authorized training campaign can measure correct reporting and independent verification using benign mock messages, without harvesting real credentials or humiliating participants."
         }
       ],
       "example": {
@@ -619,7 +657,9 @@
             "one"
           ],
           "explanation": "Only portal.training.test exactly matches; a longer suffix or path mention does not."
-        }
+        },
+        "solutionCode": "from urllib.parse import urlsplit\napproved = 'portal.training.test'\nlinks = [\n 'https://portal.training.test/login',\n 'https://portal.training.test.attacker.example/login',\n 'https://attacker.example/portal.training.test'\n]\nfor link in links:\n    print(urlsplit(link).hostname == approved)\n# Parsing only: the script makes no network requests.",
+        "solutionOutput": "True\nFalse\nFalse"
       },
       "quiz": [
         {
@@ -658,15 +698,18 @@
       "lessons": [
         {
           "title": "Trace data across trust boundaries",
-          "body": "Web testing traces untrusted input across browser, application, filesystem, and database boundaries. Authentication establishes an identity; authorization decides what that identity can do. Injection occurs when data is interpreted as instructions. Cross-site scripting involves unsafe browser interpretation, while server-side code execution and file inclusion can expose application or host capabilities. Each class needs a concrete input path and demonstrated effect."
+          "body": "Web testing traces untrusted input across browser, application, filesystem, and database boundaries. Authentication establishes an identity; authorization decides what that identity can do. Injection occurs when data is interpreted as instructions. Cross-site scripting involves unsafe browser interpretation, while server-side code execution and file inclusion can expose application or host capabilities. Each class needs a concrete input path and demonstrated effect.",
+          "concreteExample": "A web request includes an owner identifier. The server must verify that the authenticated user is allowed to access that owner; hiding UI controls is insufficient."
         },
         {
           "title": "Treat uploaded files as untrusted objects",
-          "body": "File upload controls need more than an extension allowlist: consider content validation, generated filenames, storage outside executable paths, access controls, size limits, and downstream processing. Path traversal requires validating resolved paths against an allowed root. Burp Suite and OWASP ZAP help inspect and replay requests in an authorized lab, but a proxy does not replace understanding the application's intended security rules."
+          "body": "File upload controls need more than an extension allowlist: consider content validation, generated filenames, storage outside executable paths, access controls, size limits, and downstream processing. Path traversal requires validating resolved paths against an allowed root. Burp Suite and OWASP ZAP help inspect and replay requests in an authorized lab, but a proxy does not replace understanding the application's intended security rules.",
+          "concreteExample": "A file named report.pdf might contain another format. Check size, actual structure and approved storage handling; never execute an uploaded object just to identify it."
         },
         {
           "title": "Verify a parameterized query",
-          "body": "The local SQLite example demonstrates treating user input as a value through parameter binding. It uses only an in-memory database and two canary rows. Parameterization prevents an input from changing SQL structure in this query; it does not automatically solve authorization or every application flaw. A complete finding includes a focused regression test and a separate check that normal behavior remains correct after remediation."
+          "body": "The local SQLite example demonstrates treating user input as a value through parameter binding. It uses only an in-memory database and two canary rows. Parameterization prevents an input from changing SQL structure in this query; it does not automatically solve authorization or every application flaw. A complete finding includes a focused regression test and a separate check that normal behavior remains correct after remediation.",
+          "concreteExample": "A parameterized SQLite query treats the supplied owner as a value, not SQL syntax. An unexpected string returns no matching synthetic rows rather than broadening the query."
         }
       ],
       "example": {
@@ -694,7 +737,9 @@
             "zero"
           ],
           "explanation": "The entire input becomes a literal owner value and matches no record."
-        }
+        },
+        "solutionCode": "import sqlite3\ndb = sqlite3.connect(':memory:')\ndb.execute('CREATE TABLE notes (owner TEXT, body TEXT)')\ndb.executemany('INSERT INTO notes VALUES (?, ?)',\n               [('lee', 'CANARY-LEE'), ('sam', 'CANARY-SAM')])\nuser_input = \"lee' OR '1'='1\"\nrows = db.execute('SELECT body FROM notes WHERE owner = ?',\n                  (user_input,)).fetchall()\nprint('Injected-looking input rows:', len(rows))\nprint('Normal input:', db.execute('SELECT body FROM notes WHERE owner = ?',\n                                ('lee',)).fetchall())\ndb.close()",
+        "solutionOutput": "Injected-looking input rows: 0\nNormal input: [('CANARY-LEE',)]"
       },
       "quiz": [
         {
@@ -758,27 +803,33 @@
   "glossary": [
     {
       "term": "Rules of engagement",
-      "definition": "The agreed targets, techniques, limits, contacts and stop conditions for a security assessment."
+      "definition": "The agreed targets, techniques, limits, contacts and stop conditions for a security assessment.",
+      "example": "A worksheet authorizes only the owned local training service and a specific port; other systems are excluded."
     },
     {
       "term": "Canary resource",
-      "definition": "A deliberately created harmless object used to demonstrate a specific access or detection condition."
+      "definition": "A deliberately created harmless object used to demonstrate a specific access or detection condition.",
+      "example": "A harmless file containing TRAINING-ONLY demonstrates access without reading real customer data."
     },
     {
       "term": "Minimal proof",
-      "definition": "A bounded reproducible observation sufficient to establish a security impact without unnecessary side effects."
+      "definition": "A bounded reproducible observation sufficient to establish a security impact without unnecessary side effects.",
+      "example": "A single authorized read of an agreed synthetic record proves the relevant access boundary without bulk collection."
     },
     {
       "term": "Service enumeration",
-      "definition": "Protocol-aware observation that describes an exposed service beyond its port number."
+      "definition": "Protocol-aware observation that describes an exposed service beyond its port number.",
+      "example": "A local HTTP /health response identifies an application protocol beyond the fact that a socket is open."
     },
     {
       "term": "Symlink traversal",
-      "definition": "Following a symbolic link to an object whose resolved location may cross an intended filesystem boundary."
+      "definition": "Following a symbolic link to an object whose resolved location may cross an intended filesystem boundary.",
+      "example": "A link inside a public directory resolves outside that directory; compare the resolved object to the authorized root."
     },
     {
       "term": "Retest evidence",
-      "definition": "Recorded observations showing whether a correction prevents the original issue while preserving expected behavior."
+      "definition": "Recorded observations showing whether a correction prevents the original issue while preserving expected behavior.",
+      "example": "A new test after a fix shows the previously disallowed access is now rejected."
     }
   ],
   "cheatSheet": {

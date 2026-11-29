@@ -88,15 +88,18 @@
       "lessons": [
         {
           "title": "Place value explains the representation",
-          "body": "A numeral is a representation of a quantity. In binary, each position contributes a power of two; in hexadecimal, each contributes a power of sixteen. The eight bits 00101101 therefore mean 32 + 8 + 4 + 1 = 45. Leading zeroes preserve a field width but do not change its value. Hexadecimal 2D represents the same byte, which makes packet dumps easier to read."
+          "body": "A numeral is a representation of a quantity. In binary, each position contributes a power of two; in hexadecimal, each contributes a power of sixteen. The eight bits 00101101 therefore mean 32 + 8 + 4 + 1 = 45. Leading zeroes preserve a field width but do not change its value. Hexadecimal 2D represents the same byte, which makes packet dumps easier to read.",
+          "concreteExample": "The binary byte `00101101` equals 32 + 8 + 4 + 1 = 45, or hex `2D`. Group the bits into `0010` and `1101` to obtain the two hex digits."
         },
         {
           "title": "Storage and speed use different units",
-          "body": "A byte contains eight bits. A decimal megabyte means one million bytes, whereas a mebibyte means 1,048,576 bytes. Network advertisements commonly use bits per second. To estimate the minimum transfer time, first express the file size and rate in matching units, then divide. Protocol overhead, congestion and retransmissions make actual transfers slower than this ideal lower bound. Writing units beside every intermediate value makes arithmetic errors easier to spot."
+          "body": "A byte contains eight bits. A decimal megabyte means one million bytes, whereas a mebibyte means 1,048,576 bytes. Network advertisements commonly use bits per second. To estimate the minimum transfer time, first express the file size and rate in matching units, then divide. Protocol overhead, congestion and retransmissions make actual transfers slower than this ideal lower bound. Writing units beside every intermediate value makes arithmetic errors easier to spot.",
+          "concreteExample": "A 12,000,000-byte file contains 96,000,000 bits. At 24,000,000 bit/s its ideal transfer time is 4 s, before headers, retransmissions or congestion."
         },
         {
           "title": "Treat a puzzle as an equation",
-          "body": "When a byte contains an unknown bit, subtract the known contributions from the required decimal value. For 0010?101 to equal 45, the missing position must contribute eight, so it is one. This approach also catches impossible assumptions: a bit contributes either zero or its place value. Encoding a byte as text changes its presentation, not the underlying information or confidentiality."
+          "body": "When a byte contains an unknown bit, subtract the known contributions from the required decimal value. For 0010?101 to equal 45, the missing position must contribute eight, so it is one. This approach also catches impossible assumptions: a bit contributes either zero or its place value. Encoding a byte as text changes its presentation, not the underlying information or confidentiality.",
+          "concreteExample": "In `0011?110 = 62`, the known bits total 54. The missing position has weight 8, so the bit is 1."
         }
       ],
       "example": {
@@ -123,7 +126,9 @@
             "4 seconds"
           ],
           "explanation": "144,000,000 bits divided by 36,000,000 bits per second is four."
-        }
+        },
+        "solutionCode": "print(18_000_000 * 8 / 36_000_000)\nprint(int('00110110', 2))\nprint('Missing bit:', 1 if int('00111110',2)==62 else 0)",
+        "solutionOutput": "4.0\n54\nMissing bit: 1"
       },
       "quiz": [
         {
@@ -161,15 +166,18 @@
       "lessons": [
         {
           "title": "The prefix establishes the boundary",
-          "body": "An IPv4 address contains 32 bits. A /26 prefix reserves 26 bits for the network and leaves six host bits, producing blocks of 64 addresses. In 192.0.2.128/26, the block ends at 192.0.2.191. In a conventional broadcast subnet, .128 identifies the network and .191 the broadcast; .129 through .190 are usable host addresses. Special /31 and /32 cases follow different rules."
+          "body": "An IPv4 address contains 32 bits. A /26 prefix reserves 26 bits for the network and leaves six host bits, producing blocks of 64 addresses. In 192.0.2.128/26, the block ends at 192.0.2.191. In a conventional broadcast subnet, .128 identifies the network and .191 the broadcast; .129 through .190 are usable host addresses. Special /31 and /32 cases follow different rules.",
+          "concreteExample": "For `192.0.2.150/26`, block size is 64. The host falls in .128–.191, with conventional usable addresses .129–.190."
         },
         {
           "title": "Private is a routing category",
-          "body": "RFC1918 allocates 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 for private networks. They are not globally unique and are normally not routed across the public internet. Loopback 127.0.0.0/8 identifies the local host. Link-local 169.254.0.0/16 supports local-link communication. None of these labels proves a device is trusted; reachable private systems still need authentication and filtering."
+          "body": "RFC1918 allocates 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 for private networks. They are not globally unique and are normally not routed across the public internet. Loopback 127.0.0.0/8 identifies the local host. Link-local 169.254.0.0/16 supports local-link communication. None of these labels proves a device is trusted; reachable private systems still need authentication and filtering.",
+          "concreteExample": "`172.20.5.8` is RFC 1918 private IPv4; `172.32.5.8` is outside that private block. Neither fact says whether a firewall permits a connection."
         },
         {
           "title": "Use CIDR instead of historical classes",
-          "body": "Old Class A, B and C terminology inferred a default boundary from initial bits. CIDR makes the boundary explicit, allowing flexible allocation. Two machines whose addresses look similar may be in different /26 subnets. A host sends off-subnet traffic to a gateway, which needs its own route. Documentation addresses such as 192.0.2.0/24 are for examples, not real internet destinations. Record address, prefix and observation time together when handing off an investigation."
+          "body": "Old Class A, B and C terminology inferred a default boundary from initial bits. CIDR makes the boundary explicit, allowing flexible allocation. Two machines whose addresses look similar may be in different /26 subnets. A host sends off-subnet traffic to a gateway, which needs its own route. Documentation addresses such as 192.0.2.0/24 are for examples, not real internet destinations. Record address, prefix and observation time together when handing off an investigation.",
+          "concreteExample": "`192.0.2.77/27` is in .64–.95, not the entire historical class-C-sized /24. A neighboring /27 starts at .96."
         }
       ],
       "example": {
@@ -193,7 +201,9 @@
           "answer": "192.0.2.64/27",
           "aliases": [],
           "explanation": "77 belongs to the 64–95 block of 32 addresses."
-        }
+        },
+        "solutionCode": "import ipaddress\nn = ipaddress.ip_network('192.0.2.77/27', strict=False)\nhosts = list(n.hosts())\nprint(n, hosts[0], hosts[-1], n.broadcast_address)",
+        "solutionOutput": "192.0.2.64/27 192.0.2.65 192.0.2.94 192.0.2.95"
       },
       "quiz": [
         {
@@ -231,15 +241,18 @@
       "lessons": [
         {
           "title": "Configuration comes before communication",
-          "body": "A workstation needs an address, a prefix and usually a default gateway and DNS resolver. DHCP can distribute these settings through a lease exchange. Receiving a lease is not the same as proving the DHCP server is legitimate; managed networks protect configuration channels and monitor unexpected responders. A broken gateway and a broken resolver produce different symptoms even though both can appear as a website outage."
+          "body": "A workstation needs an address, a prefix and usually a default gateway and DNS resolver. DHCP can distribute these settings through a lease exchange. Receiving a lease is not the same as proving the DHCP server is legitimate; managed networks protect configuration channels and monitor unexpected responders. A broken gateway and a broken resolver produce different symptoms even though both can appear as a website outage.",
+          "concreteExample": "A new laptop receives `192.168.50.10/24`, gateway `.1`, and DNS server `.1` in a DHCP ACK. It can then determine whether the next hop is local or the gateway."
         },
         {
           "title": "Names and services answer different questions",
-          "body": "DNS maps names to records, such as an A address or an MX mail route. A DNS answer does not authenticate the application it names. TCP and UDP ports help a receiving host select a service; conventional ports are useful clues but applications can listen elsewhere. Record the protocol, endpoint addresses and ports together rather than diagnosing solely from a familiar port number."
+          "body": "DNS maps names to records, such as an A address or an MX mail route. A DNS answer does not authenticate the application it names. TCP and UDP ports help a receiving host select a service; conventional ports are useful clues but applications can listen elsewhere. Record the protocol, endpoint addresses and ports together rather than diagnosing solely from a familiar port number.",
+          "concreteExample": "DNS returns 198.51.100.20 for portal.example; a later TCP/443 connection is a separate observation. A correct DNS answer can coexist with an unavailable service."
         },
         {
           "title": "Assess what the protocol protects",
-          "body": "HTTP carries application requests and responses. HTTPS adds TLS to protect the connection when certificate validation succeeds; it does not guarantee the website itself is honest. Traditional FTP exposes control-channel credentials without added protection and uses separate control/data connections. Prefer secure, explicitly supported transfer mechanisms. Inspect established connections and the owning process before deciding whether traffic matches the expected business service."
+          "body": "HTTP carries application requests and responses. HTTPS adds TLS to protect the connection when certificate validation succeeds; it does not guarantee the website itself is honest. Traditional FTP exposes control-channel credentials without added protection and uses separate control/data connections. Prefer secure, explicitly supported transfer mechanisms. Inspect established connections and the owning process before deciding whether traffic matches the expected business service.",
+          "concreteExample": "A TLS handshake with a valid server certificate authenticates the server for the checked hostname; it does not establish that the user's password or authorization is valid."
         }
       ],
       "example": {
@@ -265,7 +278,9 @@
             "two"
           ],
           "explanation": "B and D both have destination port 53."
-        }
+        },
+        "solutionCode": "# Offline Python worksheet: parse supplied records by port and transport.\nrows = [('A','UDP',67),('B','UDP',53),('C','TCP',443),('D','UDP',53)]\nprint('DHCP-shaped:', ', '.join(n for n,p,d in rows if p=='UDP' and d==67))\ndns=[n for n,p,d in rows if p=='UDP' and d==53]\nprint('DNS-shaped (UDP/53):', ', '.join(dns), f'({len(dns)})')\nprint('TCP/443: C; application unknown')",
+        "solutionOutput": "DHCP-shaped: A\nDNS-shaped (UDP/53): B, D (2)\nTCP/443: C; application unknown"
       },
       "quiz": [
         {
@@ -303,15 +318,18 @@
       "lessons": [
         {
           "title": "Start with an inventory",
-          "body": "Command Prompt runs programs and built-in commands in a current directory. Use cd and dir to understand location before reading files. hostname and systeminfo identify the machine; tasklist lists processes. ipconfig /all shows adapters, addresses, gateways, DNS servers and hardware addresses. Capture the time and adapter name with output because VPNs, Wi-Fi and virtual interfaces can provide several simultaneous network paths."
+          "body": "Command Prompt runs programs and built-in commands in a current directory. Use cd and dir to understand location before reading files. hostname and systeminfo identify the machine; tasklist lists processes. ipconfig /all shows adapters, addresses, gateways, DNS servers and hardware addresses. Capture the time and adapter name with output because VPNs, Wi-Fi and virtual interfaces can provide several simultaneous network paths.",
+          "concreteExample": "On your Windows lab PC, `ipconfig /all` may show IPv4 192.168.50.10 and gateway 192.168.50.1. Record both and the adapter, instead of assuming all interfaces share one network."
         },
         {
           "title": "Ask one question per command",
-          "body": "ICMP carries diagnostic and control messages inside IP. For IPv4, the IP Protocol field is 1; this is not TCP or UDP port 1. ICMP has Type and Code fields instead of TCP/UDP source and destination ports. Echo Request is Type 8, Code 0; its Echo Reply is Type 0, Code 0. Destination Unreachable is Type 3. Time Exceeded is Type 11; Code 0 reports a TTL that expired in transit. These are IPv4 values; ICMPv6 uses different assignments.\n\nping sends echo probes and measures the replies it receives. A timeout can reflect filtering, loss or a host that does not answer; a reply does not prove that TCP/443 or a website works. tracert uses diagnostic replies to reveal responding hops, but hop timeouts do not prove forwarding stopped. nslookup examines DNS; netstat -ano provides connection PIDs that you can match to tasklist."
+          "body": "ICMP carries diagnostic and control messages inside IP. For IPv4, the IP Protocol field is 1; this is not TCP or UDP port 1. ICMP has Type and Code fields instead of TCP/UDP source and destination ports. Echo Request is Type 8, Code 0; its Echo Reply is Type 0, Code 0. Destination Unreachable is Type 3. Time Exceeded is Type 11; Code 0 reports a TTL that expired in transit. These are IPv4 values; ICMPv6 uses different assignments.\n\nping sends echo probes and measures the replies it receives. A timeout can reflect filtering, loss or a host that does not answer; a reply does not prove that TCP/443 or a website works. tracert uses diagnostic replies to reveal responding hops, but hop timeouts do not prove forwarding stopped. nslookup examines DNS; netstat -ano provides connection PIDs that you can match to tasklist.",
+          "concreteExample": "`netstat -ano` associates a connection with PID 4120; `tasklist /FI \"PID eq 4120\"` can identify the process name. A name alone is not a verified file identity."
         },
         {
           "title": "Avoid turning inspection into an outage",
-          "body": "Read-only troubleshooting should precede commands that renew leases, reset stacks or terminate processes. A MAC address identifies a link-layer interface in the observed context; virtualization and address randomization limit durable attribution. Preserve the original output rather than editing it to match a theory. If a process owns an unexpected connection, investigate its path and provenance using approved tools instead of killing it reflexively."
+          "body": "Read-only troubleshooting should precede commands that renew leases, reset stacks or terminate processes. A MAC address identifies a link-layer interface in the observed context; virtualization and address randomization limit durable attribution. Preserve the original output rather than editing it to match a theory. If a process owns an unexpected connection, investigate its path and provenance using approved tools instead of killing it reflexively.",
+          "concreteExample": "`ping -n 3 127.0.0.1` checks local IPv4 ICMP. It does not check Wi-Fi or the internet. Avoid restarting adapters just to collect evidence."
         }
       ],
       "example": {
@@ -337,7 +355,9 @@
             "pid 7300"
           ],
           "explanation": "The first connection explicitly records PID 7300."
-        }
+        },
+        "solutionCode": "# Offline Python: correlate the supplied synthetic records.\nconnections = [('198.51.100.9:443',7300),('192.0.2.53:53',1900)]\nprocesses = {7300:'report-agent.exe',1900:'resolver.exe'}\nfor dst,pid in connections:\n    if dst=='198.51.100.9:443':\n        print(f'Destination {dst} → PID {pid} → {processes[pid]}')\nprint('Installer, signer and intent: unknown')",
+        "solutionOutput": "Destination 198.51.100.9:443 → PID 7300 → report-agent.exe\nInstaller, signer and intent: unknown"
       },
       "quiz": [
         {
@@ -375,15 +395,18 @@
       "lessons": [
         {
           "title": "An exposure observation is a lead",
-          "body": "An internet-device index can show a service banner, address and observation time. Shodan is one example of such an index; search results are snapshots, not current authorization to interact with a system. Begin with an approved inventory and use passive records to identify discrepancies. A service banner may be stale, misleading or shared by many tenants, so record exactly what the source observed."
+          "body": "An internet-device index can show a service banner, address and observation time. Shodan is one example of such an index; search results are snapshots, not current authorization to interact with a system. Begin with an approved inventory and use passive records to identify discrepancies. A service banner may be stale, misleading or shared by many tenants, so record exactly what the source observed.",
+          "concreteExample": "Inventory lists TCP/443 on app.example; an index observed TCP/443 and 8080. Set difference yields 8080, a historical exposure discrepancy rather than a confirmed vulnerability."
         },
         {
           "title": "Registration is not personal attribution",
-          "body": "WHOIS and related registration data describe allocations and domain registration records, sometimes with redacted contacts. An IP allocation may identify a hosting provider rather than the customer operating a service. Domain names, certificates and DNS history provide additional clues but not definitive proof. Avoid turning an organization label into a claim that a named person performed an action."
+          "body": "WHOIS and related registration data describe allocations and domain registration records, sometimes with redacted contacts. An IP allocation may identify a hosting provider rather than the customer operating a service. Domain names, certificates and DNS history provide additional clues but not definitive proof. Avoid turning an organization label into a claim that a named person performed an action.",
+          "concreteExample": "A fictional registration record identifies Example Hosting as a block operator. A provider can host multiple customers; its name does not identify the operator of an application."
         },
         {
           "title": "Corroborate and preserve provenance",
-          "body": "A useful exposure note records the queried asset, source, collection date, observed service and uncertainty. Check whether the asset is actually in scope and ask the owner to validate current deployment. For this course use supplied synthetic results; no searches for strangers’ vulnerable devices are required. Defensive remediation should follow confirmed configuration and business need, not an unauthenticated banner alone."
+          "body": "A useful exposure note records the queried asset, source, collection date, observed service and uncertainty. Check whether the asset is actually in scope and ask the owner to validate current deployment. For this course use supplied synthetic results; no searches for strangers’ vulnerable devices are required. Defensive remediation should follow confirmed configuration and business need, not an unauthenticated banner alone.",
+          "concreteExample": "Save the index observation date, source and asset owner validation. If today's approved configuration differs, report that difference rather than claiming the old observation remains current."
         }
       ],
       "example": {
@@ -411,7 +434,9 @@
             "tcp/8080"
           ],
           "explanation": "The approved asset expects only 443, while its passive snapshot also lists 8080."
-        }
+        },
+        "solutionCode": "# Offline Python: compare the fictional inventory and index records.\nasset, ip, expected = 'app.example','192.0.2.10',{443}\nindex = [('192.0.2.10',{443,8080},'2026-11-21'),('198.51.100.50',{22},'2026-11-22')]\nfor addr,ports,date in index:\n    if addr==ip:\n        for port in sorted(ports-expected):\n            print(f'{asset} {ip}, {date}: unexpected TCP/{port}')\n    else:\n        print(f'{addr}: outside inventory')\nprint('Registration: fictional block operator, not customer identity')",
+        "solutionOutput": "app.example 192.0.2.10, 2026-11-21: unexpected TCP/8080\n198.51.100.50: outside inventory\nRegistration: fictional block operator, not customer identity"
       },
       "quiz": [
         {
@@ -449,15 +474,18 @@
       "lessons": [
         {
           "title": "Scope the query before interpreting results",
-          "body": "Search operators narrow a public index: site: selects a domain, filetype: a format and quoted text a phrase. An exposure audit should target a domain the organization controls and a defined document class. Search indexes are incomplete and can retain stale results. The absence of a result does not prove a file is private, and a result title does not prove the underlying resource is still accessible."
+          "body": "Search operators narrow a public index: site: selects a domain, filetype: a format and quoted text a phrase. An exposure audit should target a domain the organization controls and a defined document class. Search indexes are incomplete and can retain stale results. The absence of a result does not prove a file is private, and a result title does not prove the underlying resource is still accessible.",
+          "concreteExample": "Given three synthetic search results, first require the host to equal docs.example and the extension to equal .pdf. An identically titled file on another host falls outside the question."
         },
         {
           "title": "A crawler request is not authorization",
-          "body": "A robots.txt Disallow directive asks cooperating crawlers not to fetch a path. It does not prevent a browser from requesting it and can reveal interesting path names. Authentication and authorization must be enforced by the server. Sensitive exports should not rely on obscure URLs, missing navigation links or crawler behavior. If search engines indexed a secret, removing the result is only one part of remediation."
+          "body": "A robots.txt Disallow directive asks cooperating crawlers not to fetch a path. It does not prevent a browser from requesting it and can reveal interesting path names. Authentication and authorization must be enforced by the server. Sensitive exports should not rely on obscure URLs, missing navigation links or crawler behavior. If search engines indexed a secret, removing the result is only one part of remediation.",
+          "concreteExample": "`Disallow: /private/` in robots.txt is guidance to crawlers. An authorized browser might still receive HTTP 200 if the server lacks access control."
         },
         {
           "title": "Validate exposure with minimal handling",
-          "body": "Distinguish a public title, an indexed snippet and an accessible file. Record the least sensitive evidence necessary and coordinate with the owner; do not collect unrelated confidential data. A clean remediation addresses access controls, cached copies and any compromised credentials. Our exercise uses a fabricated result set so students can practice filtering and reporting without probing public admin panels or harvesting real documents."
+          "body": "Distinguish a public title, an indexed snippet and an accessible file. Record the least sensitive evidence necessary and coordinate with the owner; do not collect unrelated confidential data. A clean remediation addresses access controls, cached copies and any compromised credentials. Our exercise uses a fabricated result set so students can practice filtering and reporting without probing public admin panels or harvesting real documents.",
+          "concreteExample": "A private export should require authentication and a server-side authorization check. Validate using a harmless owned test account instead of downloading real sensitive documents."
         }
       ],
       "example": {
@@ -483,7 +511,9 @@
             "two"
           ],
           "explanation": "A and B match; C has a different type and D a different domain."
-        }
+        },
+        "solutionCode": "# Offline Python: filter synthetic URLs without fetching them.\nfrom urllib.parse import urlsplit\nrecords={'A':'docs.example/public.csv','B':'docs.example/private/export.csv','C':'docs.example/report.pdf','D':'outside.example/export.csv'}\nmatching=[k for k,v in records.items() if urlsplit('https://'+v).hostname=='docs.example' and v.endswith('.csv')]\nprint('Matching records:', ', '.join(matching))\nprint('robots.txt: crawler guidance, not authorization')\nprint('Control: authenticated and authorized export route')",
+        "solutionOutput": "Matching records: A, B\nrobots.txt: crawler guidance, not authorization\nControl: authenticated and authorized export route"
       },
       "quiz": [
         {
@@ -521,15 +551,18 @@
       "lessons": [
         {
           "title": "Encoding solves representation",
-          "body": "ASCII maps a limited character set to numeric values; Unicode assigns code points and UTF-8 encodes those points as bytes. Base64 represents arbitrary bytes using a text alphabet. Anyone who knows the encoding can reverse it without a key. Before hashing or decoding, be precise about the bytes: a trailing newline or a different Unicode normalization can change the byte sequence and therefore its digest."
+          "body": "ASCII maps a limited character set to numeric values; Unicode assigns code points and UTF-8 encodes those points as bytes. Base64 represents arbitrary bytes using a text alphabet. Anyone who knows the encoding can reverse it without a key. Before hashing or decoding, be precise about the bytes: a trailing newline or a different Unicode normalization can change the byte sequence and therefore its digest.",
+          "concreteExample": "Base64 text `Q0FTRS00Mg==` decodes to `CASE-42`. Anyone with the encoded string can decode it without a key."
         },
         {
           "title": "A digest supports comparison",
-          "body": "A cryptographic hash maps arbitrary input to a fixed-size result. Comparing SHA-256 digests can reveal that two byte sequences differ or support integrity checks against a trusted reference. A digest supplied beside an untrusted download does not independently authenticate the publisher. MD5 is historically common but unsuitable where collision resistance is required. Hashes are not reversible encryption and cannot restore the original file."
+          "body": "A cryptographic hash maps arbitrary input to a fixed-size result. Comparing SHA-256 digests can reveal that two byte sequences differ or support integrity checks against a trusted reference. A digest supplied beside an untrusted download does not independently authenticate the publisher. MD5 is historically common but unsuitable where collision resistance is required. Hashes are not reversible encryption and cannot restore the original file.",
+          "concreteExample": "SHA-256 of the exact bytes `hello` is `2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824`; a trailing newline changes the digest."
         },
         {
           "title": "Password storage needs additional design",
-          "body": "Fast general-purpose digests allow cheap guessing of weak passwords. Password storage uses a dedicated, salted and appropriately configured password-hashing scheme rather than plain SHA-256 or MD5. Encryption serves a different purpose: authorized parties recover plaintext using a key. In analysis, decode only a copied value, record the transformation and avoid mistaking readable output for proof of safety or intent."
+          "body": "Fast general-purpose digests allow cheap guessing of weak passwords. Password storage uses a dedicated, salted and appropriately configured password-hashing scheme rather than plain SHA-256 or MD5. Encryption serves a different purpose: authorized parties recover plaintext using a key. In analysis, decode only a copied value, record the transformation and avoid mistaking readable output for proof of safety or intent.",
+          "concreteExample": "Two accounts using the same password should have different randomly salted password verifiers. Use a vetted password-hashing function, not a bare general-purpose hash."
         }
       ],
       "example": {
@@ -555,7 +588,9 @@
             "lab-07"
           ],
           "explanation": "The Base64 fixture represents the six ASCII bytes of LAB-07."
-        }
+        },
+        "solutionCode": "import base64, hashlib\nb = base64.b64decode('TEFCLTA3', validate=True)\nprint(b.decode('ascii'))\nprint(hashlib.sha256(b).digest() == hashlib.sha256(b + bytes([10])).digest())",
+        "solutionOutput": "LAB-07\nFalse"
       },
       "quiz": [
         {
@@ -593,15 +628,18 @@
       "lessons": [
         {
           "title": "A packet capture is an observation point",
-          "body": "Wireshark displays frames seen by a selected interface, not everything happening across an organization. A capture may miss traffic because of placement, loss, encryption or an incorrect filter. Record the interface, capture time and timezone. Capture filters reduce what is stored; display filters change what is shown after capture. Filtering the view does not remove unrelated sensitive packets from the original file."
+          "body": "Wireshark displays frames seen by a selected interface, not everything happening across an organization. A capture may miss traffic because of placement, loss, encryption or an incorrect filter. Record the interface, capture time and timezone. Capture filters reduce what is stored; display filters change what is shown after capture. Filtering the view does not remove unrelated sensitive packets from the original file.",
+          "concreteExample": "A laptop sends a TCP connection to an internet server. Its local frame targets the router's MAC, while a capture on the WAN link may show the NAT-translated source address and a different frame header."
         },
         {
           "title": "Reconstruct direction and protocol state",
-          "body": "A connection is identified by source and destination addresses, ports and transport protocol. TCP commonly starts with SYN, SYN-ACK and ACK; sequence numbers support ordering and retransmission handling. DNS queries can explain a later destination, while file-sharing protocols such as SMB add separate application context. A port is a clue; inspect the protocol decoder and stream rather than treating the port number as proof."
+          "body": "A connection is identified by source and destination addresses, ports and transport protocol. TCP commonly starts with SYN, SYN-ACK and ACK; sequence numbers support ordering and retransmission handling. DNS queries can explain a later destination, while file-sharing protocols such as SMB add separate application context. A port is a clue; inspect the protocol decoder and stream rather than treating the port number as proof.",
+          "concreteExample": "In a synthetic trace, SYN from A:51000 to B:443, SYN-ACK in reverse, then ACK establishes the TCP handshake. The handshake itself carries no proof of a successful application login."
         },
         {
           "title": "Make bounded conclusions",
-          "body": "An HTTP request might be visible in plaintext, whereas HTTPS usually exposes connection metadata without application content unless authorized decryption material is available. Repeated retransmissions can indicate loss, asymmetric visibility or timing artifacts. Establish a baseline and correlate host evidence before calling a pattern malicious. Use synthetic transcripts or captures from your own loopback service; never capture unrelated users’ communications for a training exercise."
+          "body": "An HTTP request might be visible in plaintext, whereas HTTPS usually exposes connection metadata without application content unless authorized decryption material is available. Repeated retransmissions can indicate loss, asymmetric visibility or timing artifacts. Establish a baseline and correlate host evidence before calling a pattern malicious. Use synthetic transcripts or captures from your own loopback service; never capture unrelated users’ communications for a training exercise.",
+          "concreteExample": "A repeated SYN without a visible reply can be due to loss, filtering or capture placement. State 'no reply observed' instead of 'the server is down'."
         }
       ],
       "example": {
@@ -627,7 +665,10 @@
             "one"
           ],
           "explanation": "Only the first tuple includes all three handshake stages."
-        }
+        },
+        "solutionCode": "Offline worksheet: review the numbered synthetic records in the exercise.\nGroup by endpoint pair (including ports) and protocol, in both directions.\nMark SYN, SYN-ACK and final ACK for each group. Record missing replies as unobserved.",
+        "solutionOutput": "Connection A:51000 ↔ B:443: complete handshake\nConnection A:51001 ↔ C:443: only SYN/retransmissions observed",
+        "solutionKind": "worksheet"
       },
       "quiz": [
         {
@@ -665,15 +706,18 @@
       "lessons": [
         {
           "title": "Encapsulation keeps responsibilities separate",
-          "body": "An application message becomes transport data, which is carried in an IP packet and then a link-layer frame. Each layer adds information needed for its job. Ethernet handles local-link delivery, IP handles addressing and routing, and TCP provides an ordered byte stream. The same application message can cross different link technologies while routers replace link headers for successive hops."
+          "body": "An application message becomes transport data, which is carried in an IP packet and then a link-layer frame. Each layer adds information needed for its job. Ethernet handles local-link delivery, IP handles addressing and routing, and TCP provides an ordered byte stream. The same application message can cross different link technologies while routers replace link headers for successive hops.",
+          "concreteExample": "An HTTP request is application data; TCP supplies ports, IPv4 supplies network addresses, and the link frame reaches the next hop. Each header answers a different question."
         },
         {
           "title": "OSI is a reasoning model",
-          "body": "The seven OSI layers are physical, data link, network, transport, session, presentation and application. Internet implementations do not always expose separate session and presentation components; the TCP/IP model groups much of this into its application layer. TLS, text encodings and application sessions illustrate responsibilities that cross simplistic diagrams. Use the model to ask useful questions, not to force every product into one exclusive box."
+          "body": "The seven OSI layers are physical, data link, network, transport, session, presentation and application. Internet implementations do not always expose separate session and presentation components; the TCP/IP model groups much of this into its application layer. TLS, text encodings and application sessions illustrate responsibilities that cross simplistic diagrams. Use the model to ask useful questions, not to force every product into one exclusive box.",
+          "concreteExample": "TLS implements presentation-like protection and session functions without requiring two separate OSI headers. ARP resolves a local IPv4 neighbor and is not carried inside TCP."
         },
         {
           "title": "Choose evidence at the suspected boundary",
-          "body": "A disconnected cable suggests a physical problem. A missing local neighbor mapping concerns link delivery; a missing route concerns network forwarding. A refused TCP connection differs from a failed application login. Security controls likewise operate at multiple layers: switch controls, routing filters, transport rules and application authorization address different threats. Success at one layer should not be reported as success at every higher layer."
+          "body": "A disconnected cable suggests a physical problem. A missing local neighbor mapping concerns link delivery; a missing route concerns network forwarding. A refused TCP connection differs from a failed application login. Security controls likewise operate at multiple layers: switch controls, routing filters, transport rules and application authorization address different threats. Success at one layer should not be reported as success at every higher layer.",
+          "concreteExample": "No link light suggests Layer 1; no route suggests Layer 3; a loaded page with an access-denied message suggests Layer 7. Test the boundary indicated by the evidence."
         }
       ],
       "example": {
@@ -701,7 +745,10 @@
             "network layer"
           ],
           "explanation": "IP routing belongs to the network layer in the OSI model."
-        }
+        },
+        "solutionCode": "Offline worksheet: identify the failing boundary for each supplied symptom.\nA: cable / link signal. B: route selection. C: application authorization.\nRead the transport header in the request decomposition from the worked example.",
+        "solutionOutput": "A: Physical (L1)\nB: Network (L3)\nC: Application (L7)\nTransport: TCP",
+        "solutionKind": "worksheet"
       },
       "quiz": [
         {
@@ -759,27 +806,33 @@
   "glossary": [
     {
       "term": "CIDR",
-      "definition": "An explicit IP prefix length defining the network portion of an address."
+      "definition": "An explicit IP prefix length defining the network portion of an address.",
+      "example": "192.0.2.77/27 belongs to 192.0.2.64/27."
     },
     {
       "term": "DNS",
-      "definition": "The distributed naming system used to retrieve records associated with domain names."
+      "definition": "The distributed naming system used to retrieve records associated with domain names.",
+      "example": "A query for portal.example returns a fictional A record 198.51.100.20."
     },
     {
       "term": "Hash",
-      "definition": "A fixed-size digest calculated from input bytes."
+      "definition": "A fixed-size digest calculated from input bytes.",
+      "example": "Hash the bytes of hello, then add a newline and compare the digest."
     },
     {
       "term": "Encoding",
-      "definition": "A reversible representation change that does not itself provide secrecy."
+      "definition": "A reversible representation change that does not itself provide secrecy.",
+      "example": "Base64 `aGVsbG8=` decodes to hello without a secret."
     },
     {
       "term": "Five-tuple",
-      "definition": "Source address, destination address, source port, destination port and transport protocol."
+      "definition": "Source address, destination address, source port, destination port and transport protocol.",
+      "example": "192.0.2.10:51000 → 198.51.100.20:443, TCP."
     },
     {
       "term": "OSINT",
-      "definition": "Analysis of publicly available information with provenance and uncertainty retained."
+      "definition": "Analysis of publicly available information with provenance and uncertainty retained.",
+      "example": "Compare a dated public index record with the approved asset inventory; do not infer personal identity."
     },
     {
       "term": "ICMP",

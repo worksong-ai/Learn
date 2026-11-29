@@ -79,6 +79,7 @@ for code,(level,modules,topics,visible) in EXPECTED.items():
             check(bool(entry.get('label','').strip()) and len(entry.get('detail','').split())>=4,f'{code}: incomplete cheat sheet entry')
     check(covered==module_ids,f'{code}: cheat sheet does not cover all modules')
     check(entry_count>=12,f'{code}: cheat sheet needs at least twelve useful entries')
+    check(all(bool(g.get('example','').strip()) for g in c['glossary']),f'{code}: glossary term example missing')
     wordcounts=[]
     for i,m in enumerate(c['modules']):
         label=f'{code}/{m["id"]}'
@@ -87,9 +88,12 @@ for code,(level,modules,topics,visible) in EXPECTED.items():
         check(bool(m['sourceTopics']),label+': no public topic mapping')
         for lesson in m['lessons']:
             check(len(lesson['body'].split())>=30,label+': lesson explanation is too thin')
+            check(bool(lesson.get('concreteExample','').strip()),label+': lesson example missing')
             lesson_bodies.append(lesson['body'])
         lab=m['lab'];check(len(lab['steps'])>=3,label+': lab needs at least three actionable steps')
         check(len(lab['solution'].split())>=15,label+': missing worked solution')
+        check(bool(lab.get('solutionCode','').strip()),label+': runnable solution or worksheet missing')
+        check(bool(lab.get('solutionOutput','').strip()),label+': sample solution output missing')
         check(len(m['example']['explanation'].split())>=12,label+': missing example interpretation')
         check(isinstance(lab['check']['answer'],str) and bool(lab['check']['answer'].strip()),label+': invalid lab answer')
         check(all(isinstance(a,str) for a in lab['check'].get('aliases',[])),label+': invalid lab answer alias')

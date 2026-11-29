@@ -335,10 +335,11 @@ def lesson_example(lesson):
 
 def worked_solution(lab):
     result = ''
+    worksheet = lab.get('solutionKind') == 'worksheet'
     if lab.get('solutionCode'):
-        result += '<h3>Run these commands</h3>' + codeblock(lab['solutionCode'], 'Worked solution commands or code')
+        result += ('<h3>Work through the worksheet</h3>' + codeblock(lab['solutionCode'], 'Worked solution worksheet')) if worksheet else ('<h3>Run these commands</h3>' + codeblock(lab['solutionCode'], 'Worked solution commands or code'))
     if lab.get('solutionOutput'):
-        result += '<h3>Example output</h3>' + codeblock(lab['solutionOutput'], 'Illustrative solution output')
+        result += ('<h3>Example result</h3>' + codeblock(lab['solutionOutput'], 'Illustrative worksheet result')) if worksheet else ('<h3>Example output</h3>' + codeblock(lab['solutionOutput'], 'Illustrative solution output'))
     if result:
         result += '<h3>Interpret the result</h3>'
     return result + prose(lab['solution'])

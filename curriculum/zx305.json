@@ -84,15 +84,18 @@
       "lessons": [
         {
           "title": "Capacity follows the prefix",
-          "body": "An IPv4 prefix determines the number of addresses in a subnet. For conventional multi-host subnets, reserve network and broadcast addresses when calculating usable capacity; special cases such as /31 point-to-point links need separate treatment. A /26 contains 64 addresses and normally supports 62 host addresses. Use CIDR rather than historical address classes when designing current networks, and write down gateway and infrastructure reservations in the plan."
+          "body": "An IPv4 prefix determines the number of addresses in a subnet. For conventional multi-host subnets, reserve network and broadcast addresses when calculating usable capacity; special cases such as /31 point-to-point links need separate treatment. A /26 contains 64 addresses and normally supports 62 host addresses. Use CIDR rather than historical address classes when designing current networks, and write down gateway and infrastructure reservations in the plan.",
+          "concreteExample": "A conventional IPv4 /26 has 64 total addresses and 62 usable; a /27 has 30 usable and a /28 has 14. Use the smallest fitting subnet while allowing for agreed growth."
         },
         {
           "title": "Allocate larger networks first",
-          "body": "Variable-length subnet masking fits different capacity requirements into a parent prefix. Allocate the largest requirement at an aligned boundary, then place smaller networks in the remaining ranges. Check both containment within the parent and overlap between children. A visual topology in a simulator can help, but a drawing is not proof that ranges are valid. Calculate the first/last addresses and reserved space so the design can be reviewed mechanically."
+          "body": "Variable-length subnet masking fits different capacity requirements into a parent prefix. Allocate the largest requirement at an aligned boundary, then place smaller networks in the remaining ranges. Check both containment within the parent and overlap between children. A visual topology in a simulator can help, but a drawing is not proof that ranges are valid. Calculate the first/last addresses and reserved space so the design can be reviewed mechanically.",
+          "concreteExample": "Within 10.44.0.0/24, allocate 50 hosts to .0/26, 20 to .64/27 and 10 to .96/28. Check alignment and overlap before using the remaining space."
         },
         {
           "title": "Segmentation needs policy and observation",
-          "body": "Different subnets do not automatically enforce different access permissions. Routing, firewalls, VLAN configuration and identity controls determine which traffic crosses the boundary. Document permitted source, destination, service and reason rather than treating a subnet label as a security policy. For assessment, map management interfaces and logging paths along with business services. The lab creates a small network plan and validates it without configuring a router."
+          "body": "Different subnets do not automatically enforce different access permissions. Routing, firewalls, VLAN configuration and identity controls determine which traffic crosses the boundary. Document permitted source, destination, service and reason rather than treating a subnet label as a security policy. For assessment, map management interfaces and logging paths along with business services. The lab creates a small network plan and validates it without configuring a router.",
+          "concreteExample": "Two VLANs are not automatically isolated if routing and firewall policy permit both directions. Define allowed services and verify new-flow tests from each source segment."
         }
       ],
       "example": {
@@ -116,7 +119,9 @@
           "answer": "10.44.0.96/28",
           "aliases": [],
           "explanation": "The /28 is the smallest listed block that meets the requirement and does not overlap earlier allocations."
-        }
+        },
+        "solutionCode": "import ipaddress\nparent = ipaddress.ip_network(\"10.44.0.0/24\")\nplans = [(50, \"10.44.0.0/26\"), (20, \"10.44.0.64/27\"), (10, \"10.44.0.96/28\")]\nnets = []\nfor required, text in plans:\n    net = ipaddress.ip_network(text)\n    assert net.subnet_of(parent) and net.num_addresses - 2 >= required\n    assert all(not net.overlaps(other) for other in nets)\n    nets.append(net)\nprint(nets[-1])\nprint(\"usable:\", nets[-1].network_address + 1, nets[-1].broadcast_address - 1)\n",
+        "solutionOutput": "10.44.0.96/28\nusable: 10.44.0.97 10.44.0.110"
       },
       "quiz": [
         {
@@ -154,15 +159,18 @@
       "lessons": [
         {
           "title": "Resolution precedes connection",
-          "body": "A client often resolves a name before connecting to a service. DNS and local fallback mechanisms such as LLMNR or NBNS have different trust properties. If an untrusted responder answers a fallback query, the client may connect to an unintended service and attempt authentication. ARP spoofing and rogue DHCP can change other parts of the path. Each mechanism has distinct prerequisites, so a generic label such as MITM is not enough for assessment."
+          "body": "A client often resolves a name before connecting to a service. DNS and local fallback mechanisms such as LLMNR or NBNS have different trust properties. If an untrusted responder answers a fallback query, the client may connect to an unintended service and attempt authentication. ARP spoofing and rogue DHCP can change other parts of the path. Each mechanism has distinct prerequisites, so a generic label such as MITM is not enough for assessment.",
+          "concreteExample": "The synthetic DNS query has no answer, then an LLMNR response supplies 198.51.100.66 rather than the approved 192.0.2.20. This discrepancy needs investigation, not authentication to the unknown endpoint."
         },
         {
           "title": "Credential material has different forms",
-          "body": "A plaintext password, a stored password hash and an NTLM challenge-response are not interchangeable artifacts. Capturing one does not automatically provide every other form or guarantee that an offline guess will succeed. Pass-the-hash uses suitable password-derived material in an authentication process without knowing the original password; relaying forwards an authentication exchange under specific conditions. Explain the distinction before choosing controls or interpreting a tool report."
+          "body": "A plaintext password, a stored password hash and an NTLM challenge-response are not interchangeable artifacts. Capturing one does not automatically provide every other form or guarantee that an offline guess will succeed. Pass-the-hash uses suitable password-derived material in an authentication process without knowing the original password; relaying forwards an authentication exchange under specific conditions. Explain the distinction before choosing controls or interpreting a tool report.",
+          "concreteExample": "A plaintext password, stored password-derived hash and NTLM challenge-response are distinct forms of evidence. Do not treat a logged authentication response as a recovered plaintext password."
         },
         {
           "title": "Validate controls in a known lab state",
-          "body": "An assessment should document target Windows settings, permitted protocols and baseline behavior. SMB signing, protected name resolution, least privilege and credential hygiene address different parts of the attack path; encryption has another role. Tools such as Responder can demonstrate poisoning in an isolated authorized range, but this course’s reproducible fixture analyzes stored observations without sending poisoning traffic. Plan compatibility checks before disabling legacy mechanisms in an organization."
+          "body": "An assessment should document target Windows settings, permitted protocols and baseline behavior. SMB signing, protected name resolution, least privilege and credential hygiene address different parts of the attack path; encryption has another role. Tools such as Responder can demonstrate poisoning in an isolated authorized range, but this course’s reproducible fixture analyzes stored observations without sending poisoning traffic. Plan compatibility checks before disabling legacy mechanisms in an organization.",
+          "concreteExample": "In a controlled lab, compare approved name-resolution settings with observed queries and replies. Verify policy effectiveness using benign records rather than collecting real authentication material."
         }
       ],
       "example": {
@@ -186,7 +194,9 @@
           "answer": "198.51.100.66",
           "aliases": [],
           "explanation": "It is the supplied LLMNR response and does not match the approved 192.0.2.20 address."
-        }
+        },
+        "solutionCode": "approved = {\"files.lab.example\": \"192.0.2.20\"}\nreply = {\"name\": \"files.lab.example\", \"method\": \"LLMNR\", \"address\": \"198.51.100.66\"}\nif approved.get(reply[\"name\"]) != reply[\"address\"]:\n    print(reply[\"address\"])\n",
+        "solutionOutput": "198.51.100.66"
       },
       "quiz": [
         {
@@ -224,15 +234,18 @@
       "lessons": [
         {
           "title": "A domain is more than a login screen",
-          "body": "Active Directory stores directory objects and provides identity-related services through domain controllers. DNS helps clients locate those services; Kerberos supports ticket-based authentication; LDAP provides directory access. These protocols are related but not interchangeable. A client can resolve a hostname yet fail domain discovery if the needed service records are absent. Time synchronization and network reachability are additional dependencies that can look like credential failures when misconfigured."
+          "body": "Active Directory stores directory objects and provides identity-related services through domain controllers. DNS helps clients locate those services; Kerberos supports ticket-based authentication; LDAP provides directory access. These protocols are related but not interchangeable. A client can resolve a hostname yet fail domain discovery if the needed service records are absent. Time synchronization and network reachability are additional dependencies that can look like credential failures when misconfigured.",
+          "concreteExample": "The LDAP SRV record points to dc1.lab.example:389, while the Kerberos record points to dc2.lab.example:88. Both targets need usable address resolution and correct reachability."
         },
         {
           "title": "Create a lab with explicit boundaries",
-          "body": "A domain-testing range should use isolated virtual networking, synthetic accounts and snapshots, with no trust relationship to a production domain. Record the server/client versions and baseline policies before an exercise. A legitimate setup includes DNS, domain-controller health and a joined test client; directory permissions and audit settings should be documented rather than left implicit. The supplied lab here validates an exported model and does not install or modify AD."
+          "body": "A domain-testing range should use isolated virtual networking, synthetic accounts and snapshots, with no trust relationship to a production domain. Record the server/client versions and baseline policies before an exercise. A legitimate setup includes DNS, domain-controller health and a joined test client; directory permissions and audit settings should be documented rather than left implicit. The supplied lab here validates an exported model and does not install or modify AD.",
+          "concreteExample": "A disposable domain lab should have explicit authorized network scope, test identities and a snapshot. Check DNS and clock configuration before diagnosing login failures."
         },
         {
           "title": "Directory access needs policy",
-          "body": "LDAP queries expose information according to authentication and directory permissions. Encryption and signing/channel-protection policies address different risks, and compatibility must be checked before changing them. Distinguish a bind, a search result and an authorization decision. A functioning directory query does not imply administrative permission. Establish the expected service records and address mappings first so that later enumeration or security testing is interpreted against a reliable baseline."
+          "body": "LDAP queries expose information according to authentication and directory permissions. Encryption and signing/channel-protection policies address different risks, and compatibility must be checked before changing them. Distinguish a bind, a search result and an authorization decision. A functioning directory query does not imply administrative permission. Establish the expected service records and address mappings first so that later enumeration or security testing is interpreted against a reliable baseline.",
+          "concreteExample": "An LDAP bind can authenticate successfully while a subsequent directory search is denied by object permissions. Verify the intended read scope rather than granting broader rights."
         }
       ],
       "example": {
@@ -256,7 +269,9 @@
           "answer": "dc2.lab.example",
           "aliases": [],
           "explanation": "Only dc1.lab.example exists in the address mapping."
-        }
+        },
+        "solutionCode": "services = [\n    {\"service\": \"ldap\", \"target\": \"dc1.lab.example\", \"port\": 389},\n    {\"service\": \"kerberos\", \"target\": \"dc2.lab.example\", \"port\": 88}\n]\naddresses = {\"dc1.lab.example\": \"192.0.2.10\"}\nfor record in services:\n    if record[\"target\"] not in addresses:\n        print(record[\"target\"])\n",
+        "solutionOutput": "dc2.lab.example"
       },
       "quiz": [
         {
@@ -294,15 +309,18 @@
       "lessons": [
         {
           "title": "Audit policy determines visibility",
-          "body": "Windows event generation depends on enabled audit subcategories and relevant object auditing. Group Policy can configure these settings, but a desired policy is not proof that every endpoint received it. Verify effective settings and collection health. Event IDs identify event types, not the full incident meaning. Preserve provider, computer, timestamp and structured fields; localized rendered messages are less robust for automated analysis than named event fields."
+          "body": "Windows event generation depends on enabled audit subcategories and relevant object auditing. Group Policy can configure these settings, but a desired policy is not proof that every endpoint received it. Verify effective settings and collection health. Event IDs identify event types, not the full incident meaning. Preserve provider, computer, timestamp and structured fields; localized rendered messages are less robust for automated analysis than named event fields.",
+          "concreteExample": "A domain controller with relevant audit categories disabled may not record a group-membership change as expected. Verify both effective audit policy and ingestion health."
         },
         {
           "title": "Match the event to the question",
-          "body": "Successful and failed logons, Kerberos ticket activity, privilege use and group membership changes are different observations. For example, 4624 describes a successful logon, while 4728 records a member added to a security-enabled global group when the corresponding auditing is available. The subject initiating a change and the target member are different fields. Confusing them can falsely accuse the account that was changed rather than identify the actor performing the action."
+          "body": "Successful and failed logons, Kerberos ticket activity, privilege use and group membership changes are different observations. For example, 4624 describes a successful logon, while 4728 records a member added to a security-enabled global group when the corresponding auditing is available. The subject initiating a change and the target member are different fields. Confusing them can falsely accuse the account that was changed rather than identify the actor performing the action.",
+          "concreteExample": "A Security event 4624 reports a successful logon; 4728 reports a member added to a security-enabled global group. Keep event provider, host and subject/target fields."
         },
         {
           "title": "Correlate within the right namespace",
-          "body": "A logon identifier is meaningful within its originating system context; the same value on another host is not automatically the same session. Use computer, time, account identifiers and the relevant logon fields together. Central forwarding helps preserve history but introduces ingestion delay, so retain event time as well. A privileged-group addition deserves review against authorization and expected automation; the event alone does not determine whether the change was malicious."
+          "body": "A logon identifier is meaningful within its originating system context; the same value on another host is not automatically the same session. Use computer, time, account identifiers and the relevant logon fields together. Central forwarding helps preserve history but introduces ingestion delay, so retain event time as well. A privileged-group addition deserves review against authorization and expected automation; the event alone does not determine whether the change was malicious.",
+          "concreteExample": "A login on dc1 with LogonId 0x51 can join a group-change record on dc1 with SubjectLogonId 0x51. The same identifier on dc2 is not a valid join without additional context."
         }
       ],
       "example": {
@@ -326,7 +344,9 @@
           "answer": "ops-temp",
           "aliases": [],
           "explanation": "The member field names ops-temp; admin-lab is the actor."
-        }
+        },
+        "solutionCode": "login = {\"computer\": \"dc1\", \"logon\": \"0x51\", \"account\": \"admin-lab\"}\nchange = {\"computer\": \"dc1\", \"subject_logon\": \"0x51\", \"event\": 4728,\n          \"member\": \"ops-temp\", \"group\": \"Domain Admins\"}\nif login[\"computer\"] == change[\"computer\"] and login[\"logon\"] == change[\"subject_logon\"]:\n    print(\"actor:\", login[\"account\"], \"member:\", change[\"member\"])\n\n# Repeat after setting change['computer'] = 'dc2' before the if statement.",
+        "solutionOutput": "actor: admin-lab member: ops-temp\nAfter changing change['computer'] to dc2:\n(no output)"
       },
       "quiz": [
         {
@@ -364,15 +384,18 @@
       "lessons": [
         {
           "title": "Objects are the pipeline’s working data",
-          "body": "PowerShell cmdlets typically pass objects with named properties through the pipeline. Use Get-Member to inspect shape, then Where-Object to filter and Select-Object to choose fields. Formatting commands are for display and should usually come at the end; formatting an object before further analysis can replace its useful structure with formatting instructions. A property name that looks familiar may have a different type, so inspect values instead of assuming that text is a Boolean."
+          "body": "PowerShell cmdlets typically pass objects with named properties through the pipeline. Use Get-Member to inspect shape, then Where-Object to filter and Select-Object to choose fields. Formatting commands are for display and should usually come at the end; formatting an object before further analysis can replace its useful structure with formatting instructions. A property name that looks familiar may have a different type, so inspect values instead of assuming that text is a Boolean.",
+          "concreteExample": "`$records | Get-Member` reveals the properties of pipeline objects; `Where-Object` filters those objects before `Select-Object` chooses displayed fields."
         },
         {
           "title": "Parsing text requires a declared schema",
-          "body": "ConvertFrom-Csv creates objects from a delimited text fixture, but its values are strings unless explicitly converted. Comparing the string \"False\" by its truthiness can therefore produce the wrong result. Use explicit comparisons or convert data to an appropriate type. For logs, prefer structured fields and retain raw input. Quoting and encoding matter when a file contains non-ASCII account names, embedded commas or multiline values."
+          "body": "ConvertFrom-Csv creates objects from a delimited text fixture, but its values are strings unless explicitly converted. Comparing the string \"False\" by its truthiness can therefore produce the wrong result. Use explicit comparisons or convert data to an appropriate type. For logs, prefer structured fields and retain raw input. Quoting and encoding matter when a file contains non-ASCII account names, embedded commas or multiline values.",
+          "concreteExample": "A CSV field Enabled contains text 'False', which is a nonempty PowerShell string and therefore truthy. Compare the exact declared value or parse a Boolean explicitly."
         },
         {
           "title": "Hashing helps preserve exact content",
-          "body": "Get-FileHash computes a digest of file bytes, with SHA-256 as its default. A hash comparison can detect content differences but does not establish that a file is benign or identify its author. Record the algorithm and preserve the exact bytes; different encodings or newline conventions change the result. Administrative PowerShell can also enumerate configuration and query logs, so use read-only commands and record scope before adapting a snippet for a live domain."
+          "body": "Get-FileHash computes a digest of file bytes, with SHA-256 as its default. A hash comparison can detect content differences but does not establish that a file is benign or identify its author. Record the algorithm and preserve the exact bytes; different encodings or newline conventions change the result. Administrative PowerShell can also enumerate configuration and query logs, so use read-only commands and record scope before adapting a snippet for a live domain.",
+          "concreteExample": "Use `Get-FileHash -LiteralPath ./capture.txt -Algorithm SHA256` on an owned capture copy; keep the hash, collection timestamp and path with the report."
         }
       ],
       "example": {
@@ -398,7 +421,9 @@
             "two"
           ],
           "explanation": "Only admin-lab and ops-lab satisfy both explicit comparisons."
-        }
+        },
+        "solutionCode": "$csv = @'\nName,Enabled,Privileged\nadmin-lab,True,True\nops-lab,True,True\nretired-lab,False,True\nreader-lab,True,False\n'@\n$records = $csv | ConvertFrom-Csv\n$selected = @($records | Where-Object {\n    $_.Enabled -eq 'True' -and $_.Privileged -eq 'True'\n})\n$selected | Select-Object -ExpandProperty Name\n'count: ' + $selected.Count\n",
+        "solutionOutput": "admin-lab\nops-lab\ncount: 2"
       },
       "quiz": [
         {
@@ -436,15 +461,18 @@
       "lessons": [
         {
           "title": "Enumerate with a precise question",
-          "body": "A directory inventory should identify the object classes, properties and scope needed to answer a security question. Get-ADUser supports filters, search bases and explicitly requested properties; its default properties are not every attribute. Built-in commands and approved directory tools can provide complementary views, while RPC/SMB interfaces expose different information under their permissions. Record the identity used for collection because its access affects what is visible."
+          "body": "A directory inventory should identify the object classes, properties and scope needed to answer a security question. Get-ADUser supports filters, search bases and explicitly requested properties; its default properties are not every attribute. Built-in commands and approved directory tools can provide complementary views, while RPC/SMB interfaces expose different information under their permissions. Record the identity used for collection because its access affects what is visible.",
+          "concreteExample": "Ask whether svc-report has any membership path to Domain Admins in the supplied graph. Restrict enumeration to that question and approved environment."
         },
         {
           "title": "Privileges can be indirect",
-          "body": "An account may inherit access through nested groups rather than direct membership in a privileged group. Model membership as directed edges from member to containing group, then search for paths to a sensitive target. Cycles and repeated edges require a visited set. Membership is only one kind of relationship; permissions to modify objects, delegation and trust relationships can create additional paths that a simple group graph does not represent."
+          "body": "An account may inherit access through nested groups rather than direct membership in a privileged group. Model membership as directed edges from member to containing group, then search for paths to a sensitive target. Cycles and repeated edges require a visited set. Membership is only one kind of relationship; permissions to modify objects, delegation and trust relationships can create additional paths that a simple group graph does not represent.",
+          "concreteExample": "svc-report belongs to ReportingOps, which belongs to PlatformAdmins, which belongs to Domain Admins. Nested memberships can confer indirect privileges; verify effective access separately."
         },
         {
           "title": "Discovery is not exploitation",
-          "body": "Finding a path is a reason to validate effective authorization and business intent. It does not prove that the account can successfully perform every imagined action under every policy. Network discovery can help map reachable services, but active probes require their own approved scope. This lab uses a supplied graph and no network queries. Optional read-only enumeration in an owned range should be bounded and logged instead of hiding collection activity."
+          "body": "Finding a path is a reason to validate effective authorization and business intent. It does not prove that the account can successfully perform every imagined action under every policy. Network discovery can help map reachable services, but active probes require their own approved scope. This lab uses a supplied graph and no network queries. Optional read-only enumeration in an owned range should be bounded and logged instead of hiding collection activity.",
+          "concreteExample": "A graph path in an approved synthetic model describes a possible privilege relationship. It does not establish that a credential was stolen or a privileged operation was performed."
         }
       ],
       "example": {
@@ -468,7 +496,9 @@
           "answer": "svc-report",
           "aliases": [],
           "explanation": "The path begins with svc-report and reaches Domain Admins through two nested groups."
-        }
+        },
+        "solutionCode": "from collections import deque\nedges = {\"svc-report\": [\"ReportingOps\"], \"ReportingOps\": [\"PlatformAdmins\"],\n         \"PlatformAdmins\": [\"Domain Admins\"], \"reader-lab\": [\"Readers\"]}\nqueue = deque([[\"svc-report\"]])\nseen = set()\nwhile queue:\n    path = queue.popleft()\n    node = path[-1]\n    if node == \"Domain Admins\":\n        print(\" -> \".join(path))\n        break\n    if node in seen:\n        continue\n    seen.add(node)\n    queue.extend(path + [group] for group in edges.get(node, []))\n\n# For cycle test, add a ReportingOps -> svc-report edge before the loop.",
+        "solutionOutput": "svc-report -> ReportingOps -> PlatformAdmins -> Domain Admins"
       },
       "quiz": [
         {
@@ -506,15 +536,18 @@
       "lessons": [
         {
           "title": "An attack needs a chain of conditions",
-          "body": "A vulnerability finding depends on the affected component, version or patch state, configuration and reachable path. A banner is useful triage but can be incomplete, hidden or misleading. Distinguish a service-discovery result, a scanner hypothesis and validated vulnerable behavior. Record evidence for each precondition and a confidence level. Read-only configuration inspection and trusted patch inventory may resolve a question without executing an exploit against a service."
+          "body": "A vulnerability finding depends on the affected component, version or patch state, configuration and reachable path. A banner is useful triage but can be incomplete, hidden or misleading. Distinguish a service-discovery result, a scanner hypothesis and validated vulnerable behavior. Record evidence for each precondition and a confidence level. Read-only configuration inspection and trusted patch inventory may resolve a question without executing an exploit against a service.",
+          "concreteExample": "The old-lab fixture has reachable TCP/445, SMBv1 enabled and the relevant patch absent. That combination warrants verification; it does not establish an exploit succeeded."
         },
         {
           "title": "Use historical examples in their actual scope",
-          "body": "MS17-010 addressed Windows SMB vulnerabilities in 2017, with severe issues involving SMBv1. It is a historical case study, not a claim that every modern Windows system exposing port 445 is vulnerable. SMB version, vendor updates and supported configuration matter. Get-SmbServerConfiguration can inspect settings on an owned Windows system; it does not by itself attest that every relevant patch is present. Patch evidence should be gathered through an appropriate inventory source."
+          "body": "MS17-010 addressed Windows SMB vulnerabilities in 2017, with severe issues involving SMBv1. It is a historical case study, not a claim that every modern Windows system exposing port 445 is vulnerable. SMB version, vendor updates and supported configuration matter. Get-SmbServerConfiguration can inspect settings on an owned Windows system; it does not by itself attest that every relevant patch is present. Patch evidence should be gathered through an appropriate inventory source.",
+          "concreteExample": "An SMBv1-related historical vulnerability must be interpreted against the exact affected product, version, patch and configuration. A reachable port alone is insufficient."
         },
         {
           "title": "Understand framework roles and proof boundaries",
-          "body": "Metasploit organizes assessment and exploitation modules; Impacket implements protocol tooling; SMB/RPC enumeration tools can collect information or perform more intrusive actions depending on the command. Read the exact action and its effects rather than trusting a tool name. Exploit delivery and defense bypass require a separate isolated range with explicit recovery controls; this original exercise validates preconditions from synthetic evidence and teaches why that evidence is not a successful exploitation claim."
+          "body": "Metasploit organizes assessment and exploitation modules; Impacket implements protocol tooling; SMB/RPC enumeration tools can collect information or perform more intrusive actions depending on the command. Read the exact action and its effects rather than trusting a tool name. Exploit delivery and defense bypass require a separate isolated range with explicit recovery controls; this original exercise validates preconditions from synthetic evidence and teaches why that evidence is not a successful exploitation claim.",
+          "concreteExample": "A scanner may flag a candidate vulnerability while a safe configuration check disproves a prerequisite. Retain the check and remediation evidence without attempting unauthorized exploitation."
         }
       ],
       "example": {
@@ -538,7 +571,9 @@
           "answer": "old-lab",
           "aliases": [],
           "explanation": "It is the only host satisfying all three simplified conditions."
-        }
+        },
+        "solutionCode": "hosts = [\n    {\"name\": \"old-lab\", \"reachable445\": True, \"smb1\": True, \"patched\": False},\n    {\"name\": \"patched-lab\", \"reachable445\": True, \"smb1\": True, \"patched\": True},\n    {\"name\": \"modern-lab\", \"reachable445\": True, \"smb1\": False, \"patched\": True}\n]\nfor host in hosts:\n    if host[\"reachable445\"] and host[\"smb1\"] and not host[\"patched\"]:\n        print(host[\"name\"])\n",
+        "solutionOutput": "old-lab"
       },
       "quiz": [
         {
@@ -576,15 +611,18 @@
       "lessons": [
         {
           "title": "Credentials are part of the compromise scope",
-          "body": "After initial access, an adversary may seek passwords, password-derived hashes, tickets or tokens to reach other systems. Credential-dumping tools such as Mimikatz illustrate why privileged memory access and credential isolation matter. These artifacts have different lifetimes and revocation behavior. Finding a hash is not the same as knowing a password, and a local compromise does not automatically imply domain compromise. Assess which credentials were exposed and where they can be used."
+          "body": "After initial access, an adversary may seek passwords, password-derived hashes, tickets or tokens to reach other systems. Credential-dumping tools such as Mimikatz illustrate why privileged memory access and credential isolation matter. These artifacts have different lifetimes and revocation behavior. Finding a hash is not the same as knowing a password, and a local compromise does not automatically imply domain compromise. Assess which credentials were exposed and where they can be used.",
+          "concreteExample": "An unexpected admin-lab authentication should trigger a review of which credential or session might be exposed and which hosts it could legitimately access."
         },
         {
           "title": "Movement can resemble administration",
-          "body": "Remote service creation, administrative shares and NTLM network logons can be used by legitimate management tools or by an intruder. PSExec-style execution and similar mechanisms produce artifacts that need actor, source-host and authorization context. Pass-the-hash is one hypothesis for an NTLM event, not a conclusion contained in the event itself. Correlate process evidence and account use patterns, especially when privileged access originates from a lower-trust workstation."
+          "body": "Remote service creation, administrative shares and NTLM network logons can be used by legitimate management tools or by an intruder. PSExec-style execution and similar mechanisms produce artifacts that need actor, source-host and authorization context. Pass-the-hash is one hypothesis for an NTLM event, not a conclusion contained in the event itself. Correlate process evidence and account use patterns, especially when privileged access originates from a lower-trust workstation.",
+          "concreteExample": "A type-3 NTLM logon and service-creation record on file-lab from ws-lab07 may resemble authorized remote administration. Compare the approved maintenance window and actor telemetry."
         },
         {
           "title": "Persistence changes recovery requirements",
-          "body": "Account additions, group changes and stolen domain authentication secrets can preserve access after an endpoint is cleaned. Forged Kerberos tickets are a consequence of compromised trust material, not merely a strange filename. Recovery may require a coordinated domain-level plan, credential rotation and validation of replicated state rather than one password reset. This module studies evidence and containment decisions; it does not extract credentials or create persistence on any system."
+          "body": "Account additions, group changes and stolen domain authentication secrets can preserve access after an endpoint is cleaned. Forged Kerberos tickets are a consequence of compromised trust material, not merely a strange filename. Recovery may require a coordinated domain-level plan, credential rotation and validation of replicated state rather than one password reset. This module studies evidence and containment decisions; it does not extract credentials or create persistence on any system.",
+          "concreteExample": "If a persistent configuration is confirmed, rotating credentials alone may not remove it. Verify the affected configuration, process state and approved recovery outcome."
         }
       ],
       "example": {
@@ -608,7 +646,9 @@
           "answer": "ws-lab07",
           "aliases": [],
           "explanation": "Both records name ws-lab07 as their source."
-        }
+        },
+        "solutionCode": "auth = {\"source\": \"ws-lab07\", \"target\": \"file-lab\", \"account\": \"admin-lab\", \"auth\": \"NTLM\"}\nservice = {\"source\": \"ws-lab07\", \"target\": \"file-lab\", \"name\": \"training-service\"}\nif auth[\"source\"] == service[\"source\"] and auth[\"target\"] == service[\"target\"]:\n    print(auth[\"source\"])\n",
+        "solutionOutput": "ws-lab07"
       },
       "quiz": [
         {
@@ -646,15 +686,18 @@
       "lessons": [
         {
           "title": "Protect the privileged path",
-          "body": "Administrative identities should be used from appropriate managed contexts and separated from ordinary browsing or email activity. Unique managed local credentials reduce reuse across machines; credential isolation and minimized standing privilege reduce opportunities after compromise. Controls interact with operations, so map service accounts, recovery accounts and management dependencies before rollout. An attractive policy name is not evidence of effective enforcement on every relevant endpoint."
+          "body": "Administrative identities should be used from appropriate managed contexts and separated from ordinary browsing or email activity. Unique managed local credentials reduce reuse across machines; credential isolation and minimized standing privilege reduce opportunities after compromise. Controls interact with operations, so map service accounts, recovery accounts and management dependencies before rollout. An attractive policy name is not evidence of effective enforcement on every relevant endpoint.",
+          "concreteExample": "Unique local administrator passwords and restricted privileged logon paths reduce the reach of a compromised workstation. Test the effective configuration rather than relying on a policy name."
         },
         {
           "title": "Use telemetry to test hypotheses",
-          "body": "PowerShell can inspect domain settings and transform event data, while Windows security logs expose authentication and group changes. Establish a baseline for NTLM use, privileged logons and expected administration sources before treating every deviation as an attack. Pass-the-hash detection requires correlated evidence rather than one magic event ID. Forward logs securely, monitor collection health and use controlled benign tests to confirm that required events reach the analyst."
+          "body": "PowerShell can inspect domain settings and transform event data, while Windows security logs expose authentication and group changes. Establish a baseline for NTLM use, privileged logons and expected administration sources before treating every deviation as an attack. Pass-the-hash detection requires correlated evidence rather than one magic event ID. Forward logs securely, monitor collection health and use controlled benign tests to confirm that required events reach the analyst.",
+          "concreteExample": "A missing required audit event may reflect an absent setting or a collection failure. Generate an approved benign test event and verify it reaches the designated monitoring destination."
         },
         {
           "title": "Measure configuration and outcome",
-          "body": "A hardening change should state its intended behavior, exceptions, rollout group and rollback condition. Examples include requiring suitable SMB protection, reducing legacy name resolution, constraining management paths and preventing privileged sign-ins from ordinary workstations. Verify both the configuration and an allowed/denied test case. Separate domain controls from cloud identity controls: an MFA policy for a web application does not automatically protect every legacy Windows authentication path."
+          "body": "A hardening change should state its intended behavior, exceptions, rollout group and rollback condition. Examples include requiring suitable SMB protection, reducing legacy name resolution, constraining management paths and preventing privileged sign-ins from ordinary workstations. Verify both the configuration and an allowed/denied test case. Separate domain controls from cloud identity controls: an MFA policy for a web application does not automatically protect every legacy Windows authentication path.",
+          "concreteExample": "The synthetic check finds credential reuse, a privileged access path and audit coverage gaps. Assign each an owner, remediation and new verification result before closing."
         }
       ],
       "example": {
@@ -680,7 +723,9 @@
             "three"
           ],
           "explanation": "Each of the three independent conditions fails its intended state."
-        }
+        },
+        "solutionCode": "state = {\"unique_local_password\": False,\n         \"privileged_logon_from_workstation\": True,\n         \"required_audit_events\": False}\ngaps = []\nif not state[\"unique_local_password\"]:\n    gaps.append(\"credential reuse\")\nif state[\"privileged_logon_from_workstation\"]:\n    gaps.append(\"privileged access path\")\nif not state[\"required_audit_events\"]:\n    gaps.append(\"audit coverage\")\nprint(\"gap_count:\", len(gaps))\nprint(\", \".join(gaps))\n",
+        "solutionOutput": "gap_count: 3\ncredential reuse, privileged access path, audit coverage"
       },
       "quiz": [
         {
@@ -718,15 +763,18 @@
       "lessons": [
         {
           "title": "Representations are not protections",
-          "body": "Binary, hexadecimal and Base64 are ways to represent the same information. They do not keep it secret. Modular arithmetic helps explain public-key constructions at a mathematical level, but a small classroom calculation is not production cryptography. Modern systems depend on vetted algorithms, secure parameter choices and careful key management. Avoid inventing a new cipher because a reversible transformation looks unfamiliar to a reader."
+          "body": "Binary, hexadecimal and Base64 are ways to represent the same information. They do not keep it secret. Modular arithmetic helps explain public-key constructions at a mathematical level, but a small classroom calculation is not production cryptography. Modern systems depend on vetted algorithms, secure parameter choices and careful key management. Avoid inventing a new cipher because a reversible transformation looks unfamiliar to a reader.",
+          "concreteExample": "Base64 of pay=10 can be decoded without a key. It changes representation, not confidentiality or integrity."
         },
         {
           "title": "Choose the primitive for the question",
-          "body": "A cryptographic hash produces a digest for content identification and integrity comparison. Without a protected reference or authentication mechanism, an attacker who changes a message can also calculate a new hash. An HMAC uses a shared secret to authenticate a message; a digital signature uses a private signing key with a public verification key. Encryption protects confidentiality, and authenticated encryption additionally protects integrity under its specified use. None of these automatically establish a human’s intent."
+          "body": "A cryptographic hash produces a digest for content identification and integrity comparison. Without a protected reference or authentication mechanism, an attacker who changes a message can also calculate a new hash. An HMAC uses a shared secret to authenticate a message; a digital signature uses a private signing key with a public verification key. Encryption protects confidentiality, and authenticated encryption additionally protects integrity under its specified use. None of these automatically establish a human’s intent.",
+          "concreteExample": "A hash identifies exact bytes relative to a trusted reference; HMAC checks a message using a shared key; encryption is intended to conceal content under an appropriate key-management design."
         },
         {
           "title": "Keys and verification behavior matter",
-          "body": "Use a suitable library and compare authenticators with a timing-resistant comparison function where provided. Production keys need secure generation, storage, rotation and access control. Passwords need dedicated password-hashing schemes rather than a bare fast digest. The lab uses an explicitly public training key to demonstrate mechanics only. Its HMAC result shows consistency under that key, not an authenticated origin in any real system."
+          "body": "Use a suitable library and compare authenticators with a timing-resistant comparison function where provided. Production keys need secure generation, storage, rotation and access control. Passwords need dedicated password-hashing schemes rather than a bare fast digest. The lab uses an explicitly public training key to demonstrate mechanics only. Its HMAC result shows consistency under that key, not an authenticated origin in any real system.",
+          "concreteExample": "A tag computed for pay=10 fails verification when the message becomes pay=100. Anyone holding the same training key can compute another valid tag, so key custody matters."
         }
       ],
       "example": {
@@ -753,7 +801,9 @@
             "no"
           ],
           "explanation": "The modified bytes produce a different HMAC under the same key."
-        }
+        },
+        "solutionCode": "import base64, hmac, hashlib\nkey = b\"public-training-key\"\nmessage = b\"pay=10\"\ntag = hmac.new(key, message, hashlib.sha256).digest()\noriginal_ok = hmac.compare_digest(tag, hmac.new(key, message, hashlib.sha256).digest())\nchanged_ok = hmac.compare_digest(tag, hmac.new(key, b\"pay=100\", hashlib.sha256).digest())\nprint(\"original:\", original_ok)\nprint(\"changed:\", changed_ok)\nprint(\"decoded:\", base64.b64decode(base64.b64encode(message)).decode())\nprint(\"modular:\", pow(5, 3, 13))\n",
+        "solutionOutput": "original: True\nchanged: False\ndecoded: pay=10\nmodular: 8"
       },
       "quiz": [
         {
@@ -811,27 +861,33 @@
   "glossary": [
     {
       "term": "VLSM",
-      "definition": "Allocation of subnets with different prefix lengths to fit different address-capacity requirements."
+      "definition": "Allocation of subnets with different prefix lengths to fit different address-capacity requirements.",
+      "example": "A /24 is divided into /26, /27 and /28 networks for different host counts."
     },
     {
       "term": "NTLM challenge-response",
-      "definition": "Authentication evidence generated for a challenge; it is distinct from a plaintext password and a stored password hash."
+      "definition": "Authentication evidence generated for a challenge; it is distinct from a plaintext password and a stored password hash.",
+      "example": "A challenge-response observed during authentication is not the user's plaintext password."
     },
     {
       "term": "Privilege path",
-      "definition": "A sequence of membership or permission relationships that may confer access to a sensitive capability."
+      "definition": "A sequence of membership or permission relationships that may confer access to a sensitive capability.",
+      "example": "svc-report → ReportingOps → PlatformAdmins → Domain Admins is a synthetic membership path."
     },
     {
       "term": "Effective audit policy",
-      "definition": "The audit settings actually applied to a system, which must be verified together with event collection."
+      "definition": "The audit settings actually applied to a system, which must be verified together with event collection.",
+      "example": "Verify a benign audited group-change test is recorded and ingested, rather than trusting a configured policy name."
     },
     {
       "term": "Pass-the-hash",
-      "definition": "Use of suitable password-derived hash material in authentication without recovering the original plaintext password."
+      "definition": "Use of suitable password-derived hash material in authentication without recovering the original plaintext password.",
+      "example": "A suspected authentication misuse may involve password-derived material; ordinary NTLM logon records alone cannot distinguish it from legitimate authentication."
     },
     {
       "term": "HMAC",
-      "definition": "A keyed message-authentication construction that lets parties holding a shared secret check message integrity and origin within that trust model."
+      "definition": "A keyed message-authentication construction that lets parties holding a shared secret check message integrity and origin within that trust model.",
+      "example": "A message pay=10 and its HMAC fail verification after the message becomes pay=100 while retaining the old tag."
     }
   ],
   "cheatSheet": {

@@ -74,15 +74,18 @@
       "lessons": [
         {
           "title": "The shell resolves a working context",
-          "body": "pwd reports the current directory. Relative paths start there, while an absolute path begins at /. Use ls -la to inspect names and permissions, then cd to move. Hidden names are simply names beginning with a dot. Quote paths containing spaces so the shell treats them as one argument. Command history is useful context but not a complete audit trail of every executed action."
+          "body": "pwd reports the current directory. Relative paths start there, while an absolute path begins at /. Use ls -la to inspect names and permissions, then cd to move. Hidden names are simply names beginning with a dot. Quote paths containing spaces so the shell treats them as one argument. Command history is useful context but not a complete audit trail of every executed action.",
+          "concreteExample": "After `cd /tmp` the relative name `notes.txt` resolves under /tmp; `pwd` tells you the context before you create or copy a file."
         },
         {
           "title": "Inspect before installing or executing",
-          "body": "On Debian-family systems, APT manages repository packages and dpkg queries installed package metadata. A downloaded file is not automatically trustworthy: verify its source, expected integrity information and file type before execution. Package installation changes a system and may need privileges; this course only inspects package information. Archives group files, and compression changes storage representation. Inspect an archive listing before extraction into a dedicated directory."
+          "body": "On Debian-family systems, APT manages repository packages and dpkg queries installed package metadata. A downloaded file is not automatically trustworthy: verify its source, expected integrity information and file type before execution. Package installation changes a system and may need privileges; this course only inspects package information. Archives group files, and compression changes storage representation. Inspect an archive listing before extraction into a dedicated directory.",
+          "concreteExample": "`ls -l report.txt` reports mode, owner and size; `file report.txt` inspects content signatures. Neither command executes the file."
         },
         {
           "title": "Trace the state after each command",
-          "body": "mkdir creates a directory, cp copies, and mv moves or renames. A command’s exit status communicates success or failure; output alone is insufficient. Use a disposable workspace for experiments, and predict the directory tree after each operation. ps and basic system information commands help describe the running environment. Do not use broad deletion or privileged changes to learn navigation; small, reversible fixtures are enough."
+          "body": "mkdir creates a directory, cp copies, and mv moves or renames. A command’s exit status communicates success or failure; output alone is insufficient. Use a disposable workspace for experiments, and predict the directory tree after each operation. ps and basic system information commands help describe the running environment. Do not use broad deletion or privileged changes to learn navigation; small, reversible fixtures are enough.",
+          "concreteExample": "Copy `a.txt` to `b.txt`, then rename b.txt to final.txt. There are still two files after the rename, each containing the original text."
         }
       ],
       "example": {
@@ -108,7 +111,9 @@
             "two"
           ],
           "explanation": "Copy creates the second file; rename does not create a third."
-        }
+        },
+        "solutionCode": "work=$(mktemp -d)\ncd \"$work\" || exit 1\nmkdir notes\nprintf '%s\\n' alpha > notes/a.txt\ncp notes/a.txt notes/b.txt\nmv notes/b.txt notes/final.txt\nfind notes -type f | wc -l\nfind notes -type f -print\ncat notes/a.txt notes/final.txt",
+        "solutionOutput": "2\nnotes/a.txt\nnotes/final.txt\nalpha\nalpha\n(File listing order can vary.)"
       },
       "quiz": [
         {
@@ -147,15 +152,18 @@
       "lessons": [
         {
           "title": "Establish the record format first",
-          "body": "A text-processing pipeline assumes a structure. A whitespace-separated sample can be handled with awk fields, but quoted CSV and JSON require proper parsers. Preserve the raw file and describe the delimiter before deriving results. head and tail select beginning and ending lines; they do not automatically identify earliest and latest events unless the input is already ordered by a meaningful timestamp."
+          "body": "A text-processing pipeline assumes a structure. A whitespace-separated sample can be handled with awk fields, but quoted CSV and JSON require proper parsers. Preserve the raw file and describe the delimiter before deriving results. head and tail select beginning and ending lines; they do not automatically identify earliest and latest events unless the input is already ordered by a meaningful timestamp.",
+          "concreteExample": "For `DENY 192.0.2.7`, awk field 1 is DENY and field 2 is the source. A quoted CSV field containing a comma requires a CSV-aware parser."
         },
         {
           "title": "Count values in the correct order",
-          "body": "awk can select records and print a field. sort groups equal values together; uniq -c counts adjacent repetitions. Running uniq without sorting may split one value into several groups. Use LC_ALL=C when you need predictable byte-oriented ordering across machines. A count describes the supplied records, not every real event; missing or duplicated collection data changes the interpretation."
+          "body": "awk can select records and print a field. sort groups equal values together; uniq -c counts adjacent repetitions. Running uniq without sorting may split one value into several groups. Use LC_ALL=C when you need predictable byte-oriented ordering across machines. A count describes the supplied records, not every real event; missing or duplicated collection data changes the interpretation.",
+          "concreteExample": "`sort | uniq -c` groups equal adjacent records; without sorting, input A,B,A can produce three separate count-1 groups."
         },
         {
           "title": "Separate a pipeline failure from an empty result",
-          "body": "A zero count can mean no matching events, a wrong field number or an unreadable file. Inspect a few records before scaling the query. Redirect output to a new report instead of overwriting the source. Pipelines make transformations compact, but each stage should have a testable purpose: select, extract, group and count. Document assumptions so another analyst can reproduce your result."
+          "body": "A zero count can mean no matching events, a wrong field number or an unreadable file. Inspect a few records before scaling the query. Redirect output to a new report instead of overwriting the source. Pipelines make transformations compact, but each stage should have a testable purpose: select, extract, group and count. Document assumptions so another analyst can reproduce your result.",
+          "concreteExample": "`grep -F NO_MATCH events.log` returns 1 for no selected lines; a missing file usually returns 2. Those are different outcomes."
         }
       ],
       "example": {
@@ -181,7 +189,9 @@
             "two"
           ],
           "explanation": "Two lines begin with DENY and contain this source."
-        }
+        },
+        "solutionCode": "work=$(mktemp -d)\ncd \"$work\" || exit 1\nprintf '%s\\n' 'DENY 192.0.2.7' 'ALLOW 192.0.2.8' 'DENY 192.0.2.7' 'DENY 192.0.2.9' > events.log\nhead -n 2 events.log\nawk '$1 == \"DENY\" {print $2}' events.log | LC_ALL=C sort | uniq -c",
+        "solutionOutput": "DENY 192.0.2.7\nALLOW 192.0.2.8\n      2 192.0.2.7\n      1 192.0.2.9"
       },
       "quiz": [
         {
@@ -220,15 +230,18 @@
       "lessons": [
         {
           "title": "File selection and content selection differ",
-          "body": "find walks a directory tree and evaluates properties such as name and file type. grep searches content lines using fixed text or regular expressions. A file named auth.log can contain no authentication events, while a differently named file may contain them. Begin with a bounded directory, select the relevant files, then examine their contents. This separation makes both scope and assumptions visible."
+          "body": "find walks a directory tree and evaluates properties such as name and file type. grep searches content lines using fixed text or regular expressions. A file named auth.log can contain no authentication events, while a differently named file may contain them. Begin with a bounded directory, select the relevant files, then examine their contents. This separation makes both scope and assumptions visible.",
+          "concreteExample": "`find . -type f -name '*.log'` selects by filename; `grep -F ERROR a.log` selects lines by contents. A .txt file can contain errors without matching find."
         },
         {
           "title": "Understand matching and stale indexes",
-          "body": "grep -F searches literal strings; regex mode interprets metacharacters. Use anchors when you mean the start or end of a line, and remember that case sensitivity changes results. locate searches an index that may be old or omit inaccessible locations. A missing locate result is not proof that a file does not exist now. find directly examines the accessible tree but can still encounter permission errors."
+          "body": "grep -F searches literal strings; regex mode interprets metacharacters. Use anchors when you mean the start or end of a line, and remember that case sensitivity changes results. locate searches an index that may be old or omit inaccessible locations. A missing locate result is not proof that a file does not exist now. find directly examines the accessible tree but can still encounter permission errors.",
+          "concreteExample": "A locate index may still list a deleted file; use `test -e path` or a fresh find when current existence matters."
         },
         {
           "title": "Count the thing you actually mean",
-          "body": "wc -l counts newline characters, not a universal concept of records. grep -c counts matching lines, not all occurrences within each line. A repeated token twice on one line still contributes one line. Handle unusual filenames carefully in automation; null-delimited interfaces are safer than parsing human-oriented ls output. For this exercise the fixture uses controlled names so the counting distinction stays clear."
+          "body": "wc -l counts newline characters, not a universal concept of records. grep -c counts matching lines, not all occurrences within each line. A repeated token twice on one line still contributes one line. Handle unusual filenames carefully in automation; null-delimited interfaces are safer than parsing human-oriented ls output. For this exercise the fixture uses controlled names so the counting distinction stays clear.",
+          "concreteExample": "The lines `ERROR ERROR`, `INFO`, `ERROR` contain three occurrences but two matching lines. `grep -Fc ERROR` reports 2."
         }
       ],
       "example": {
@@ -254,7 +267,9 @@
             "two"
           ],
           "explanation": "Both the first and third lines match; the first line counts once despite two occurrences."
-        }
+        },
+        "solutionCode": "work=$(mktemp -d)\ncd \"$work\" || exit 1\nprintf '%s\\n' 'ERROR ERROR' 'INFO' 'ERROR' > a.log\nprintf '%s\\n' 'INFO' > b.log\nprintf '%s\\n' 'ERROR' > notes.txt\nfind . -type f -name '*.log'\ngrep -Fc ERROR a.log",
+        "solutionOutput": "./a.log\n./b.log\n2\n(File listing order can vary.)"
       },
       "quiz": [
         {
@@ -293,15 +308,18 @@
       "lessons": [
         {
           "title": "A service has several layers of state",
-          "body": "A systemd service can be active without listening on the expected interface or port. Conversely, a process launched manually may listen outside a service unit. Inspect service state and socket state separately. ss is a modern socket-inspection tool; netstat appears in many older workflows. A listener on 127.0.0.1 is local-only, while 0.0.0.0 binds all IPv4 interfaces, subject to routing and firewall policy."
+          "body": "A systemd service can be active without listening on the expected interface or port. Conversely, a process launched manually may listen outside a service unit. Inspect service state and socket state separately. ss is a modern socket-inspection tool; netstat appears in many older workflows. A listener on 127.0.0.1 is local-only, while 0.0.0.0 binds all IPv4 interfaces, subject to routing and firewall policy.",
+          "concreteExample": "A service unit may be active even if no socket is listening; `ss -lnt` shows listeners, not whether authentication succeeds."
         },
         {
           "title": "Connectivity includes more than a port",
-          "body": "DNS resolves names, routing selects a path and transport establishes a connection. SSH provides encrypted remote access when host identity is verified and user authentication succeeds. Do not dismiss host-key changes casually: they may indicate a rebuilt server or an impersonation attempt. HTTP, DNS and time services also have distinct operational roles, so check the correct protocol rather than assuming every service speaks TCP."
+          "body": "DNS resolves names, routing selects a path and transport establishes a connection. SSH provides encrypted remote access when host identity is verified and user authentication succeeds. Do not dismiss host-key changes casually: they may indicate a rebuilt server or an impersonation attempt. HTTP, DNS and time services also have distinct operational roles, so check the correct protocol rather than assuming every service speaks TCP.",
+          "concreteExample": "A server bound to 127.0.0.1:8000 accepts local requests only. A 0.0.0.0:22 listener is on all IPv4 interfaces, subject to routing and policy."
         },
         {
           "title": "Troubleshoot with read-only observations",
-          "body": "On an owned Linux system, ip address, ip route, ss -lnt and systemctl status can describe configuration without restarting anything. Availability depends on the machine’s service manager and installed utilities; minimal containers may have no systemd. Compare intended listeners with observed ones and test only a known local service. Restarting services or editing firewalls should follow an identified cause and an approved change plan."
+          "body": "On an owned Linux system, ip address, ip route, ss -lnt and systemctl status can describe configuration without restarting anything. Availability depends on the machine’s service manager and installed utilities; minimal containers may have no systemd. Compare intended listeners with observed ones and test only a known local service. Restarting services or editing firewalls should follow an identified cause and an approved change plan.",
+          "concreteExample": "`ss -lnt` may show a listener, `ip route` a default route, and `curl -I http://127.0.0.1:8000/` a local response. Each tests a separate boundary."
         }
       ],
       "example": {
@@ -327,7 +345,9 @@
             "two"
           ],
           "explanation": "Only ports 8000 and 5432 satisfy both TCP and loopback conditions."
-        }
+        },
+        "solutionCode": "# Python 3, synthetic socket records; does not inspect or change a live host.\nrows=[('tcp','127.0.0.1:8000','demo-http'),('tcp','127.0.0.1:5432','demo-db'),('tcp','0.0.0.0:22','sshd'),('udp','127.0.0.53:53','resolver')]\nlocal=[r for r in rows if r[0]=='tcp' and r[1].startswith('127.')]\nprint('Loopback TCP listeners:',len(local),'(8000, 5432)')\nprint('All-IPv4 TCP listener: sshd on 22')\nprint('UDP resolver excluded')",
+        "solutionOutput": "Loopback TCP listeners: 2 (8000, 5432)\nAll-IPv4 TCP listener: sshd on 22\nUDP resolver excluded"
       },
       "quiz": [
         {
@@ -366,15 +386,18 @@
       "lessons": [
         {
           "title": "Three bit groups describe basic access",
-          "body": "Linux mode bits assign read, write and execute permissions to owner, group and others. Their numeric weights are four, two and one, so 640 means owner read/write, group read and no access for others. File execute permission allows execution where the format and environment support it. Directory execute permission means traversal; directory read permission controls listing names. Their meanings are related but not interchangeable."
+          "body": "Linux mode bits assign read, write and execute permissions to owner, group and others. Their numeric weights are four, two and one, so 640 means owner read/write, group read and no access for others. File execute permission allows execution where the format and environment support it. Directory execute permission means traversal; directory read permission controls listing names. Their meanings are related but not interchangeable.",
+          "concreteExample": "`chmod 640 report.txt` grants owner read/write, group read, others no mode-bit access. The digits are 6,4,0."
         },
         {
           "title": "Effective access includes context",
-          "body": "Ownership and supplementary groups influence which permission class applies. A user also needs directory traversal permission along the path to reach a file. ACLs can grant named users or groups additional entries, and an ACL mask can limit effective group-class rights. getfacl reveals these details when available. A plus sign in a long listing is a reason to inspect ACLs rather than assume mode bits tell the complete story."
+          "body": "Ownership and supplementary groups influence which permission class applies. A user also needs directory traversal permission along the path to reach a file. ACLs can grant named users or groups additional entries, and an ACL mask can limit effective group-class rights. getfacl reveals these details when available. A plus sign in a long listing is a reason to inspect ACLs rather than assume mode bits tell the complete story.",
+          "concreteExample": "A group-readable file under a directory that lacks group execute permission may still be inaccessible. Check directory traversal and ACLs independently."
         },
         {
           "title": "Change the narrowest permission set",
-          "body": "Use chmod with an explicit intended mode on a controlled file. Avoid giving everyone write permission just to make an error disappear. New-file defaults depend on the creating program and umask. chown changes ownership and usually requires privileges, so our exercise stays within files you own. A sensible permission decision begins with who needs to read, modify or traverse, then verifies the effective result."
+          "body": "Use chmod with an explicit intended mode on a controlled file. Avoid giving everyone write permission just to make an error disappear. New-file defaults depend on the creating program and umask. chown changes ownership and usually requires privileges, so our exercise stays within files you own. A sensible permission decision begins with who needs to read, modify or traverse, then verifies the effective result.",
+          "concreteExample": "If the group only needs to read a report, 640 is narrower than 644 or 777. Apply it to the owned test file, not recursively across a system."
         }
       ],
       "example": {
@@ -400,7 +423,9 @@
             "0640"
           ],
           "explanation": "Owner rw is six, group r is four and others have zero."
-        }
+        },
+        "solutionCode": "work=$(mktemp -d)\nprintf '%s\\n' 'synthetic report' > \"$work/report.txt\"\nchmod 640 \"$work/report.txt\"\nstat -c '%a' \"$work/report.txt\"",
+        "solutionOutput": "640"
       },
       "quiz": [
         {
@@ -439,15 +464,18 @@
       "lessons": [
         {
           "title": "A script is an interface",
-          "body": "A Bash script should define its inputs, outputs and failure behavior. Arguments arrive as positional parameters; quote expansions to preserve spaces and avoid unintended wildcard expansion. Check that a required file exists and is readable before processing it. Send diagnostics to standard error and return a nonzero status for failure so a calling process can distinguish an empty result from an error."
+          "body": "A Bash script should define its inputs, outputs and failure behavior. Arguments arrive as positional parameters; quote expansions to preserve spaces and avoid unintended wildcard expansion. Check that a required file exists and is readable before processing it. Send diagnostics to standard error and return a nonzero status for failure so a calling process can distinguish an empty result from an error.",
+          "concreteExample": "A script that accepts a single readable file must quote `$1` so `sample log.txt` is treated as one path."
         },
         {
           "title": "Control flow encodes decisions",
-          "body": "if branches on a command’s exit status, while and for repeat work, and case handles a finite set of choices. A menu should map approved choices to explicit actions rather than evaluate arbitrary user input as shell code. For a monitoring script, record collection time and a narrow metric, such as matching log lines. Environment variables influence programs, but should not be dumped wholesale because they may contain secrets."
+          "body": "if branches on a command’s exit status, while and for repeat work, and case handles a finite set of choices. A menu should map approved choices to explicit actions rather than evaluate arbitrary user input as shell code. For a monitoring script, record collection time and a narrow metric, such as matching log lines. Environment variables influence programs, but should not be dumped wholesale because they may contain secrets.",
+          "concreteExample": "For a fixture with two WARN rows, a counter prints 2. A missing file must return a failure status rather than pretending the count is zero."
         },
         {
           "title": "Network automation needs limits",
-          "body": "A web-checking script should use a defined endpoint, timeouts and a clear interpretation of the response. A failed network request can mean timeout, DNS failure or an application error; it is not one universal condition. Begin with offline files and predictable fixtures before introducing network calls. Keep output machine-readable and avoid mutating the source so the automation can be rerun and independently reviewed."
+          "body": "A web-checking script should use a defined endpoint, timeouts and a clear interpretation of the response. A failed network request can mean timeout, DNS failure or an application error; it is not one universal condition. Begin with offline files and predictable fixtures before introducing network calls. Keep output machine-readable and avoid mutating the source so the automation can be rerun and independently reviewed.",
+          "concreteExample": "An approved local health check can query one owned loopback service with a short timeout; an unlimited loop or arbitrary target list changes its operational scope."
         }
       ],
       "example": {
@@ -473,7 +501,9 @@
             "two"
           ],
           "explanation": "The disk and queue records begin with WARN."
-        }
+        },
+        "solutionCode": "work=$(mktemp -d)\ncd \"$work\" || exit 1\ncat > count-warnings.sh <<'EOF'\n#!/usr/bin/env bash\nfile=${1:-}\nif [[ -z \"$file\" || ! -r \"$file\" ]]; then\n  printf '%s\\n' 'Provide a readable input file' >&2\n  exit 2\nfi\nawk '$1 == \"WARN\" {n++} END {print n+0}' \"$file\"\nEOF\nprintf '%s\\n' 'INFO start' 'WARN disk' 'WARN queue' 'INFO done' > sample.log\nbash count-warnings.sh sample.log\nbash count-warnings.sh missing.log\nprintf 'status=%s\\n' \"$?\"",
+        "solutionOutput": "2\nProvide a readable input file\nstatus=2"
       },
       "quiz": [
         {
@@ -512,15 +542,18 @@
       "lessons": [
         {
           "title": "Translation maps characters, not words",
-          "body": "tr reads a stream and maps characters from one set to another. Changing lowercase ASCII to uppercase is a character operation, while replacing an entire phrase is not what tr is designed for. A simple substitution cipher can demonstrate mapping, but it does not provide meaningful cryptographic protection. Always state the expected character set; locale and multibyte behavior can affect assumptions beyond a controlled ASCII exercise."
+          "body": "tr reads a stream and maps characters from one set to another. Changing lowercase ASCII to uppercase is a character operation, while replacing an entire phrase is not what tr is designed for. A simple substitution cipher can demonstrate mapping, but it does not provide meaningful cryptographic protection. Always state the expected character set; locale and multibyte behavior can affect assumptions beyond a controlled ASCII exercise.",
+          "concreteExample": "`printf 'abBA\\n' | tr '[:lower:]' '[:upper:]'` yields ABBA. The command translates characters, not whole words."
         },
         {
           "title": "Deletion and squeezing do different work",
-          "body": "tr -d removes selected characters. tr -s collapses repeated occurrences of specified characters. Deleting every space joins fields and can destroy record structure; squeezing spaces may preserve a useful separator. Complement sets select everything outside a set, which is powerful but easy to misuse. Preview the transformation on a small fixture and retain the original before normalizing evidence."
+          "body": "tr -d removes selected characters. tr -s collapses repeated occurrences of specified characters. Deleting every space joins fields and can destroy record structure; squeezing spaces may preserve a useful separator. Complement sets select everything outside a set, which is powerful but easy to misuse. Preview the transformation on a small fixture and retain the original before normalizing evidence.",
+          "concreteExample": "`tr -d ' '` removes every space, whereas `tr -s ' '` collapses adjacent spaces. `A   B` becomes AB or A B respectively."
         },
         {
           "title": "Keep line boundaries intentional",
-          "body": "A pipeline that retains digits but deletes newlines can merge separate identifiers into one misleading value. Include newline when records must remain separate. Case conversion, carriage-return removal and delimiter cleanup should be documented as derived transformations rather than silent edits to evidence. Verify both content and record count after normalization; a visually tidy result can still have lost information essential to analysis."
+          "body": "A pipeline that retains digits but deletes newlines can merge separate identifiers into one misleading value. Include newline when records must remain separate. Case conversion, carriage-return removal and delimiter cleanup should be documented as derived transformations rather than silent edits to evidence. Verify both content and record count after normalization; a visually tidy result can still have lost information essential to analysis.",
+          "concreteExample": "`tr -cd '0-9\\n'` preserves line boundaries in case-17 and case-204. Removing newlines merges the IDs into 17204."
         }
       ],
       "example": {
@@ -544,7 +577,9 @@
           "answer": "204",
           "aliases": [],
           "explanation": "The second record contains digits 2, 0 and 4; its newline is preserved."
-        }
+        },
+        "solutionCode": "printf 'case-17\\ncase-204\\n' | LC_ALL=C tr -cd '0-9\\n'",
+        "solutionOutput": "17\n204"
       },
       "quiz": [
         {
@@ -602,27 +637,33 @@
   "glossary": [
     {
       "term": "Standard input",
-      "definition": "The input stream a process reads by default."
+      "definition": "The input stream a process reads by default.",
+      "example": "`printf 'hello\\n' | wc -l` supplies wc's standard input."
     },
     {
       "term": "Pipeline",
-      "definition": "A connection that feeds one process’s standard output into another process’s standard input."
+      "definition": "A connection that feeds one process’s standard output into another process’s standard input.",
+      "example": "`sort events.log | uniq -c` passes sorted lines to uniq."
     },
     {
       "term": "Exit status",
-      "definition": "A numeric completion result used by calling programs to distinguish outcomes."
+      "definition": "A numeric completion result used by calling programs to distinguish outcomes.",
+      "example": "A successful grep match normally exits 0, no match 1, and an error 2."
     },
     {
       "term": "ACL",
-      "definition": "Additional access-control entries beyond the basic owner/group/other mode bits."
+      "definition": "Additional access-control entries beyond the basic owner/group/other mode bits.",
+      "example": "An ACL may grant a named user read access beyond ordinary group mode bits."
     },
     {
       "term": "Loopback",
-      "definition": "A network interface and address scope for communication within the same host."
+      "definition": "A network interface and address scope for communication within the same host.",
+      "example": "127.0.0.1:8000 reaches a service on the same host."
     },
     {
       "term": "umask",
-      "definition": "A process setting that removes permission bits from requested defaults when files are created."
+      "definition": "A process setting that removes permission bits from requested defaults when files are created.",
+      "example": "A requested 666 file mode with umask 027 normally becomes 640."
     }
   ],
   "cheatSheet": {

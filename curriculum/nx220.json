@@ -80,15 +80,18 @@
       "lessons": [
         {
           "title": "Event, alert, incident",
-          "body": "An event records an observation; an alert applies a rule or model to observations; an incident is a response classification supported by investigation. Confusing these layers creates noisy escalation and weak reporting. Start with the provider, host, timestamp, action, identity, and outcome. Then ask what changed from expected behavior and what evidence is missing."
+          "body": "An event records an observation; an alert applies a rule or model to observations; an incident is a response classification supported by investigation. Confusing these layers creates noisy escalation and weak reporting. Start with the provider, host, timestamp, action, identity, and outcome. Then ask what changed from expected behavior and what evidence is missing.",
+          "concreteExample": "An authentication event says 4625; a detection groups several such events into an alert; a verified unauthorized login becomes an incident after investigation. Do not use these terms interchangeably."
         },
         {
           "title": "Read the source context",
-          "body": "Windows Event Viewer exposes multiple channels, including security, system, application, and product-specific logs. User and group changes can be legitimate administration or unauthorized privilege changes. Defender and firewall events add useful context about protection state and allowed or blocked traffic. Event identifiers must be interpreted within their provider rather than treated as globally unique meanings."
+          "body": "Windows Event Viewer exposes multiple channels, including security, system, application, and product-specific logs. User and group changes can be legitimate administration or unauthorized privilege changes. Defender and firewall events add useful context about protection state and allowed or blocked traffic. Event identifiers must be interpreted within their provider rather than treated as globally unique meanings.",
+          "concreteExample": "The same event ID can have different meaning in two providers. Record Windows Security as the provider/channel for a 4625, plus host, time, account and audit context."
         },
         {
           "title": "Prioritize by risk and confidence",
-          "body": "Priority combines confidence, asset importance, exposure, and potential impact. A low-confidence alert on an important identity can warrant urgent enrichment, while many low-impact repeated events may be grouped. Keep raw observations separate from interpretations in the case record. A strong triage note says what happened, why it matters, which alternative explanations remain, and who owns the next step."
+          "body": "Priority combines confidence, asset importance, exposure, and potential impact. A low-confidence alert on an important identity can warrant urgent enrichment, while many low-impact repeated events may be grouped. Keep raw observations separate from interpretations in the case record. A strong triage note says what happened, why it matters, which alternative explanations remain, and who owns the next step.",
+          "concreteExample": "A privileged-group change without a ticket can outrank 200 failures during an approved load test. Prioritize asset impact and evidence quality, not raw volume."
         }
       ],
       "example": {
@@ -114,7 +117,9 @@
             "b"
           ],
           "explanation": "B changes a privileged identity boundary without a supplied approval record."
-        }
+        },
+        "solutionCode": "# Python 3: offline triage worksheet; no live systems.\nalerts = {\n 'A': {'description':'200 failures','context':'approved test window'},\n 'B': {'description':'privileged-group change','context':'no ticket'},\n 'C': {'description':'30 blocked probes','context':'public demo'}\n}\nprint('First priority: B')\nprint('A: verify approved test window')\nprint('C: investigate exposure context')\n# B is prioritized based on the stated privileged impact, not a universal score.",
+        "solutionOutput": "First priority: B\nA: verify approved test window\nC: investigate exposure context"
       },
       "quiz": [
         {
@@ -153,15 +158,18 @@
       "lessons": [
         {
           "title": "Interpret a control decision",
-          "body": "A firewall log reports a decision at a particular control point. Include source, destination, protocol, ports, interface, action, rule identifier, and time. A blocked packet demonstrates that the control rejected that observed traffic; it does not prove the attacker had no other path. An allowed packet does not prove the application completed a useful transaction."
+          "body": "A firewall log reports a decision at a particular control point. Include source, destination, protocol, ports, interface, action, rule identifier, and time. A blocked packet demonstrates that the control rejected that observed traffic; it does not prove the attacker had no other path. An allowed packet does not prove the application completed a useful transaction.",
+          "concreteExample": "A rule logs block for TCP/22 and pass for TCP/443. This describes policy decisions on those flows; it says nothing about a successful web login."
         },
         {
           "title": "Interface, state, and translation",
-          "body": "In pfSense, interface rules ordinarily evaluate traffic entering that interface and are stateful by default. That means a client-originated connection from the LAN is evaluated on the LAN side, while return traffic can use existing state. NAT translation and policy evaluation need to be understood together when investigating addresses. Keep pre- and post-translation fields when the logging source provides them."
+          "body": "In pfSense, interface rules ordinarily evaluate traffic entering that interface and are stateful by default. That means a client-originated connection from the LAN is evaluated on the LAN side, while return traffic can use existing state. NAT translation and policy evaluation need to be understood together when investigating addresses. Keep pre- and post-translation fields when the logging source provides them.",
+          "concreteExample": "A NAT record maps a private host/port to a public address/port. Correlate its timestamp and protocol with the firewall observation; the public IP alone may represent multiple hosts."
         },
         {
           "title": "Investigate patterns and changes",
-          "body": "Scanning often produces attempts across multiple ports or hosts, but health checks and vulnerability scanners can look similar. Correlate the source with approved inventories and schedules. For a rule change, record intent, ownership, expiration, validation, and rollback. Shell access is an administrative capability with its own audit trail; it should not be the default response to every suspicious packet."
+          "body": "Scanning often produces attempts across multiple ports or hosts, but health checks and vulnerability scanners can look similar. Correlate the source with approved inventories and schedules. For a rule change, record intent, ownership, expiration, validation, and rollback. Shell access is an administrative capability with its own audit trail; it should not be the default response to every suspicious packet.",
+          "concreteExample": "Three synthetic records show block, block, pass. Ask whether a rule change occurred and whether the permitted connection reached the application; use change logs and request logs."
         }
       ],
       "example": {
@@ -187,7 +195,9 @@
             "443/tcp"
           ],
           "explanation": "The final record passes port 443 under rule R2."
-        }
+        },
+        "solutionCode": "# Python 3: count synthetic firewall decisions.\nfrom collections import Counter\nrows = [(22,'block'),(23,'block'),(443,'pass')]\ncounts = Counter(action for _,action in rows)\nprint('Blocks:',counts['block'])\nprint('Passes:',counts['pass'])\nfor port,action in rows:\n    if action=='pass':\n        print('Passed destination port:',port)",
+        "solutionOutput": "Blocks: 2\nPasses: 1\nPassed destination port: 443"
       },
       "quiz": [
         {
@@ -226,15 +236,18 @@
       "lessons": [
         {
           "title": "Detection versus enforcement",
-          "body": "An intrusion detection system observes and alerts; an intrusion prevention deployment can enforce an action inline when configured to do so. The same signature in different deployment modes can have different outcomes. Verify sensor location, monitored networks, traffic visibility, rule action, and packet loss before relying on an alert or an apparent absence of alerts."
+          "body": "An intrusion detection system observes and alerts; an intrusion prevention deployment can enforce an action inline when configured to do so. The same signature in different deployment modes can have different outcomes. Verify sensor location, monitored networks, traffic visibility, rule action, and packet loss before relying on an alert or an apparent absence of alerts.",
+          "concreteExample": "A passive IDS reports a marker match but leaves traffic forwarding unchanged. An inline IPS may block a matching flow according to its enforcement configuration."
         },
         {
           "title": "Read a rule as a hypothesis",
-          "body": "A Snort-style rule has a header that defines action and traffic scope, followed by options that define matching behavior and metadata. A content match on an innocent marker can demonstrate the mechanism without simulating an actual intrusion. Rule identifiers and revisions support lifecycle management. Narrow the condition to a meaningful behavior rather than adding broad exceptions that hide unrelated activity."
+          "body": "A Snort-style rule has a header that defines action and traffic scope, followed by options that define matching behavior and metadata. A content match on an innocent marker can demonstrate the mechanism without simulating an actual intrusion. Rule identifiers and revisions support lifecycle management. Narrow the condition to a meaningful behavior rather than adding broad exceptions that hide unrelated activity.",
+          "concreteExample": "A training rule searches for the literal TRAINING_MARKER on TCP/8000. It is a test of that predicate, not a general maliciousness detector."
         },
         {
           "title": "Validate positives and negatives",
-          "body": "Rule tuning needs known positive and known negative examples. Precision concerns how many alerts are relevant; recall concerns how many relevant cases are detected. Neither can be estimated from alert volume alone. Audit disabled rules, stale signatures, encrypted traffic blind spots, and sensor health alongside the rules themselves. Document expected false positives so another analyst can reproduce your judgment."
+          "body": "Rule tuning needs known positive and known negative examples. Precision concerns how many alerts are relevant; recall concerns how many relevant cases are detected. Neither can be estimated from alert volume alone. Audit disabled rules, stale signatures, encrypted traffic blind spots, and sensor health alongside the rules themselves. Document expected false positives so another analyst can reproduce your judgment.",
+          "concreteExample": "Payload A contains the exact marker and payload B does not. A benign test using the marker still matches, showing why a match is not automatically a threat."
         }
       ],
       "example": {
@@ -261,7 +274,9 @@
             "payload A"
           ],
           "explanation": "Payload A contains TRAINING_MARKER; B contains only /status."
-        }
+        },
+        "solutionCode": "# Python 3: model the literal content predicate only; not an IDS engine.\npayloads={'A':'GET /TRAINING_MARKER HTTP/1.1','B':'GET /status HTTP/1.1'}\nfor name,payload in payloads.items():\n    print(f'{name}: {\"TRAINING_MARKER\" in payload}')\n# The fixture assumes TCP/8000. No packets are sent.",
+        "solutionOutput": "A: True\nB: False"
       },
       "quiz": [
         {
@@ -300,15 +315,18 @@
       "lessons": [
         {
           "title": "Domain identity context",
-          "body": "Active Directory centralizes identity and authorization across domain-joined systems. Domain controllers and member hosts produce different parts of the authentication story. A directory change, ticket request, successful logon, and resource access are distinct actions. A user's display name can change, so stable identifiers such as SIDs and object identifiers are valuable when correlating lifecycle events."
+          "body": "Active Directory centralizes identity and authorization across domain-joined systems. Domain controllers and member hosts produce different parts of the authentication story. A directory change, ticket request, successful logon, and resource access are distinct actions. A user's display name can change, so stable identifiers such as SIDs and object identifiers are valuable when correlating lifecycle events.",
+          "concreteExample": "A fictional domain user changes display name from trainee to student. The SID stays S-1-5-21-1001, so the two names refer to the same supplied object."
         },
         {
           "title": "Track changes by stable identity",
-          "body": "Account creation, enablement, group membership, password changes, and deletion require context about the actor and intended target. Event records may distinguish the subject performing an action from the account affected by it. Group Policy distributes settings but does not guarantee every endpoint received or applied them. Compare policy state, replication timing, and endpoint observations before declaring enforcement complete."
+          "body": "Account creation, enablement, group membership, password changes, and deletion require context about the actor and intended target. Event records may distinguish the subject performing an action from the account affected by it. Group Policy distributes settings but does not guarantee every endpoint received or applied them. Compare policy state, replication timing, and endpoint observations before declaring enforcement complete.",
+          "concreteExample": "Actor adminA creates, adds a group, renames and disables the target. Keep actor and target SID distinct in the investigation timeline."
         },
         {
           "title": "Query and audit deliberately",
-          "body": "PowerShell can query event records consistently, but bulk queries need bounded time ranges and a precise provider or channel. Export structured fields instead of parsing localized display messages whenever possible. Domain visibility should include both successful and failed operations plus collection health. A privileged-group change with a valid ticket may still require validation that the target account and duration match the approved request."
+          "body": "PowerShell can query event records consistently, but bulk queries need bounded time ranges and a precise provider or channel. Export structured fields instead of parsing localized display messages whenever possible. Domain visibility should include both successful and failed operations plus collection health. A privileged-group change with a valid ticket may still require validation that the target account and duration match the approved request.",
+          "concreteExample": "The ticket authorizes LabReaders access until 09:30. Compare group and disable time, then independently inspect remaining memberships and active sessions."
         }
       ],
       "example": {
@@ -334,7 +352,9 @@
             "four"
           ],
           "explanation": "The fixture lists create, group addition, rename, and disable for one SID."
-        }
+        },
+        "solutionCode": "# Python 3: join the fictional domain lifecycle on SID.\nsid='S-1-5-21-1001'\nrows=[('09:00',sid,'create-user','trainee'),('09:05',sid,'add-group','LabReaders'),\n      ('09:10',sid,'rename','student'),('09:30',sid,'disable-user','')]\nprint('Unique SIDs:',len({r[1] for r in rows}))\nfor time,_,action,value in rows:\n    print(' '.join(x for x in (time,action,value) if x))",
+        "solutionOutput": "Unique SIDs: 1\n09:00 create-user trainee\n09:05 add-group LabReaders\n09:10 rename student\n09:30 disable-user"
       },
       "quiz": [
         {
@@ -373,15 +393,18 @@
       "lessons": [
         {
           "title": "The telemetry pipeline",
-          "body": "A SIEM combines collection, parsing, normalization, storage, search, and alerting. Each stage can lose or distort meaning. A parser might assign the wrong time zone, place a source address in a destination field, or drop a malformed record. Retain raw event content and enough provenance to trace a normalized row back to its source."
+          "body": "A SIEM combines collection, parsing, normalization, storage, search, and alerting. Each stage can lose or distort meaning. A parser might assign the wrong time zone, place a source address in a destination field, or drop a malformed record. Retain raw event content and enough provenance to trace a normalized row back to its source.",
+          "concreteExample": "An endpoint sends an event at 10:00; the collector ingests it at 10:00:05; the detection queries it at 10:01. Preserve all three timestamps."
         },
         {
           "title": "Normalize without erasing meaning",
-          "body": "The ELK pattern separates Elasticsearch storage/search, Logstash processing, and Kibana exploration, though deployments can use different ingestion components. A common schema lets events from Windows, Linux, and network devices express shared concepts such as event time, action, outcome, host, and user. Source-specific detail still matters: normalization should not flatten distinct meanings into a misleading common label."
+          "body": "The ELK pattern separates Elasticsearch storage/search, Logstash processing, and Kibana exploration, though deployments can use different ingestion components. A common schema lets events from Windows, Linux, and network devices express shared concepts such as event time, action, outcome, host, and user. Source-specific detail still matters: normalization should not flatten distinct meanings into a misleading common label.",
+          "concreteExample": "Normalize `failure` and `failed` into a declared outcome field while retaining the original record and parser version. Never discard a field merely because it does not fit a common schema."
         },
         {
           "title": "Monitor ingestion health",
-          "body": "Kibana Discover or an equivalent query interface is useful for inspecting actual records before building dashboards. Compare event time with ingestion time to detect delays, and monitor expected source counts, heartbeat gaps, parse errors, and duplicate rates. A dashboard showing zero alerts is only reassuring if the relevant telemetry and detection logic were working throughout the interval."
+          "body": "Kibana Discover or an equivalent query interface is useful for inspecting actual records before building dashboards. Compare event time with ingestion time to detect delays, and monitor expected source counts, heartbeat gaps, parse errors, and duplicate rates. A dashboard showing zero alerts is only reassuring if the relevant telemetry and detection logic were working throughout the interval.",
+          "concreteExample": "An event at 10:01 arrives at 10:11, a 600-second delay. A five-minute event-time query at 10:11 misses it; monitor source lag and handle late arrivals."
         }
       ],
       "example": {
@@ -408,7 +431,9 @@
             "10 minutes"
           ],
           "explanation": "10:11:00 minus 10:01:00 equals ten minutes, or 600 seconds."
-        }
+        },
+        "solutionCode": "# Python 3: calculate event-to-ingestion lag.\nfrom datetime import datetime\nrows=[('LAB1','2026-11-01T10:00:00Z','2026-11-01T10:00:05Z'),\n      ('LAB2','2026-11-01T10:01:00Z','2026-11-01T10:11:00Z')]\nfor host,event,ingested in rows:\n    seconds=int((datetime.fromisoformat(ingested.replace('Z','+00:00'))-datetime.fromisoformat(event.replace('Z','+00:00'))).total_seconds())\n    print(f'{host} lag: {seconds} seconds')\n    if host=='LAB2':\n        print('LAB2 outside five-minute event-time lookback at arrival:',seconds>300)",
+        "solutionOutput": "LAB1 lag: 5 seconds\nLAB2 lag: 600 seconds\nLAB2 outside five-minute event-time lookback at arrival: True"
       },
       "quiz": [
         {
@@ -447,15 +472,18 @@
       "lessons": [
         {
           "title": "Behavior before attribution",
-          "body": "ATT&CK organizes observed adversary behavior into a shared vocabulary. A tactic describes an objective; a technique describes a way of pursuing it. Mapping a behavior gives analysts a useful reference point but does not identify a particular actor, prove malicious intent, or demonstrate that every variant is covered. Administrative actions can overlap with adversary techniques."
+          "body": "ATT&CK organizes observed adversary behavior into a shared vocabulary. A tactic describes an objective; a technique describes a way of pursuing it. Mapping a behavior gives analysts a useful reference point but does not identify a particular actor, prove malicious intent, or demonstrate that every variant is covered. Administrative actions can overlap with adversary techniques.",
+          "concreteExample": "A reported disabled endpoint control is a behavior to investigate. It may be mapped to defense evasion when supported, but it does not identify a particular adversary."
         },
         {
           "title": "Bound the coverage claim",
-          "body": "Start from evidence rather than a desired colored matrix. If endpoint protection is disabled, determine the command or configuration change, actor, time, affected host, and approved maintenance context. Then map the behavior to an appropriate defense-impairment concept and specify the telemetry required to detect it. A rule that matches one command line covers one observable pattern, not an entire technique."
+          "body": "Start from evidence rather than a desired colored matrix. If endpoint protection is disabled, determine the command or configuration change, actor, time, affected host, and approved maintenance context. Then map the behavior to an appropriate defense-impairment concept and specify the telemetry required to detect it. A rule that matches one command line covers one observable pattern, not an entire technique.",
+          "concreteExample": "One test detecting protection-disabled proves only that tested case and configuration. It does not demonstrate detection of every defense-evasion technique."
         },
         {
           "title": "Monitor the monitoring system",
-          "body": "The monitoring system also needs monitoring. A stopped Snort service or missing syslog stream can create a detection gap; severity values alone do not explain the business impact. Centralized logging should preserve source identity, transport health, timestamps, and retention. Validate detections with benign, authorized simulations and record both successful matches and cases the logic misses."
+          "body": "The monitoring system also needs monitoring. A stopped Snort service or missing syslog stream can create a detection gap; severity values alone do not explain the business impact. Centralized logging should preserve source identity, transport health, timestamps, and retention. Validate detections with benign, authorized simulations and record both successful matches and cases the logic misses.",
+          "concreteExample": "A heartbeat stops one minute after a protection state change. Investigate collection health separately from the disable event; both need independent evidence."
         }
       ],
       "example": {
@@ -482,7 +510,9 @@
             "13:05:00"
           ],
           "explanation": "The state transition is recorded at 13:05, after the 13:03 ticket end."
-        }
+        },
+        "solutionCode": "# Python 3: analyze the supplied control-health timeline.\ndisabled='13:05'\nticket_end='13:03'\nheartbeat_missing='13:06'\nprint('Disablement:',disabled)\nprint('Outside ticket window:',disabled>ticket_end)\nprint('Heartbeat missing:',heartbeat_missing)\nprint('Process telemetry after change: unavailable')",
+        "solutionOutput": "Disablement: 13:05\nOutside ticket window: True\nHeartbeat missing: 13:06\nProcess telemetry after change: unavailable"
       },
       "quiz": [
         {
@@ -521,15 +551,18 @@
       "lessons": [
         {
           "title": "Respect each source’s semantics",
-          "body": "Web access logs describe requests seen by a server or proxy, SSH authentication logs describe login attempts, and Linux audit records describe configured system activities. Their fields and guarantees differ. An HTTP 200 status indicates an application response, not necessarily a successful security-sensitive action. A failed SSH password attempt may be routine error, scanning, or deliberate abuse."
+          "body": "Web access logs describe requests seen by a server or proxy, SSH authentication logs describe login attempts, and Linux audit records describe configured system activities. Their fields and guarantees differ. An HTTP 200 status indicates an application response, not necessarily a successful security-sensitive action. A failed SSH password attempt may be routine error, scanning, or deliberate abuse.",
+          "concreteExample": "An auth event says session S7 succeeded on LAB4; a web event on WEB1 says /health returned 200. Both are events, but their identifiers do not support a join."
         },
         {
           "title": "Normalize and deduplicate",
-          "body": "Normalize time and entity identifiers while preserving originals. A reverse proxy may be the visible source unless forwarding headers are trustworthy and correctly configured. Linux audit events can span multiple records linked by a common event identifier; counting each line as a separate action inflates results. Duplicate ingestion can similarly distort rates and apparent frequency."
+          "body": "Normalize time and entity identifiers while preserving originals. A reverse proxy may be the visible source unless forwarding headers are trustworthy and correctly configured. Linux audit events can span multiple records linked by a common event identifier; counting each line as a separate action inflates results. Duplicate ingestion can similarly distort rates and apparent frequency.",
+          "concreteExample": "Two audit lines with the same host and event U1 describe one event. Deduplicate retransmitted records while preserving multi-record event details."
         },
         {
           "title": "Seek disconfirming evidence",
-          "body": "Build a timeline around a hypothesis, then actively seek disconfirming evidence. A login followed by a file read may be related, but a shared account or concurrent session can break that inference. Preserve session IDs, process IDs, host identity, and actor context where possible. A useful finding includes the query, data window, exclusions, and uncertainty, allowing another analyst to challenge or reproduce it."
+          "body": "Build a timeline around a hypothesis, then actively seek disconfirming evidence. A login followed by a file read may be related, but a shared account or concurrent session can break that inference. Preserve session IDs, process IDs, host identity, and actor context where possible. A useful finding includes the query, data window, exclusions, and uncertainty, allowing another analyst to challenge or reproduce it.",
+          "concreteExample": "A1 and U1 share host LAB4 and session S7. W1 is nearby in time but lacks the same identifiers; exclude it from the session narrative."
         }
       ],
       "example": {
@@ -555,7 +588,9 @@
             "three"
           ],
           "explanation": "The IDs are A1, W1, and U1; U1 spans two records."
-        }
+        },
+        "solutionCode": "# Python 3: preserve multi-line events, correlate by host and session.\nrows=[('A1','LAB4','S7'),('W1','WEB1',''),('U1','LAB4','S7'),('U1','LAB4','S7')]\nprint('Unique events:',len({(host,event) for event,host,session in rows}))\nlinked=sorted({event for event,host,session in rows if host=='LAB4' and session=='S7'})\nprint('Linked session S7:',', '.join(linked))\nprint('Unlinked: W1')",
+        "solutionOutput": "Unique events: 3\nLinked session S7: A1, U1\nUnlinked: W1"
       },
       "quiz": [
         {
@@ -594,15 +629,18 @@
       "lessons": [
         {
           "title": "Know the unit of aggregation",
-          "body": "SPL searches transform an event stream. Filtering before aggregation changes which records contribute to a count, and grouping determines what each result row means. A count of failed events is different from a distinct count of users or sources. State the unit of analysis explicitly so that a dashboard does not imply more than the query calculates."
+          "body": "SPL searches transform an event stream. Filtering before aggregation changes which records contribute to a count, and grouping determines what each result row means. A count of failed events is different from a distinct count of users or sources. State the unit of analysis explicitly so that a dashboard does not imply more than the query calculates.",
+          "concreteExample": "In SPL, `stats count BY user` counts input events per user. If each event has a numeric attempt count, use sum of that field instead when the question is total attempts."
         },
         {
           "title": "Prepare a usable deployment",
-          "body": "A Splunk deployment needs planned inputs, indexes, sourcetypes, time parsing, retention, access controls, and resource sizing. Installing a server is only the start. Windows event collection should preserve channel and event metadata and use a documented field extraction or data model. Validate actual field names in the target environment rather than assuming every deployment uses the same schema."
+          "body": "A Splunk deployment needs planned inputs, indexes, sourcetypes, time parsing, retention, access controls, and resource sizing. Installing a server is only the start. Windows event collection should preserve channel and event metadata and use a documented field extraction or data model. Validate actual field names in the target environment rather than assuming every deployment uses the same schema.",
+          "concreteExample": "A saved search needs a declared index, normalized fields, time window and service owner. Test with an isolated training index before production deployment."
         },
         {
           "title": "Test the alert lifecycle",
-          "body": "Saved searches and alerts need a schedule, lookback, threshold, deduplication key, and a response owner. Test positive, negative, duplicate, and late-arriving examples. A chart may hide raw evidence, so provide a drill-down or reproducible query. Keep high-cardinality grouping and broad searches under control so that security monitoring does not overwhelm the platform it depends on."
+          "body": "Saved searches and alerts need a schedule, lookback, threshold, deduplication key, and a response owner. Test positive, negative, duplicate, and late-arriving examples. A chart may hide raw evidence, so provide a drill-down or reproducible query. Keep high-cardinality grouping and broad searches under control so that security monitoring does not overwhelm the platform it depends on.",
+          "concreteExample": "Two failed records for lee meet threshold 2; sam has one. Duplicate ingestion of sam's record would create a false threshold hit unless stable event IDs are used."
         }
       ],
       "example": {
@@ -626,7 +664,9 @@
           "answer": "lee",
           "aliases": [],
           "explanation": "lee has two failures; sam has one failure and one success."
-        }
+        },
+        "solutionCode": "# Python 3: reproduce the SPL calculation on the supplied rows.\nfrom collections import Counter\nrows=[('lee','failure'),('lee','failure'),('sam','failure'),('sam','success')]\ncounts=Counter(user for user,outcome in rows if outcome=='failure')\nfor user,n in sorted(counts.items()):\n    print(user,n)\nprint('Threshold >= 2:',', '.join(user for user,n in sorted(counts.items()) if n>=2))\n# Equivalent SPL in an authorized training index:\n# index=training outcome=failure | stats count AS failures BY user | where failures >= 2",
+        "solutionOutput": "lee 2\nsam 1\nThreshold >= 2: lee"
       },
       "quiz": [
         {
@@ -665,15 +705,18 @@
       "lessons": [
         {
           "title": "Make the hunt falsifiable",
-          "body": "Threat hunting starts with a question that can be tested, such as whether a particular unusual parent-child process pattern appears on high-value hosts. Specify the relevant population, time window, expected telemetry, and alternative explanations. A hunt that finds nothing is informative only when the needed data was collected and retained. Record gaps as findings rather than treating them as quiet success."
+          "body": "Threat hunting starts with a question that can be tested, such as whether a particular unusual parent-child process pattern appears on high-value hosts. Specify the relevant population, time window, expected telemetry, and alternative explanations. A hunt that finds nothing is informative only when the needed data was collected and retained. Record gaps as findings rather than treating them as quiet success.",
+          "concreteExample": "Hypothesis: an unexpected file with a distinctive canary marker was executed. A file match supports the first part, while process telemetry must support execution."
         },
         {
           "title": "Know the Sysmon configuration",
-          "body": "Sysmon process and network events can help connect execution to communication, but the configuration determines which events are captured. XML include/exclude choices, event volume, and collection latency affect visibility. Process GUIDs and timestamps can be more reliable for correlation than a PID alone. Benign administrative tools often resemble attacker tools, making ancestry, arguments, identity, and destination context essential."
+          "body": "Sysmon process and network events can help connect execution to communication, but the configuration determines which events are captured. XML include/exclude choices, event volume, and collection latency affect visibility. Process GUIDs and timestamps can be more reliable for correlation than a PID alone. Benign administrative tools often resemble attacker tools, making ancestry, arguments, identity, and destination context essential.",
+          "concreteExample": "Sysmon configuration may exclude a process category or path. A search returning zero events is inconclusive until the effective filter and collection health are checked."
         },
         {
           "title": "Validate content rules",
-          "body": "YARA evaluates rules against content and can combine strings with structural conditions. A distinctive harmless marker is useful for validating the rule pipeline. Matching a marker does not classify a file as malware; production rules need representative positive and negative samples, performance checks, and documented purpose. A hunting result should end with an actionable detection improvement, a scoped incident, or a clear unresolved hypothesis."
+          "body": "YARA evaluates rules against content and can combine strings with structural conditions. A distinctive harmless marker is useful for validating the rule pipeline. Matching a marker does not classify a file as malware; production rules need representative positive and negative samples, performance checks, and documented purpose. A hunting result should end with an actionable detection improvement, a scoped incident, or a clear unresolved hypothesis.",
+          "concreteExample": "A.txt contains uppercase TRAINING_CANARY; B.txt contains lowercase training_canary. A case-sensitive rule matches only A.txt. Add both positive and negative fixtures."
         }
       ],
       "example": {
@@ -699,7 +742,9 @@
             "one"
           ],
           "explanation": "A contains the uppercase marker and is below the size limit; B uses lowercase."
-        }
+        },
+        "solutionCode": "# Python 3: model the training YARA rule's exact size/string predicate.\n# No files are executed.\nfiles={'A.txt':b'hello TRAINING_CANARY','B.txt':b'hello training_canary',\n       'C.txt':b'ordinary notes','D.txt':b'TRAINING_CANARY'}\nfor name,content in files.items():\n    print(f'{name}: {len(content)<1024 and b\"TRAINING_CANARY\" in content}')\n# This is not a general YARA implementation.",
+        "solutionOutput": "A.txt: True\nB.txt: False\nC.txt: False\nD.txt: True"
       },
       "quiz": [
         {
@@ -738,15 +783,18 @@
       "lessons": [
         {
           "title": "Define decisions and ownership",
-          "body": "Incident response combines preparation, detection, analysis, containment, remediation, recovery, and improvement, with responsibilities defined before a crisis. Current NIST guidance integrates response into broader cybersecurity risk management rather than treating it as a detached checklist. A playbook should define its trigger, decision owner, evidence needs, permitted actions, communications, and exit conditions."
+          "body": "Incident response combines preparation, detection, analysis, containment, remediation, recovery, and improvement, with responsibilities defined before a crisis. Current NIST guidance integrates response into broader cybersecurity risk management rather than treating it as a detached checklist. A playbook should define its trigger, decision owner, evidence needs, permitted actions, communications, and exit conditions.",
+          "concreteExample": "A user reports entering a password after following a link. Assign an identity-response owner and document what action is approved; preserve the message and authentication evidence."
         },
         {
           "title": "Contain the supported exposure",
-          "body": "Phishing investigation can connect a message, destination, DNS or proxy observations, authentication activity, and endpoint behavior. A click is not equivalent to credential submission or code execution. Containment should address the supported exposure: revoking an affected session, restricting a host, or blocking a confirmed destination have different costs and coverage. Preserve useful evidence when possible without allowing an active incident to continue unnecessarily."
+          "body": "Phishing investigation can connect a message, destination, DNS or proxy observations, authentication activity, and endpoint behavior. A click is not equivalent to credential submission or code execution. Containment should address the supported exposure: revoking an affected session, restricting a host, or blocking a confirmed destination have different costs and coverage. Preserve useful evidence when possible without allowing an active incident to continue unnecessarily.",
+          "concreteExample": "A clean endpoint scan does not cancel direct evidence of credential exposure. Revoke affected sessions and use the approved credential recovery process; do not infer malware execution."
         },
         {
           "title": "Validate recovery and improvement",
-          "body": "Recovery needs positive validation: restored service health, corrected access paths, reviewed credentials or sessions, and monitoring for recurrence. Document decisions with UTC time, evidence, owner, expected effect, and rollback where relevant. A final report separates established impact from unknowns and turns lessons into assigned changes with verification criteria. Closing a ticket because an alert stopped is insufficient."
+          "body": "Recovery needs positive validation: restored service health, corrected access paths, reviewed credentials or sessions, and monitoring for recurrence. Document decisions with UTC time, evidence, owner, expected effect, and rollback where relevant. A final report separates established impact from unknowns and turns lessons into assigned changes with verification criteria. Closing a ticket because an alert stopped is insufficient.",
+          "concreteExample": "Verify that old sessions fail and that the user can access the service after approved recovery. Monitor for unexpected reauthentication and record residual endpoint uncertainty."
         }
       ],
       "example": {
@@ -773,7 +821,10 @@
             "15:05:00"
           ],
           "explanation": "The final event records the confirmation at 15:05."
-        }
+        },
+        "solutionCode": "Tabletop worksheet: sort the supplied five events by time.\nRead the user confirmation, unfamiliar session and endpoint scan separately.\nRecord the strongest evidence, name the response owner, and document\napproved containment and recovery verification. Do not modify accounts.",
+        "solutionOutput": "Strongest exposure evidence: 15:05 user confirms password entry\nOwner: identity response\nEndpoint infection: unresolved",
+        "solutionKind": "worksheet"
       },
       "quiz": [
         {
@@ -832,15 +883,18 @@
   "glossary": [
     {
       "term": "Detection hypothesis",
-      "definition": "A testable statement about behavior and the telemetry that would reveal it."
+      "definition": "A testable statement about behavior and the telemetry that would reveal it.",
+      "example": "If a source produces three distinct failed accounts within one minute, investigate whether a shared proxy or automated guessing explains it."
     },
     {
       "term": "Ingestion lag",
-      "definition": "The delay between an event occurring and its arrival in the analysis system."
+      "definition": "The delay between an event occurring and its arrival in the analysis system.",
+      "example": "Event time 10:01 and ingest time 10:11 mean 600 seconds of lag."
     },
     {
       "term": "False positive",
-      "definition": "An alert judged not to represent the condition the detection is intended to identify."
+      "definition": "An alert judged not to represent the condition the detection is intended to identify.",
+      "example": "A harmless authorized test hits a detection rule and must be distinguished from malicious activity."
     }
   ],
   "cheatSheet": {

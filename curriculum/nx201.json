@@ -870,15 +870,18 @@
   "glossary": [
     {
       "term": "Vantage point",
-      "definition": "The location and network path from which an observation is collected."
+      "definition": "The location and network path from which an observation is collected.",
+      "example": "A WAN capture sees the translated public IP; a LAN capture sees the internal source address. The two viewpoints describe the same flow differently."
     },
     {
       "term": "Offline guessing",
-      "definition": "Testing candidate secrets against a stored verifier without contacting the original authentication service."
+      "definition": "Testing candidate secrets against a stored verifier without contacting the original authentication service.",
+      "example": "A synthetic verifier can be compared locally with candidate values; no login request reaches the authentication server, so server rate limits do not apply to the comparison."
     },
     {
       "term": "Stateful firewall",
-      "definition": "A firewall that tracks connection state when evaluating traffic."
+      "definition": "A firewall that tracks connection state when evaluating traffic.",
+      "example": "A stateful firewall can permit reply traffic belonging to an established allowed connection while denying an unrelated new inbound connection."
     }
   ],
   "cheatSheet": {

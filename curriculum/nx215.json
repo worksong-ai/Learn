@@ -72,15 +72,18 @@
       "lessons": [
         {
           "title": "Start with context",
-          "body": "An investigation begins with a system identity, acquisition time, timezone, collector and evidence identifier. Distribution and kernel affect where logs live and which memory symbols will work. A directory such as /var/log is a location, not a guarantee of completeness: journal storage may be elsewhere, logs may rotate, and a container may expose only its own filesystem. Record the hostname and collection scope before drawing conclusions about missing data."
+          "body": "An investigation begins with a system identity, acquisition time, timezone, collector and evidence identifier. Distribution and kernel affect where logs live and which memory symbols will work. A directory such as /var/log is a location, not a guarantee of completeness: journal storage may be elsewhere, logs may rotate, and a container may expose only its own filesystem. Record the hostname and collection scope before drawing conclusions about missing data.",
+          "concreteExample": "Collect a timestamp, hostname and acquisition method before comparing the captured SSH configuration to the approved baseline. A result without its host and time cannot reliably identify a change."
         },
         {
           "title": "Read permissions and services together",
-          "body": "Owner, group and mode describe access under ordinary discretionary permissions; ACLs, capabilities and a privileged process can change the effective result. A listening socket identifies an exposed service, while its unit file, configuration and logs explain how it started. For SSH, distinguish a permitted authentication method from evidence that anyone used it. Key-based access can still be compromised if an authorized key or its private counterpart is stolen."
+          "body": "Owner, group and mode describe access under ordinary discretionary permissions; ACLs, capabilities and a privileged process can change the effective result. A listening socket identifies an exposed service, while its unit file, configuration and logs explain how it started. For SSH, distinguish a permitted authentication method from evidence that anyone used it. Key-based access can still be compromised if an authorized key or its private counterpart is stolen.",
+          "concreteExample": "A file owned by root with mode 640 and a process listening on port 22 are separate observations. Check which account the process runs under and the effective service configuration before inferring who can access it."
         },
         {
           "title": "Compare a baseline without changing the host",
-          "body": "Treat configuration analysis as a comparison between a known baseline and a captured state. A file hash establishes equality of bytes, not whether a configuration is secure. The effective SSH policy may include drop-in files and Match sections, so a lone line from sshd_config is incomplete evidence. In a live case, use approved collection commands, record their impact and retain the unmodified originals; this exercise uses synthetic effective settings."
+          "body": "Treat configuration analysis as a comparison between a known baseline and a captured state. A file hash establishes equality of bytes, not whether a configuration is secure. The effective SSH policy may include drop-in files and Match sections, so a lone line from sshd_config is incomplete evidence. In a live case, use approved collection commands, record their impact and retain the unmodified originals; this exercise uses synthetic effective settings.",
+          "concreteExample": "The supplied baseline says PasswordAuthentication=no while the captured configuration says yes. The difference warrants review; another included configuration file might still affect the effective SSH policy."
         }
       ],
       "example": {
@@ -106,7 +109,9 @@
             "passwordauthentication"
           ],
           "explanation": "Only PasswordAuthentication differs between the two supplied dictionaries."
-        }
+        },
+        "solutionCode": "baseline = {\"PasswordAuthentication\": \"no\", \"PermitRootLogin\": \"no\"}\ncaptured = {\"PasswordAuthentication\": \"yes\", \"PermitRootLogin\": \"no\"}\nfor key in sorted(baseline):\n    if baseline[key] != captured[key]:\n        print(key, baseline[key], \"->\", captured[key])\n",
+        "solutionOutput": "PasswordAuthentication no -> yes"
       },
       "quiz": [
         {
@@ -144,15 +149,18 @@
       "lessons": [
         {
           "title": "Choose a parser that matches the record",
-          "body": "Text-processing tools are useful when their assumptions are explicit. grep selects lines, awk works well with stable fields, and sed can normalize a known format. Quoted arguments, escaped spaces and multiline records break naive whitespace splitting. Preserve raw input and perform transformation on a working copy. For repeated work, put the query in a script with a declared input format, error handling and a saved output rather than relying on terminal history."
+          "body": "Text-processing tools are useful when their assumptions are explicit. grep selects lines, awk works well with stable fields, and sed can normalize a known format. Quoted arguments, escaped spaces and multiline records break naive whitespace splitting. Preserve raw input and perform transformation on a working copy. For repeated work, put the query in a script with a declared input format, error handling and a saved output rather than relying on terminal history.",
+          "concreteExample": "A space-delimited event `DENY 192.0.2.7` can be parsed by its fields; a CSV quoted value containing a comma must be handled by a CSV parser. Preserve rejected rows."
         },
         {
           "title": "Audit events have more than one line",
-          "body": "Linux audit may emit SYSCALL, EXECVE, CWD and PATH records for one event. The serial component of the audit identifier connects them; a process identifier alone is unsafe because processes are reused. EXECVE arguments describe a requested program execution. They are evidence of activity when correlated with the syscall result and identity fields, not proof that a remote action succeeded. Distinguish the login identity from the effective identity after privilege changes."
+          "body": "Linux audit may emit SYSCALL, EXECVE, CWD and PATH records for one event. The serial component of the audit identifier connects them; a process identifier alone is unsafe because processes are reused. EXECVE arguments describe a requested program execution. They are evidence of activity when correlated with the syscall result and identity fields, not proof that a remote action succeeded. Distinguish the login identity from the effective identity after privilege changes.",
+          "concreteExample": "SYSCALL and EXECVE records with audit serial 501 can be correlated using the same host and event context. An EXECVE record with serial 502 cannot inherit the first event's identity fields."
         },
         {
           "title": "Automate a question, not a verdict",
-          "body": "An investigation query should answer a narrow question such as which execution record shares an event ID with a privileged syscall. A web access line can add a preceding request, but matching a filename across sources is a hypothesis until time and host context agree. Keep UTC normalization, parsing failures and excluded rows visible. A script should generate candidates and a traceable explanation so another analyst can reproduce its output."
+          "body": "An investigation query should answer a narrow question such as which execution record shares an event ID with a privileged syscall. A web access line can add a preceding request, but matching a filename across sources is a hypothesis until time and host context agree. Keep UTC normalization, parsing failures and excluded rows visible. A script should generate candidates and a traceable explanation so another analyst can reproduce its output.",
+          "concreteExample": "The synthetic event links /usr/bin/id with original audit UID 1001 and effective UID 0. That may reflect an approved privilege transition; the parser should report the observation, not pronounce an intrusion."
         }
       ],
       "example": {
@@ -176,7 +184,9 @@
           "answer": "/usr/bin/id",
           "aliases": [],
           "explanation": "The EXECVE record sharing event 501 names /usr/bin/id."
-        }
+        },
+        "solutionCode": "records = [\n    {\"event\": 501, \"type\": \"SYSCALL\", \"auid\": 1001, \"euid\": 0, \"success\": True},\n    {\"event\": 501, \"type\": \"EXECVE\", \"a0\": \"/usr/bin/id\"},\n    {\"event\": 502, \"type\": \"EXECVE\", \"a0\": \"/usr/bin/printf\"}\n]\nidentity = {r[\"event\"]: r for r in records if r[\"type\"] == \"SYSCALL\"}\nfor row in records:\n    if row[\"type\"] == \"EXECVE\" and row[\"event\"] in identity:\n        context = identity[row[\"event\"]]\n        print(row[\"event\"], row[\"a0\"], context[\"auid\"], context[\"euid\"])\n",
+        "solutionOutput": "501 /usr/bin/id 1001 0"
       },
       "quiz": [
         {
@@ -214,15 +224,18 @@
       "lessons": [
         {
           "title": "Start with bytes and structure",
-          "body": "Extensions are labels controlled by the writer. A signature suggests a format, while a parser checks whether the surrounding structure is consistent. A ZIP signature at an offset can represent an archive, embedded data or an accidental sequence. Compare file identification, size, hashes and metadata, then examine content with a suitable tool. Metadata timestamps are claims made by filesystems or applications; they can be copied or altered and should be corroborated."
+          "body": "Extensions are labels controlled by the writer. A signature suggests a format, while a parser checks whether the surrounding structure is consistent. A ZIP signature at an offset can represent an archive, embedded data or an accidental sequence. Compare file identification, size, hashes and metadata, then examine content with a suitable tool. Metadata timestamps are claims made by filesystems or applications; they can be copied or altered and should be corroborated.",
+          "concreteExample": "A file named holiday.jpg begins with `50 4b 03 04`, a ZIP local-file signature. Inspect container structure before concluding that the extension is false or malicious."
         },
         {
           "title": "Carving has boundaries",
-          "body": "Carving searches for recognizable structures when directory information is unavailable. It can recover a complete embedded object when the bytes survive, but fragmented or overwritten content may be incomplete. Extracted files need their own hashes and a recorded relationship to the source offset. Steganography is a possible explanation for hidden content, not a finding produced by an unusual extension or high entropy alone. Archive member paths must be checked before any extraction."
+          "body": "Carving searches for recognizable structures when directory information is unavailable. It can recover a complete embedded object when the bytes survive, but fragmented or overwritten content may be incomplete. Extracted files need their own hashes and a recorded relationship to the source offset. Steganography is a possible explanation for hidden content, not a finding produced by an unusual extension or high entropy alone. Archive member paths must be checked before any extraction.",
+          "concreteExample": "A raw header at offset 4096 may start a candidate archive. If bytes are missing or fragmented, a contiguous extraction can be invalid. Retain the source offset and validate the result."
         },
         {
           "title": "Trace behavior in a safe context",
-          "body": "System-call traces show interactions with the kernel; library-call traces show selected user-space calls. An open or connect attempt is not equivalent to a successful write or completed session: inspect return values and follow-up calls. Dynamic tracing changes execution and must never be performed on unknown evidence on a production workstation. Use a disposable controlled environment or analyze a supplied trace; this lab handles a harmless archive entirely in memory."
+          "body": "System-call traces show interactions with the kernel; library-call traces show selected user-space calls. An open or connect attempt is not equivalent to a successful write or completed session: inspect return values and follow-up calls. Dynamic tracing changes execution and must never be performed on unknown evidence on a production workstation. Use a disposable controlled environment or analyze a supplied trace; this lab handles a harmless archive entirely in memory.",
+          "concreteExample": "The fixture's archive contains a harmless report.txt. Listing and reading that member from memory does not execute it; document the member name and hash if exporting it."
         }
       ],
       "example": {
@@ -246,7 +259,9 @@
           "answer": "report.txt",
           "aliases": [],
           "explanation": "The fixture creates exactly one ZIP member named report.txt."
-        }
+        },
+        "solutionCode": "import io, zipfile\nbuffer = io.BytesIO()\nwith zipfile.ZipFile(buffer, \"w\") as archive:\n    archive.writestr(\"report.txt\", \"Training evidence only.\\n\")\ndata = buffer.getvalue()\nprint(\"signature:\", data[:4].hex())\nwith zipfile.ZipFile(io.BytesIO(data)) as archive:\n    print(\"members:\", \",\".join(archive.namelist()))\n    print(\"content:\", archive.read(\"report.txt\").decode().strip())\n\n# The in-memory ZIP bytes do not change if a display filename is renamed.",
+        "solutionOutput": "signature: 504b0304\nmembers: report.txt\ncontent: Training evidence only."
       },
       "quiz": [
         {
@@ -284,15 +299,18 @@
       "lessons": [
         {
           "title": "Separate disk, partition and filesystem",
-          "body": "A disk image contains sectors; a partition table describes ranges of sectors; a filesystem organizes files inside one range. Tools may request offsets in sectors or bytes, so record the units. A filename is a directory entry associated with an inode on common Linux filesystems, not an intrinsic property of every data block. Multiple names can reference one inode, and deleted names can disappear while some data survives elsewhere."
+          "body": "A disk image contains sectors; a partition table describes ranges of sectors; a filesystem organizes files inside one range. Tools may request offsets in sectors or bytes, so record the units. A filename is a directory entry associated with an inode on common Linux filesystems, not an intrinsic property of every data block. Multiple names can reference one inode, and deleted names can disappear while some data survives elsewhere.",
+          "concreteExample": "A partition begins at sector 2048; with 512-byte logical sectors its byte offset is 1,048,576. With 4096-byte sectors it begins at 8,388,608. Record the actual sector size."
         },
         {
           "title": "Preservation is an operational property",
-          "body": "Prefer a verified working copy, record the image hash and examine metadata without mounting where the tool supports it. A read-only mount is not universally sufficient: ext4 can replay its journal, so evidence handling must account for filesystem behavior. The ext4 ro,noload combination avoids journal replay but can expose an inconsistent view after an unclean shutdown. A validated forensic workflow and write protection are more reliable than treating one command flag as a guarantee."
+          "body": "Prefer a verified working copy, record the image hash and examine metadata without mounting where the tool supports it. A read-only mount is not universally sufficient: ext4 can replay its journal, so evidence handling must account for filesystem behavior. The ext4 ro,noload combination avoids journal replay but can expose an inconsistent view after an unclean shutdown. A validated forensic workflow and write protection are more reliable than treating one command flag as a guarantee.",
+          "concreteExample": "Analyze a protected working copy rather than mounting original media read-write. Record the acquisition hash and any read errors; an image with unreadable sectors needs a documented limitation."
         },
         {
           "title": "Explain recovery limits accurately",
-          "body": "Deleting a directory entry does not necessarily overwrite the old content. Recovery depends on surviving blocks, allocation history, journal artifacts and device behavior such as discard. Once the relevant bytes have been overwritten, ordinary carving cannot recreate their previous values. Separate the observation that an inode or filename existed from a claim that its full original content was recovered. Compare filesystem metadata with application logs and acquisition timing."
+          "body": "Deleting a directory entry does not necessarily overwrite the old content. Recovery depends on surviving blocks, allocation history, journal artifacts and device behavior such as discard. Once the relevant bytes have been overwritten, ordinary carving cannot recreate their previous values. Separate the observation that an inode or filename existed from a claim that its full original content was recovered. Compare filesystem metadata with application logs and acquisition timing.",
+          "concreteExample": "An unallocated directory entry can retain its old name even if its data blocks were overwritten. Recoverability is a separate finding from the existence of metadata."
         }
       ],
       "example": {
@@ -318,7 +336,9 @@
             "1,048,576"
           ],
           "explanation": "2048 multiplied by 512 equals 1048576."
-        }
+        },
+        "solutionCode": "start_sector = 2048\nsector_bytes = 512\noffset = start_sector * sector_bytes\nimage = bytearray(offset + 16)\nimage[offset:offset + 8] = b\"CASE-LAB\"\nprint(\"offset:\", offset)\nprint(\"marker:\", image[offset:offset + 8].decode())\n\n# Repeat after setting sector_bytes = 4096.",
+        "solutionOutput": "offset: 1048576\nmarker: CASE-LAB\nWith sector_bytes = 4096:\noffset: 8388608\nmarker: CASE-LAB"
       },
       "quiz": [
         {
@@ -356,15 +376,18 @@
       "lessons": [
         {
           "title": "Time normalization comes first",
-          "body": "A displayed time without an offset is not a universal point in time. Capture timezone, clock synchronization, timestamp resolution and whether an event time differs from ingestion time. Normalize copies to UTC while retaining the original representation. Two clocks can be wrong in the same direction, and delayed delivery can reorder events. A timeline should state the precision and possible skew rather than pretending that adjacent rows prove causality."
+          "body": "A displayed time without an offset is not a universal point in time. Capture timezone, clock synchronization, timestamp resolution and whether an event time differs from ingestion time. Normalize copies to UTC while retaining the original representation. Two clocks can be wrong in the same direction, and delayed delivery can reorder events. A timeline should state the precision and possible skew rather than pretending that adjacent rows prove causality.",
+          "concreteExample": "A web event stamped 11:10:03+02:00 is 09:10:03 UTC. Preserve the original timestamp alongside the converted value to avoid losing the source convention."
         },
         {
           "title": "Different logs answer different questions",
-          "body": "Authentication logs describe login attempts and accepted sessions; web logs describe requests handled by an application or proxy; audit records can describe local operations. HTTP status 200 does not prove an attack succeeded, and a failed login does not prove brute force. Correlate source address, account, session, host and process where available. Preserve a request identifier when it is trustworthy; behind a proxy, client-IP headers require a defined trust boundary."
+          "body": "Authentication logs describe login attempts and accepted sessions; web logs describe requests handled by an application or proxy; audit records can describe local operations. HTTP status 200 does not prove an attack succeeded, and a failed login does not prove brute force. Correlate source address, account, session, host and process where available. Preserve a request identifier when it is trustworthy; behind a proxy, client-IP headers require a defined trust boundary.",
+          "concreteExample": "An SSH accepted-key record reports authentication; an audit process-start record reports execution; a web request record reports an application operation. Nearby timestamps alone do not prove one actor caused all three."
         },
         {
           "title": "Make analysis repeatable",
-          "body": "A small parser should emit a sorted timeline, not overwrite the input. Record filters and include events that challenge the initial hypothesis. Where one source has rotated or stopped, describe the gap and look for a remote collector. Hashes support checking that working copies match preserved inputs; access controls and collection records support provenance. Retention and centralized logging are preventive controls that improve future investigations."
+          "body": "A small parser should emit a sorted timeline, not overwrite the input. Record filters and include events that challenge the initial hypothesis. Where one source has rotated or stopped, describe the gap and look for a remote collector. Hashes support checking that working copies match preserved inputs; access controls and collection records support provenance. Retention and centralized logging are preventive controls that improve future investigations.",
+          "concreteExample": "Sort timezone-aware timestamps into UTC and retain each source name. Another analyst can rerun the same fixture and reproduce the order web, ssh, audit."
         }
       ],
       "example": {
@@ -388,7 +411,9 @@
           "answer": "web",
           "aliases": [],
           "explanation": "11:10:03 at +02:00 is 09:10:03 UTC, earlier than the two other events."
-        }
+        },
+        "solutionCode": "from datetime import datetime, timezone\nrows = [\n    (\"ssh\", \"2026-11-01T09:10:05+00:00\"),\n    (\"web\", \"2026-11-01T11:10:03+02:00\"),\n    (\"audit\", \"2026-11-01T09:10:07+00:00\")\n]\nnormalized = [(datetime.fromisoformat(t).astimezone(timezone.utc), name) for name, t in rows]\nfor stamp, name in sorted(normalized):\n    print(stamp.isoformat(), name)\n",
+        "solutionOutput": "2026-11-01T09:10:03+00:00 web\n2026-11-01T09:10:05+00:00 ssh\n2026-11-01T09:10:07+00:00 audit"
       },
       "quiz": [
         {
@@ -426,15 +451,18 @@
       "lessons": [
         {
           "title": "History is a partial narrative",
-          "body": "Shell history is convenient but incomplete. Commands may be omitted, overwritten, recorded only at shell exit or executed without an interactive shell. A history line shows text associated with an environment; it does not prove successful execution or establish who was at the keyboard. Combine it with authentication, audit and process evidence. User and login identifiers can also be reused, so preserve the relevant account records and their acquisition time."
+          "body": "Shell history is convenient but incomplete. Commands may be omitted, overwritten, recorded only at shell exit or executed without an interactive shell. A history line shows text associated with an environment; it does not prove successful execution or establish who was at the keyboard. Combine it with authentication, audit and process evidence. User and login identifiers can also be reused, so preserve the relevant account records and their acquisition time.",
+          "concreteExample": "A shell history file lists a command at a certain time, but the command may not have succeeded and some commands may be absent. Compare it with audit and process evidence."
         },
         {
           "title": "Inspect ways activity survives a session",
-          "body": "Cron schedules, systemd units and timers, shell startup files and authorized SSH keys can preserve legitimate administration or unwanted access. Compare them with deployment manifests and approved changes. Ownership, permissions and modification times help prioritize inspection but cannot decide intent alone. A scheduled task with a familiar name may execute an unfamiliar path; identify the effective command and its referenced files before deciding what to collect."
+          "body": "Cron schedules, systemd units and timers, shell startup files and authorized SSH keys can preserve legitimate administration or unwanted access. Compare them with deployment manifests and approved changes. Ownership, permissions and modification times help prioritize inspection but cannot decide intent alone. A scheduled task with a familiar name may execute an unfamiliar path; identify the effective command and its referenced files before deciding what to collect.",
+          "concreteExample": "An approved scheduled backup can survive a logout through a systemd timer; an unfamiliar timer may warrant review. Record the trigger, service path and approved deployment context."
         },
         {
           "title": "Follow the key and the session",
-          "body": "An SSH key fingerprint is a compact identifier of a public key, not a person. A newly added key combined with an accepted-key login and an unexplained command is stronger evidence than any artifact separately. Track account, host and time through a possible lateral move, recognizing that shared keys and administrative automation can mimic suspicious patterns. Preserve evidence before removal; remediation should include the compromised credential source and dependent access."
+          "body": "An SSH key fingerprint is a compact identifier of a public key, not a person. A newly added key combined with an accepted-key login and an unexplained command is stronger evidence than any artifact separately. Track account, host and time through a possible lateral move, recognizing that shared keys and administrative automation can mimic suspicious patterns. Preserve evidence before removal; remediation should include the compromised credential source and dependent access.",
+          "concreteExample": "The captured synthetic key fingerprint training-B is not in the baseline and appears in an accepted login. This supports a key-change investigation, not a conclusion that the account was stolen."
         }
       ],
       "example": {
@@ -460,7 +488,9 @@
             "training-B"
           ],
           "explanation": "It is present in the captured set and absent from the baseline."
-        }
+        },
+        "solutionCode": "baseline = {\"SHA256:training-A\"}\ncaptured = {\"SHA256:training-A\", \"SHA256:training-B\"}\nlogin = {\"account\": \"backup-lab\", \"fingerprint\": \"SHA256:training-B\"}\nfor key in sorted(captured - baseline):\n    print(key, \"used:\", login[\"fingerprint\"] == key)\n",
+        "solutionOutput": "SHA256:training-B used: True"
       },
       "quiz": [
         {
@@ -498,15 +528,18 @@
       "lessons": [
         {
           "title": "Protocol context matters",
-          "body": "A packet capture records traffic at a particular location and time. It may omit one direction, contain dropped packets or reflect offload artifacts. Reassembly and protocol decoding are needed before interpreting application content. A cleartext FTP USER/PASS exchange exposes credentials to an observer on that path; FTP control commands and the file-transfer data connection are separate flows. Link them with endpoints and timing instead of treating every nearby transfer as one session."
+          "body": "A packet capture records traffic at a particular location and time. It may omit one direction, contain dropped packets or reflect offload artifacts. Reassembly and protocol decoding are needed before interpreting application content. A cleartext FTP USER/PASS exchange exposes credentials to an observer on that path; FTP control commands and the file-transfer data connection are separate flows. Link them with endpoints and timing instead of treating every nearby transfer as one session.",
+          "concreteExample": "A synthetic plaintext FTP trace exposes a username and a transfer command. An encrypted transfer would expose different information to a passive network observer."
         },
         {
           "title": "Recovered objects need provenance",
-          "body": "When exporting an object, record capture identity, stream or frame references, filename if available, and a hash of the resulting bytes. Hash equality connects copies, while contextual evidence connects them to an event. An encrypted archive may reveal a filename or container format without revealing its contents. Authorized password recovery has limits and should not be replaced by a claim that encryption can always be bypassed. This lesson uses a known harmless payload, not a cracking task."
+          "body": "When exporting an object, record capture identity, stream or frame references, filename if available, and a hash of the resulting bytes. Hash equality connects copies, while contextual evidence connects them to an event. An encrypted archive may reveal a filename or container format without revealing its contents. Authorized password recovery has limits and should not be replaced by a claim that encryption can always be bypassed. This lesson uses a known harmless payload, not a cracking task.",
+          "concreteExample": "Record the supplied object's source stream and compute the SHA-256 of its 24 bytes including the newline. Keep the hash of the original capture separately."
         },
         {
           "title": "Tie the network story to the machine",
-          "body": "A destination, byte count and timestamp may suggest transfer but do not prove which process sent it. Correlate process/socket records, application logs and file access. Interpret extracted credentials as sensitive evidence in real cases and avoid unnecessary distribution. Prefer secure protocols and scoped credentials as remediation. Network hardening should be tested for application compatibility; a packet capture is an observation source, not an approval to change live services."
+          "body": "A destination, byte count and timestamp may suggest transfer but do not prove which process sent it. Correlate process/socket records, application logs and file access. Interpret extracted credentials as sensitive evidence in real cases and avoid unnecessary distribution. Prefer secure protocols and scoped credentials as remediation. Network hardening should be tested for application compatibility; a packet capture is an observation source, not an approval to change live services.",
+          "concreteExample": "A packet trace reports a file transfer; an independently acquired endpoint record could show the file's path and process. Match the object hash and timestamps before joining the records."
         }
       ],
       "example": {
@@ -530,7 +563,9 @@
           "answer": "deploy-lab",
           "aliases": [],
           "explanation": "The USER command explicitly carries deploy-lab."
-        }
+        },
+        "solutionCode": "import hashlib\ntranscript = \"USER deploy-lab\\r\\nPASS training-only\\r\\nRETR note.txt\\r\\n\"\npayload = b\"Training evidence only.\\n\"\nuser = next(line[5:] for line in transcript.splitlines() if line.startswith(\"USER \"))\nprint(\"user:\", user)\nprint(\"bytes:\", len(payload))\nprint(\"sha256:\", hashlib.sha256(payload).hexdigest())\n",
+        "solutionOutput": "user: deploy-lab\nbytes: 24\nsha256: 3101aa1719c1a00ce583351eab764baa6344fca2f68f62998882d7ed6fa9e67e"
       },
       "quiz": [
         {
@@ -568,15 +603,18 @@
       "lessons": [
         {
           "title": "Use an explicit investigation question",
-          "body": "Start with a question such as whether repeated authentication failures were followed by access to the same account from the same source. Record a hypothesis and a reasonable alternative: a password attack and a user correcting a mistyped password can produce superficially similar logs. Define the evidence that would strengthen or weaken each explanation. A useful timeline includes normal baseline activity as well as suspicious records."
+          "body": "Start with a question such as whether repeated authentication failures were followed by access to the same account from the same source. Record a hypothesis and a reasonable alternative: a password attack and a user correcting a mistyped password can produce superficially similar logs. Define the evidence that would strengthen or weaken each explanation. A useful timeline includes normal baseline activity as well as suspicious records.",
+          "concreteExample": "Three failures followed by one accepted login can be legitimate retries or an unauthorized session. State both hypotheses and define what would distinguish them."
         },
         {
           "title": "Join carefully across evidence classes",
-          "body": "Web request paths, status codes, user agents and authentication outcomes describe different layers. An exploit-looking path proves a request was received, not that a vulnerability executed. A later process or file change can support exploitation if linked to the responsible request and host. Likewise, repeated failures followed by success can justify escalation without proving password guessing succeeded. Avoid multiplying confidence merely because several tools repeat the same underlying event."
+          "body": "Web request paths, status codes, user agents and authentication outcomes describe different layers. An exploit-looking path proves a request was received, not that a vulnerability executed. A later process or file change can support exploitation if linked to the responsible request and host. Likewise, repeated failures followed by success can justify escalation without proving password guessing succeeded. Avoid multiplying confidence merely because several tools repeat the same underlying event.",
+          "concreteExample": "A login for build and a later web request are close in time, but a session identifier or process/application correlation is needed to connect them."
         },
         {
           "title": "Containment follows impact and uncertainty",
-          "body": "Collect volatile and remote evidence as appropriate, assess scope, then choose containment with an accountable owner. Isolating a host, revoking a credential and blocking a network path solve different problems and can disrupt services. Linux hardening might include scoped SSH access, least privilege and protected logs, but each action needs a verification step. The report should distinguish observed facts, inferred sequence and unresolved attribution."
+          "body": "Collect volatile and remote evidence as appropriate, assess scope, then choose containment with an accountable owner. Isolating a host, revoking a credential and blocking a network path solve different problems and can disrupt services. Linux hardening might include scoped SSH access, least privilege and protected logs, but each action needs a verification step. The report should distinguish observed facts, inferred sequence and unresolved attribution.",
+          "concreteExample": "If an unexpected privileged session is corroborated, preserve authentication records and follow an approved containment decision. If the evidence is incomplete, escalate rather than silently declaring an incident closed."
         }
       ],
       "example": {
@@ -602,7 +640,9 @@
             "three"
           ],
           "explanation": "Exactly three failed events occur before the accepted event."
-        }
+        },
+        "solutionCode": "events = [\n    (\"10:00\", \"failed\"), (\"10:01\", \"failed\"),\n    (\"10:02\", \"failed\"), (\"10:03\", \"accepted\")\n]\nfailures = 0\nfor time, outcome in events:\n    if outcome == \"accepted\":\n        print(\"first_success:\", time, \"prior_failures:\", failures)\n        break\n    if outcome == \"failed\":\n        failures += 1\n",
+        "solutionOutput": "first_success: 10:03 prior_failures: 3"
       },
       "quiz": [
         {
@@ -640,15 +680,18 @@
       "lessons": [
         {
           "title": "Live collection changes the system",
-          "body": "Running collection tools consumes memory, starts processes and can update files. Record the exact commands, collector version and acquisition time, and choose the least disruptive method suitable for the incident. Processes, open sockets, session state and memory may disappear after shutdown. There is no universal rule that a machine should always be powered off or always kept running; weigh evidence value, active harm and operational constraints with the incident owner."
+          "body": "Running collection tools consumes memory, starts processes and can update files. Record the exact commands, collector version and acquisition time, and choose the least disruptive method suitable for the incident. Processes, open sockets, session state and memory may disappear after shutdown. There is no universal rule that a machine should always be powered off or always kept running; weigh evidence value, active harm and operational constraints with the incident owner.",
+          "concreteExample": "A live process list can change while it is collected. Record UTC collection time and commands; a disk-only image will not reproduce every socket visible on a running host."
         },
         {
           "title": "Compare process identity with execution evidence",
-          "body": "A process name can be chosen to resemble a trusted service. Compare executable path, parent, user, start time, mapped files and sockets. On Linux, /proc/PID/exe may show a deleted executable when its pathname was unlinked; legitimate upgrades can also produce this condition. Memory-only execution is another hypothesis, but a deleted label alone cannot prove it. Correlate disk and process state while accounting for permissions and PID reuse."
+          "body": "A process name can be chosen to resemble a trusted service. Compare executable path, parent, user, start time, mapped files and sockets. On Linux, /proc/PID/exe may show a deleted executable when its pathname was unlinked; legitimate upgrades can also produce this condition. Memory-only execution is another hypothesis, but a deleted label alone cannot prove it. Correlate disk and process state while accounting for permissions and PID reuse.",
+          "concreteExample": "A process with an executable marked deleted can be legitimate software that was upgraded while running. Check its parent, package update history, hash and socket evidence."
         },
         {
           "title": "Memory tools need the right interpretation",
-          "body": "A memory image is not a normal disk image. Linux analysis with Volatility depends on appropriate symbols and the captured kernel context. Missing or wrong symbols can lead to failed or misleading interpretation. Compare multiple views of processes, mappings and connections, and validate unusual results against other evidence. Acquisition tools and FTK-style disk tools serve different purposes; preserve hashes and acquisition metadata for each artifact rather than treating one tool as universal."
+          "body": "A memory image is not a normal disk image. Linux analysis with Volatility depends on appropriate symbols and the captured kernel context. Missing or wrong symbols can lead to failed or misleading interpretation. Compare multiple views of processes, mappings and connections, and validate unusual results against other evidence. Acquisition tools and FTK-style disk tools serve different purposes; preserve hashes and acquisition metadata for each artifact rather than treating one tool as universal.",
+          "concreteExample": "A memory plugin reporting a symbol error did not establish that a process was absent. Keep the failure distinct from an empty successful result and verify the supported image format."
         }
       ],
       "example": {
@@ -672,7 +715,9 @@
           "answer": "4242",
           "aliases": [],
           "explanation": "Only PID 4242 has a deleted executable and a matching socket record."
-        }
+        },
+        "solutionCode": "processes = [\n    {\"pid\": 4242, \"exe\": \"/tmp/cache-helper (deleted)\", \"user\": \"www-data\"},\n    {\"pid\": 1200, \"exe\": \"/usr/sbin/sshd\", \"user\": \"root\"}\n]\nsockets = [{\"pid\": 4242, \"peer\": \"198.51.100.44:4444\"}]\nfor process in processes:\n    for connection in sockets:\n        if process[\"pid\"] == connection[\"pid\"] and process[\"exe\"].endswith(\"(deleted)\"):\n            print(process[\"pid\"], process[\"user\"], connection[\"peer\"])\n",
+        "solutionOutput": "4242 www-data 198.51.100.44:4444"
       },
       "quiz": [
         {
@@ -730,23 +775,28 @@
   "glossary": [
     {
       "term": "Evidence provenance",
-      "definition": "A documented chain connecting an artifact to its collection source, time, method and later transformations."
+      "definition": "A documented chain connecting an artifact to its collection source, time, method and later transformations.",
+      "example": "Record acquisition time, source image hash, parser version and the offset used to derive a candidate file."
     },
     {
       "term": "Audit event serial",
-      "definition": "A Linux audit identifier used with host and timestamp context to group records belonging to one event."
+      "definition": "A Linux audit identifier used with host and timestamp context to group records belonging to one event.",
+      "example": "SYSCALL and EXECVE records with serial 501 may describe one audit event when host and event context match."
     },
     {
       "term": "File carving",
-      "definition": "Recovery of surviving file structures from raw bytes without relying entirely on directory metadata."
+      "definition": "Recovery of surviving file structures from raw bytes without relying entirely on directory metadata.",
+      "example": "Extract the bytes of a synthetic archive from a raw image using known boundaries, then validate the archive."
     },
     {
       "term": "Volatile evidence",
-      "definition": "State such as memory, processes and sockets that can change rapidly or disappear when a system stops."
+      "definition": "State such as memory, processes and sockets that can change rapidly or disappear when a system stops.",
+      "example": "A running process and its current socket can disappear after shutdown."
     },
     {
       "term": "Inode",
-      "definition": "A filesystem metadata object that describes a file independently of the directory names pointing to it."
+      "definition": "A filesystem metadata object that describes a file independently of the directory names pointing to it.",
+      "example": "Two hard-link directory entries can refer to the same inode on a filesystem."
     }
   ],
   "cheatSheet": {

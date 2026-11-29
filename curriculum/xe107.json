@@ -75,15 +75,18 @@
       "lessons": [
         {
           "title": "HTTP has a message contract",
-          "body": "A request identifies a method, target and headers, and may carry a body. A response supplies a status, headers and optional content. GET normally retrieves a representation; POST submits data for processing. Status codes distinguish broad outcomes but do not explain every business result. Browser developer tools show the application’s request sequence, while curl and wget provide command-line ways to inspect the same protocol without rendering a page."
+          "body": "A request identifies a method, target and headers, and may carry a body. A response supplies a status, headers and optional content. GET normally retrieves a representation; POST submits data for processing. Status codes distinguish broad outcomes but do not explain every business result. Browser developer tools show the application’s request sequence, while curl and wget provide command-line ways to inspect the same protocol without rendering a page.",
+          "concreteExample": "`GET /report HTTP/1.1` requests a resource; a response `HTTP/1.1 200 OK` supplies status, headers and possibly a body. A HEAD response omits the body."
         },
         {
           "title": "Transport protection and session state differ",
-          "body": "HTTPS wraps HTTP in TLS, protecting the connection when identity verification succeeds. A session cookie associates requests with server-side or signed state; it is not automatically safe merely because it exists. Secure, HttpOnly and SameSite attributes address different risks. Do not paste live session cookies into training material. Wireshark can inspect a local plaintext HTTP exercise, but encrypted production traffic requires appropriate visibility and authorization."
+          "body": "HTTPS wraps HTTP in TLS, protecting the connection when identity verification succeeds. A session cookie associates requests with server-side or signed state; it is not automatically safe merely because it exists. Secure, HttpOnly and SameSite attributes address different risks. Do not paste live session cookies into training material. Wireshark can inspect a local plaintext HTTP exercise, but encrypted production traffic requires appropriate visibility and authorization.",
+          "concreteExample": "HTTPS protects transport with TLS, whereas an application cookie can represent a login session. A valid TLS connection does not itself authorize the user."
         },
         {
           "title": "Caching changes what you observe",
-          "body": "A cache can serve a stored response instead of fetching new content. Headers such as Cache-Control and validators influence reuse and revalidation. Distinguish the browser’s displayed page, the network request and the origin’s current state. A 304 response tells the client to reuse a cached representation after validation; it is not a fresh full body. Sensitive authenticated responses need deliberate cache policy rather than accidental defaults."
+          "body": "A cache can serve a stored response instead of fetching new content. Headers such as Cache-Control and validators influence reuse and revalidation. Distinguish the browser’s displayed page, the network request and the origin’s current state. A 304 response tells the client to reuse a cached representation after validation; it is not a fresh full body. Sensitive authenticated responses need deliberate cache policy rather than accidental defaults.",
+          "concreteExample": "A cached ETag v2 may lead to a conditional request and a 304 response. No new representation body is needed if the cached object is valid."
         }
       ],
       "example": {
@@ -110,7 +113,9 @@
             "http 200"
           ],
           "explanation": "The requested index.html exists and the local server can serve it."
-        }
+        },
+        "solutionCode": "# Terminal A: create a disposable directory first.\nwork=$(mktemp -d)\ncd \"$work\" || exit 1\n# Terminal A, inside a new temporary directory:\nprintf '%s\\n' 'training page' > index.html\npython3 -m http.server 8765 --bind 127.0.0.1\n# Terminal B:\ncurl -I http://127.0.0.1:8765/index.html\n# Stop terminal A's server with Ctrl-C when finished.",
+        "solutionOutput": "HTTP/1.0 200 OK\nContent-type: text/html\nContent-Length: 14\n(Headers and dates vary; HEAD has no body.)"
       },
       "quiz": [
         {
@@ -150,15 +155,18 @@
       "lessons": [
         {
           "title": "Markup defines structure and semantics",
-          "body": "An HTML document has a head for metadata and a body for content. Headings, labels, buttons and form controls convey meaning to browsers and assistive technology. CSS handles presentation, and SVG represents vector graphics; neither makes an untrusted input safe by itself. Inspecting a downloaded site’s source can reveal forms and script references, but source files alone may not show behavior implemented by the server."
+          "body": "An HTML document has a head for metadata and a body for content. Headings, labels, buttons and form controls convey meaning to browsers and assistive technology. CSS handles presentation, and SVG represents vector graphics; neither makes an untrusted input safe by itself. Inspecting a downloaded site’s source can reveal forms and script references, but source files alone may not show behavior implemented by the server.",
+          "concreteExample": "`<label for=\"query\">Query</label>` associates the label with the input id query; `name=\"q\"` determines the submitted key."
         },
         {
           "title": "Forms create requests",
-          "body": "A form’s action selects the destination and method selects how data is submitted. Named controls contribute fields; labels help people identify them. GET places form data in the query string and can expose it through URLs and logs, so it should not carry secrets. POST changes where data appears but does not encrypt it. Use HTTPS and server-side validation. A controlled netcat listener can display a toy request, but never collect actual credentials this way."
+          "body": "A form’s action selects the destination and method selects how data is submitted. Named controls contribute fields; labels help people identify them. GET places form data in the query string and can expose it through URLs and logs, so it should not carry secrets. POST changes where data appears but does not encrypt it. Use HTTPS and server-side validation. A controlled netcat listener can display a toy request, but never collect actual credentials this way.",
+          "concreteExample": "The form value 'blue team' is serialized as `q=blue+team` in a URL-encoded query string. Decode it to recover the original text."
         },
         {
           "title": "Reflection is not automatically safe",
-          "body": "If user text is inserted into HTML as markup, characters such as angle brackets can create elements rather than display literally. Context-appropriate escaping and safe DOM text APIs keep data in the intended role. Browser-side validation improves usability but an arbitrary client can bypass it. Security decisions belong on the server, which must validate inputs and authorize access independently of the page’s appearance."
+          "body": "If user text is inserted into HTML as markup, characters such as angle brackets can create elements rather than display literally. Context-appropriate escaping and safe DOM text APIs keep data in the intended role. Browser-side validation improves usability but an arbitrary client can bypass it. Security decisions belong on the server, which must validate inputs and authorize access independently of the page’s appearance.",
+          "concreteExample": "Assign user input to `element.textContent` to render `<b>test</b>` literally; using innerHTML would interpret it as markup."
         }
       ],
       "example": {
@@ -182,7 +190,9 @@
           "answer": "q",
           "aliases": [],
           "explanation": "The named input contributes the q key in the query string."
-        }
+        },
+        "solutionCode": "# Python 3: decode the synthetic form request, without a server.\nfrom urllib.parse import parse_qs, urlsplit\nrequest = '/search?q=blue+team'\nfields = parse_qs(urlsplit(request).query)\nprint('Submitted key:', next(iter(fields)))\nprint('Decoded value:', fields['q'][0])\nprint('Render as text, not HTML')",
+        "solutionOutput": "Submitted key: q\nDecoded value: blue team\nRender as text, not HTML"
       },
       "quiz": [
         {
@@ -222,15 +232,18 @@
       "lessons": [
         {
           "title": "The DOM is a live document model",
-          "body": "JavaScript can locate an element, read its values and update its content. querySelector selects by CSS syntax; textContent writes literal text. Form control values are strings, even when the visible value looks numeric. Convert and validate them before arithmetic. The expression \"2\" + \"3\" concatenates text, while Number(\"2\") + Number(\"3\") produces five. A conversion can also produce NaN, which needs explicit rejection."
+          "body": "JavaScript can locate an element, read its values and update its content. querySelector selects by CSS syntax; textContent writes literal text. Form control values are strings, even when the visible value looks numeric. Convert and validate them before arithmetic. The expression \"2\" + \"3\" concatenates text, while Number(\"2\") + Number(\"3\") produces five. A conversion can also produce NaN, which needs explicit rejection.",
+          "concreteExample": "The DOM exposes the output element as an object; setting its textContent changes the displayed text without replacing the HTML file."
         },
         {
           "title": "Events connect actions to functions",
-          "body": "An event listener invokes a function when a click or input event occurs. preventDefault can stop a form’s default navigation so a local demonstration handles the event itself. Keep the calculation separate from the event handler so it can be tested directly. Client-side code can improve feedback, but it must not become the only place that checks authorization or trusts business values."
+          "body": "An event listener invokes a function when a click or input event occurs. preventDefault can stop a form’s default navigation so a local demonstration handles the event itself. Keep the calculation separate from the event handler so it can be tested directly. Client-side code can improve feedback, but it must not become the only place that checks authorization or trusts business values.",
+          "concreteExample": "A click handler reads 12 and 8, converts both with Number, and writes 20. Invalid text produces NaN, triggering validation."
         },
         {
           "title": "Scope limits unintended state",
-          "body": "let and const use block scope; const prevents reassignment of the binding but does not freeze an object’s contents. Loops can process a list of records, and functions can return a derived result without changing shared state. Avoid creating HTML strings from untrusted values and assigning them to innerHTML. Use explicit text nodes and structured data, keeping content separate from executable markup."
+          "body": "let and const use block scope; const prevents reassignment of the binding but does not freeze an object’s contents. Loops can process a list of records, and functions can return a derived result without changing shared state. Avoid creating HTML strings from untrusted values and assigning them to innerHTML. Use explicit text nodes and structured data, keeping content separate from executable markup.",
+          "concreteExample": "Declare a temporary sum with `let` inside a function to avoid accidental cross-call state. A subsequent call starts a new local sum."
         }
       ],
       "example": {
@@ -256,7 +269,9 @@
             "twenty"
           ],
           "explanation": "Twelve plus eight equals twenty after numeric conversion."
-        }
+        },
+        "solutionCode": "<!-- Save as lab.html, open locally in a browser, click Calculate; change an input to invalid text and click again. -->\n<!doctype html>\n<meta charset=\"utf-8\">\n<title>Local total lab</title>\n<input id=\"left\" value=\"12\" aria-label=\"Left number\">\n<input id=\"right\" value=\"8\" aria-label=\"Right number\">\n<button id=\"calculate\">Calculate</button>\n<output id=\"result\"></output>\n<script>\ndocument.querySelector('#calculate').addEventListener('click', () => {\n  const left = Number(document.querySelector('#left').value);\n  const right = Number(document.querySelector('#right').value);\n  document.querySelector('#result').textContent =\n    Number.isFinite(left) && Number.isFinite(right) ? String(left + right) : 'Invalid number';\n});\n</script>",
+        "solutionOutput": "Initial click: 20\nWith invalid text: Invalid number"
       },
       "quiz": [
         {
@@ -296,15 +311,18 @@
       "lessons": [
         {
           "title": "The server receives untrusted representations",
-          "body": "PHP can read request parameters from GET or POST collections. Their origin is still the client, regardless of whether a browser form generated them. A variable may contain a string, number, boolean, array or null; check the expected shape before applying business rules. Prefer explicit comparisons when type coercion would blur meaning. Authentication identifies a requester, while authorization determines which operation that requester may perform."
+          "body": "PHP can read request parameters from GET or POST collections. Their origin is still the client, regardless of whether a browser form generated them. A variable may contain a string, number, boolean, array or null; check the expected shape before applying business rules. Prefer explicit comparisons when type coercion would blur meaning. Authentication identifies a requester, while authorization determines which operation that requester may perform.",
+          "concreteExample": "The HTTP field `count=12` arrives as text. Parse it as an integer and enforce the allowed range 0–100 before using it."
         },
         {
           "title": "Validation and escaping solve different problems",
-          "body": "Validation checks whether input belongs to the allowed domain, such as an integer in a range. Escaping makes a value safe in a specific output context, such as HTML text. A validated display name can still contain characters needing HTML escaping. htmlspecialchars with an explicit UTF-8 policy is appropriate for ordinary HTML text contexts; JavaScript, URLs and SQL have different handling requirements. Do not use one generic sanitizer everywhere."
+          "body": "Validation checks whether input belongs to the allowed domain, such as an integer in a range. Escaping makes a value safe in a specific output context, such as HTML text. A validated display name can still contain characters needing HTML escaping. htmlspecialchars with an explicit UTF-8 policy is appropriate for ordinary HTML text contexts; JavaScript, URLs and SQL have different handling requirements. Do not use one generic sanitizer everywhere.",
+          "concreteExample": "Input validation rejects out-of-range counts; output escaping makes `<` appear as literal text in HTML. They protect different boundaries."
         },
         {
           "title": "Do not turn request text into shell code",
-          "body": "PHP can launch system commands, but concatenating a request parameter into a shell command crosses a dangerous boundary. Prefer a language API that directly performs the needed operation. If a process is necessary, use a narrow fixed executable and carefully designed argument handling, with least privilege and explicit error checks. SQL parameters likewise keep values separate from query structure; neither escaping HTML nor hiding the form protects a database query."
+          "body": "PHP can launch system commands, but concatenating a request parameter into a shell command crosses a dangerous boundary. Prefer a language API that directly performs the needed operation. If a process is necessary, use a narrow fixed executable and carefully designed argument handling, with least privilege and explicit error checks. SQL parameters likewise keep values separate from query structure; neither escaping HTML nor hiding the form protects a database query.",
+          "concreteExample": "For an owned application needing a connectivity check, use a constrained library interface rather than concatenating raw request text into a shell command."
         }
       ],
       "example": {
@@ -331,7 +349,10 @@
             "card b"
           ],
           "explanation": "B constructs command syntax from client-controlled data."
-        }
+        },
+        "solutionCode": "Offline worksheet: classify the three supplied design cards.\nA checks the integer's domain. B crosses the shell-code boundary.\nC protects the HTML output context. Keep validation and escaping separate.",
+        "solutionOutput": "A: domain validation\nB: unsafe shell boundary; redesign\nC: HTML output escaping",
+        "solutionKind": "worksheet"
       },
       "quiz": [
         {
@@ -371,15 +392,18 @@
       "lessons": [
         {
           "title": "A schema defines the stored facts",
-          "body": "A relational database stores rows in tables with named columns and declared types or constraints. Creating a database and creating a table are different administrative operations. Use keys to identify rows and constraints to reject invalid states. Text columns can hold large content, but capacity does not justify storing unbounded or sensitive input indiscriminately. Select only the columns and rows needed for the question rather than exporting an entire production table."
+          "body": "A relational database stores rows in tables with named columns and declared types or constraints. Creating a database and creating a table are different administrative operations. Use keys to identify rows and constraints to reject invalid states. Text columns can hold large content, but capacity does not justify storing unbounded or sensitive input indiscriminately. Select only the columns and rows needed for the question rather than exporting an entire production table.",
+          "concreteExample": "A table has deny counts 3 and 4 and an allow count 8. A filtered SUM returns 7, not the sum of all rows."
         },
         {
           "title": "Queries combine and summarize records",
-          "body": "INSERT adds rows; SELECT retrieves or derives them. WHERE filters before an aggregate, and GROUP BY partitions the result. UNION combines compatible result sets and removes duplicates; UNION ALL retains them. This difference affects event counts when multiple collections overlap. A query result answers the chosen schema and filters, not an abstract truth independent of missing rows or collection assumptions."
+          "body": "INSERT adds rows; SELECT retrieves or derives them. WHERE filters before an aggregate, and GROUP BY partitions the result. UNION combines compatible result sets and removes duplicates; UNION ALL retains them. This difference affects event counts when multiple collections overlap. A query result answers the chosen schema and filters, not an abstract truth independent of missing rows or collection assumptions.",
+          "concreteExample": "`SELECT ... WHERE outcome = ?` binds a value separately from SQL syntax. Input that contains quote characters remains data."
         },
         {
           "title": "Keep values out of SQL syntax",
-          "body": "Parameterized execution sends values separately from query structure, preventing a value from becoming an instruction. Parameters normally cannot stand for arbitrary table or column identifiers; select allowed identifiers through a controlled mapping. Database engines differ in syntax and type behavior. Our lab uses SQLite in Python for a self-contained exercise; the underlying principles transfer, but production PostgreSQL or other engines require their own documented behavior."
+          "body": "Parameterized execution sends values separately from query structure, preventing a value from becoming an instruction. Parameters normally cannot stand for arbitrary table or column identifiers; select allowed identifiers through a controlled mapping. Database engines differ in syntax and type behavior. Our lab uses SQLite in Python for a self-contained exercise; the underlying principles transfer, but production PostgreSQL or other engines require their own documented behavior.",
+          "concreteExample": "`SELECT 1 UNION SELECT 1` yields one row; UNION ALL yields two. Define whether duplicate observations are genuinely repeated events before removing them."
         }
       ],
       "example": {
@@ -405,7 +429,9 @@
             "seven"
           ],
           "explanation": "The WHERE filter selects counts three and four."
-        }
+        },
+        "solutionCode": "import sqlite3\nwith sqlite3.connect(':memory:') as db:\n    db.execute('CREATE TABLE events (id INTEGER PRIMARY KEY, outcome TEXT, n INTEGER)')\n    db.executemany('INSERT INTO events VALUES (?, ?, ?)', [(1, 'deny', 3), (2, 'allow', 8), (3, 'deny', 4)])\n    total = db.execute('SELECT SUM(n) FROM events WHERE outcome = ?', ('deny',)).fetchone()[0]\n    print(total)\n    print(len(db.execute('SELECT 1 UNION SELECT 1').fetchall()))\n    print(len(db.execute('SELECT 1 UNION ALL SELECT 1').fetchall()))",
+        "solutionOutput": "7\n1\n2"
       },
       "quiz": [
         {
@@ -463,27 +489,33 @@
   "glossary": [
     {
       "term": "HTTP",
-      "definition": "A request/response application protocol used by web clients and servers."
+      "definition": "A request/response application protocol used by web clients and servers.",
+      "example": "A GET request for /status returns a response status such as 200."
     },
     {
       "term": "DOM",
-      "definition": "The browser’s structured representation of a document."
+      "definition": "The browser’s structured representation of a document.",
+      "example": "`document.querySelector('#result')` retrieves a DOM element."
     },
     {
       "term": "Output escaping",
-      "definition": "Encoding data appropriately for the context where it is inserted."
+      "definition": "Encoding data appropriately for the context where it is inserted.",
+      "example": "Use textContent to display `<b>hello</b>` literally."
     },
     {
       "term": "Parameterized query",
-      "definition": "A database operation separating SQL structure from supplied values."
+      "definition": "A database operation separating SQL structure from supplied values.",
+      "example": "Bind `('deny',)` to a SQL placeholder rather than interpolating it."
     },
     {
       "term": "Cookie",
-      "definition": "A browser-managed value attached to requests according to defined scope and attributes."
+      "definition": "A browser-managed value attached to requests according to defined scope and attributes.",
+      "example": "A session cookie is sent with matching requests subject to its attributes."
     },
     {
       "term": "UNION",
-      "definition": "A SQL operation combining compatible result sets while removing duplicate rows."
+      "definition": "A SQL operation combining compatible result sets while removing duplicate rows.",
+      "example": "`SELECT 1 UNION SELECT 1` returns one row."
     }
   ],
   "cheatSheet": {
