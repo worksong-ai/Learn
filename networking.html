@@ -248,7 +248,7 @@
     .lesson-stack p, .lesson-stack li { font-size: 1.08rem; }
     .lesson-stack h3, .cheat-grid h3 { font-size: 1.3rem; }
     .lesson-stack code, .cheat-grid code { font-size: 0.95em; }
-    .lesson-stack pre { padding: 16px 18px; margin: 12px 0; font-size: 0.92rem; }
+    .lesson-stack pre { padding: 16px 18px; margin: 12px 0; font-size: 0.92rem; color: var(--code-text); }
     .icmp-types th, .icmp-types td { padding: 9px 12px; font-size: 1rem; }
     .reference-notes { margin-top: 18px; font-size: 0.98rem; line-height: 1.65; }
     .rfc-table-wrap {
@@ -256,11 +256,17 @@
       border: 1px solid var(--border-color); border-radius: 10px;
       background: var(--card-bg); -webkit-overflow-scrolling: touch;
     }
-    .rfc-table { display: table; width: 100%; min-width: 660px; max-width: none; margin: 0; }
+    .rfc-table { display: table; width: 100%; min-width: 760px; max-width: none; margin: 0; table-layout: fixed; }
     .rfc-table caption { padding: 14px 16px; text-align: left; color: var(--text-muted); font-size: 0.95rem; }
     .rfc-table th, .rfc-table td { padding: 12px 14px; font-size: 0.97rem; line-height: 1.55; white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
     .rfc-table th { color: var(--text); background: var(--accent2); font-size: 0.9rem; }
-    .rfc-table td:nth-child(2) { min-width: 100px; }
+    .rfc-table th:first-child { width: 12%; }
+    .rfc-table th:nth-child(2) { width: 12%; }
+    .rfc-table th:nth-child(3) { width: 43%; }
+    .rfc-table th:nth-child(4) { width: 33%; }
+    .rfc-table tbody th { color: var(--text-muted); background: transparent; text-transform: none; letter-spacing: normal; }
+    .rfc-table td p { font-size: 0.97rem; line-height: 1.65; }
+    .rfc-table td a { font-size: 0.95rem; white-space: nowrap; }
     .rfc-table code { font-size: 0.9em; }
     .cheat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; max-width: 1000px; }
     .cheat-grid .card { padding: 22px; }
@@ -864,9 +870,9 @@ show spanning-tree
         <div class="card">
           <h3>Try three local echoes</h3>
           <p>Linux or macOS:</p>
-          <pre>ping -c 3 127.0.0.1</pre>
+          <pre class="nohighlight">ping -c 3 127.0.0.1</pre>
           <p>Windows Command Prompt or PowerShell:</p>
-          <pre>ping -n 3 127.0.0.1</pre>
+          <pre class="nohighlight">ping -n 3 127.0.0.1</pre>
           <p><code>127.0.0.1</code> is loopback: this checks your local IP stack, without testing a cable, Wi-Fi link, router, or external host. The count option sends three requests.</p>
           <p>For an authorized remote destination, a measured reply demonstrates an observed echo round trip at that time. It does not establish that a website, TLS session, login, or database works. Silence can reflect filtering, rate limits, loss, a missing return route, or an unavailable host.</p>
         </div>
@@ -874,7 +880,7 @@ show spanning-tree
       <div class="card">
         <h3>Worked example: match the exchange</h3>
         <p>This fictional trace uses documentation addresses and a single observation point. Both packets use IPv4 protocol <code>1</code>.</p>
-        <pre>Time 1.000 s: 192.0.2.10 → 192.0.2.1
+        <pre class="nohighlight">Time 1.000 s: 192.0.2.10 → 192.0.2.1
 Type 8, Code 0, Identifier 0x0142, Sequence 7
 Time 1.005 s: 192.0.2.1 → 192.0.2.10
 Type 0, Code 0, Identifier 0x0142, Sequence 7</pre>
