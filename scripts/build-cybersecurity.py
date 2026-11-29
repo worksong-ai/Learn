@@ -9,6 +9,7 @@ import html
 import json
 import re
 from pathlib import Path
+from packet_journeys import build as build_packet_journeys
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTENT = ROOT / 'curriculum'
@@ -399,7 +400,10 @@ def render_course(course):
         commands = codeblock(section.get('code', ''), 'Cheat sheet commands')
         cheat_cards.append(f'<section class="card cheat-card"><h3>{esc(section["title"])}</h3><dl class="cheat-list">{entries}</dl>{commands}</section>')
     reference_action = f'<button class="btn" data-jump="{tail_start+2}">Open RFC reference</button>' if guide else ''
-    cheat_body = f'<p class="eyebrow">LEVEL {c["level"]} · {esc(c["code"])} · QUICK REFERENCE</p><div class="cheat-intro">{prose(cheat["intro"])}</div><div class="cheat-grid">{"".join(cheat_cards)}</div><div class="button-row">{reference_action}<button class="btn" data-jump="{review_index}">Back to course review</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a></div>'
+    companion = ''
+    if c.get('packetJourneys'):
+        companion = '<section class="card" style="margin:22px 0"><h3>Worked packet examples: one home network, four journeys</h3><p>Follow fresh Wi-Fi and DHCP setup, a local SFTP file transfer, a Slack conversation and email between providers. Inspect all seven layer positions, protocol fields, addresses, ports and encryption at each step.</p><div class="button-row"><a class="btn primary" href="network-packet-journeys.html">Open the interactive packet journeys</a><a class="btn" href="network-packet-journeys.html#rfc-reference">RFC reference table</a><a class="btn" href="network-packet-journeys.html#key-terms">Key terms with examples</a></div></section>'
+    cheat_body = f'<p class="eyebrow">LEVEL {c["level"]} · {esc(c["code"])} · QUICK REFERENCE</p><div class="cheat-intro">{prose(cheat["intro"])}</div>{companion}<div class="cheat-grid">{"".join(cheat_cards)}</div><div class="button-row">{reference_action}<button class="btn" data-jump="{review_index}">Back to course review</button><a class="btn" href="cybersecurity-pathway.html">Continue the pathway</a></div>'
     slides.append(slide(c['title'] + ' — Cheat Sheet', cheat_body, 'cheatsheet'))
     metadata = {'code':c['code'],'title':c['title'],'modules':[{'id':m['id'],'title':m['title'],'start':3+i*4,'check':m['lab']['check'],'quiz':m['quiz']} for i,m in enumerate(modules)]}
     options = '<option value="0">Course overview</option><option value="1">Learning plan</option><option value="2">Module map</option>'
@@ -481,7 +485,7 @@ def update_index(courses, counts):
     extra_pages = re.search(r'const EXTRA_PAGES = (\[[^\]]*\]);', text)
     if not extra_pages:
         raise ValueError('Offline extra pages list missing')
-    pages = list(dict.fromkeys(ast.literal_eval(extra_pages.group(1)) + ['cybersecurity-pathway.html']))
+    pages = list(dict.fromkeys(ast.literal_eval(extra_pages.group(1)) + ['cybersecurity-pathway.html', 'network-packet-journeys.html']))
     replacement = '[' + ', '.join(repr(page) for page in pages) + ']'
     text = text[:extra_pages.start(1)] + replacement + text[extra_pages.end(1):]
     path.write_text(text)
@@ -520,6 +524,7 @@ def main():
     if replacements != 1:
         raise ValueError('Networking course must have one shared RFC reference block')
     networking.write_text(text)
+    build_packet_journeys(ROOT)
     update_index(courses,counts);terms=update_glossary(courses)
     stats={'courses':len(courses),'modules':sum(len(c['modules']) for c in courses),'labs':sum(len(c['modules']) for c in courses),'knowledgeChecks':sum(len(m['quiz']) for c in courses for m in c['modules']),'capstones':len(courses),'cheatSheets':len(courses),'slides':sum(counts.values()),'slidesByCourse':counts,'glossaryTermsAdded':terms,'sourceCheckedAt':DATE}
     (CONTENT/'build-summary.json').write_text(json.dumps(stats,indent=2)+'\n')

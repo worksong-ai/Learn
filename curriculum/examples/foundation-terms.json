@@ -1,0 +1,90 @@
+{
+  "terms": [
+    {
+      "term": "RFC",
+      "definition": "Request for Comments: a numbered document in the Internet technical publication series. RFCs can be standards, Best Current Practices, informational or other document types. Check status, updates, replacements and errata before treating a statement as current guidance.",
+      "example": "RFC 9293 specifies TCP; RFC 5737 is an Informational document about documentation addresses. An RFC number alone does not mean 'Internet Standard'."
+    },
+    {
+      "term": "OSI model",
+      "definition": "A seven-layer reference model: 7 Application, 6 Presentation, 5 Session, 4 Transport, 3 Network, 2 Data Link and 1 Physical. It organizes communication functions; real TCP/IP protocols do not require seven separate headers or map perfectly to these layers.",
+      "example": "In the Slack journey, application messages, TLS protection and session state explain different functions above TCP, while IP, link frames and physical signals carry the traffic."
+    },
+    {
+      "term": "IP (Internet Protocol)",
+      "definition": "The network-layer protocol that addresses and forwards packets across interconnected links. IPv4 uses 32-bit addresses; IPv6 uses 128-bit addresses. IP alone does not guarantee delivery, ordering, confidentiality or an authenticated user identity.",
+      "example": "A's packet for 203.0.113.40 uses the gateway even though the intended conversation recipient B is on the same home LAN. The application recipient and IP destination are different concepts."
+    },
+    {
+      "term": "TCP",
+      "definition": "Transmission Control Protocol provides applications with a reliable, ordered byte stream between transport endpoints. It uses sequence numbers, acknowledgments, retransmission and flow control. It does not preserve application message boundaries or provide encryption by itself.",
+      "example": "A's single chat message may cross several TCP segments. Receiving all stream bytes does not establish that the service authorized the message or that B read it."
+    },
+    {
+      "term": "UDP",
+      "definition": "User Datagram Protocol carries separate datagrams with source and destination ports. UDP itself has no connection-establishment handshake and does not guarantee delivery, ordering or duplicate protection; protocols above it can add their own reliability.",
+      "example": "A's illustrated DNS query uses UDP 53010→53. A missing reply may trigger a resolver retry; it does not establish why the response was absent."
+    },
+    {
+      "term": "ICMP",
+      "definition": "Internet Control Message Protocol reports network conditions and supports diagnostics. ICMPv4 is identified by IP protocol number 1; ICMPv6 uses Next Header value 58. Its Type and Code fields are not TCP or UDP ports.",
+      "example": "An IPv4 ping sends Echo Request Type 8 and expects Echo Reply Type 0. ICMP echo can be filtered while a TCP/443 application still works."
+    },
+    {
+      "term": "DHCPv4",
+      "definition": "Dynamic Host Configuration Protocol supplies IPv4 client configuration, including address allocation and options. Its usual initial dynamic allocation uses Discover, Offer, Request and ACK; renewals can follow a shorter exchange. UDP server port is 67 and client port is 68.",
+      "example": "The home setup gives A 192.168.50.10/24 plus gateway and resolver 192.168.50.1. DHCPACK confirms configuration; it is not a TCP ACK or a user login."
+    },
+    {
+      "term": "Frame",
+      "definition": "A data-link protocol unit used on a particular link, such as an Ethernet or Wi-Fi frame. Its link-specific header and checks wrap a payload. Frames can carry IP packets or other protocols, including ARP.",
+      "example": "A's outgoing Wi-Fi frame reaches the AP, which can bridge its payload onto Ethernet. A router instead forwards the IP packet using a new next-hop link header."
+    },
+    {
+      "term": "IP packet",
+      "definition": "A network-layer unit consisting of an IP header and its payload. The header carries addressing and forwarding information; the payload can contain a transport segment, a datagram, a control message or additional encapsulation.",
+      "example": "On A's LAN, a service packet has source 192.168.50.10 and destination 203.0.113.40. The home NAT changes its source IP on the WAN; the surrounding link frame is a different unit."
+    },
+    {
+      "term": "TCP segment and UDP datagram",
+      "definition": "Transport-layer units containing a protocol header and any carried data. A TCP segment represents part of a byte stream or transport control; a UDP datagram retains its own datagram boundary. Neither is the same unit as the surrounding IP packet.",
+      "example": "The local file journey divides stream bytes among TCP segments. An ACK-only TCP segment has a TCP header and no TCP payload; the enclosing IP packet still has that header as part of its payload."
+    },
+    {
+      "term": "Encapsulation",
+      "definition": "Carrying one protocol's data inside another protocol's unit. A sender adds the appropriate surrounding headers or framing; a receiver processes them to deliver the carried data upward. Encryption and segmentation can make boundaries differ between protocols.",
+      "example": "Selected Slack path: WebSocket content → TLS records → TCP stream segments → IPv4 packets → Wi-Fi/Ethernet frames → physical signals. This is a protocol path, not seven mandatory OSI headers."
+    },
+    {
+      "term": "Default gateway and router",
+      "definition": "A router forwards IP traffic between networks according to its routing information. A default gateway is the next hop chosen when no more-specific usable route applies. Forwarding and address translation are separate functions.",
+      "example": "A sends the off-subnet 203.0.113.40 traffic to gateway 192.168.50.1. Its direct local file connection to B at 192.168.50.20 uses B's link address instead."
+    },
+    {
+      "term": "LAN and WAN",
+      "definition": "A local area network connects nearby local devices; a wide area network connects networks across a broader scope or provider infrastructure. These labels do not by themselves establish trust, encryption or which route a host will select.",
+      "example": "The home Wi-Fi and bridged Ethernet form the illustrated LAN. The local file transfer stays there; the Slack and email service paths traverse the router's WAN connection."
+    },
+    {
+      "term": "Payload",
+      "definition": "The data carried by a selected protocol unit, excluding that unit's own surrounding protocol information. What counts as payload depends on the layer: another protocol's header can itself be part of the enclosing payload.",
+      "example": "Part of a TLS record can be TCP payload. The TCP header plus those bytes become IPv4 payload, and that IP packet becomes the payload of a link frame."
+    },
+    {
+      "term": "Authentication and authorization",
+      "definition": "Authentication checks a claimed identity using evidence such as a credential or key. Authorization decides which actions that authenticated identity may perform. Encryption, a reachable port and successful authentication do not automatically grant permission to every resource.",
+      "example": "A's valid SSH user key can authenticate learner, while file permissions still deny a requested read. Likewise, a signed-in Slack user still needs access to the selected conversation."
+    }
+  ],
+  "referenceRows": [
+    {
+      "group": "Network layer",
+      "rfcs": [
+        {"number": 791, "url": "https://www.rfc-editor.org/rfc/rfc791.html"},
+        {"number": 8200, "url": "https://www.rfc-editor.org/rfc/rfc8200.html"}
+      ],
+      "meaning": "RFC 791 defines IPv4; RFC 8200 defines IPv6. Their packet headers carry network addresses and forwarding fields. IPv4 uses TTL and IPv6 uses Hop Limit to bound forwarding; neither version's basic delivery service guarantees an application's success. Consult each specification's updates for current requirements.",
+      "example": "The journeys use IPv4 addresses such as A's 192.168.50.10. Routing to the fictional 203.0.113.40 service uses a next hop; forwarding changes link encapsulation, and the separately illustrated NAT changes selected IP/port fields."
+    }
+  ]
+}

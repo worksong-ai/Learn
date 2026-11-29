@@ -125,14 +125,25 @@ for code,(level,modules,topics,visible) in EXPECTED.items():
     summaries.append({'code':code,'modules':modules,'slides':len(page.slides),'minTeachingWordsPerModule':min(wordcounts),'teachingWords':sum(wordcounts)})
 
 check(len(lesson_bodies)==len(set(lesson_bodies)),'Repeated lesson paragraphs across modules')
-for filename in ['index.html','cybersecurity-pathway.html','networking.html']:
+for filename in ['index.html','cybersecurity-pathway.html','networking.html','network-packet-journeys.html']:
     path=ROOT/filename
     if not path.exists():errors.append(filename+': missing');continue
     raw=path.read_text();page=Page();page.feed(raw)
     for number,script in enumerate(page.scripts):syntax.append({'name':f'{filename}#{number}','code':script})
+    if filename=='network-packet-journeys.html':
+        check(len(page.ids)==len(set(page.ids)),'Packet journeys: duplicate HTML IDs')
+        for section in ['packet-flows','journey-workspace','rfc-reference','key-terms']:
+            check(section in page.ids,'Packet journeys: missing '+section)
+        for target in page.links:
+            if target.startswith(('http:','https:','mailto:','data:')):continue
+            if target.startswith('#'):
+                route=target[1:]
+                if '/' not in route:check(route in page.ids,'Packet journeys: broken anchor '+target)
+            else:check((ROOT/target.split('#')[0]).exists(),'Packet journeys: missing local target '+target)
     if filename=='index.html':
         for code in EXPECTED:check(raw.count(f'"href":"cyber-{code.lower()}.html"')==1,f'{code}: catalog registration missing/duplicated')
         check("'cybersecurity-pathway.html'" in raw,'Pathway landing page absent from offline cache list')
+        check("'network-packet-journeys.html'" in raw,'Packet journeys absent from offline cache list')
         check('${c.slides || 20}' in raw,'Catalog should display actual slide counts for new courses')
 
 syntax.append({'name':'glossary-terms.js','code':(ROOT/'glossary-terms.js').read_text()})

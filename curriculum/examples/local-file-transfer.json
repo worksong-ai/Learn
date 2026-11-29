@@ -1,0 +1,566 @@
+{
+  "id": "local-file-transfer",
+  "title": "A local file: laptop A downloads from desktop B using SFTP",
+  "summary": "Follow a file request from A through the Wi-Fi bridge to B, then separate SSH authentication, SFTP operations, TCP segmentation and link delivery.",
+  "assumptions": [
+    "The home-bootstrap journey has completed: A is 192.168.50.10/24 on Wi-Fi, B is 192.168.50.20/24 on Ethernet and C is 192.168.50.30 on Wi-Fi.",
+    "A uses MAC 02:00:00:00:00:0A and B uses 02:00:00:00:00:0B; the simplified AP BSSID and router LAN MAC are both 02:00:00:00:00:01.",
+    "The router is 192.168.50.1 and its hypothetical WAN address is 198.51.100.10, a documentation-only address; neither internet routing nor NAT is used for this transfer.",
+    "A and B share one bridged LAN with client isolation disabled; A’s ARP entry for B is absent or expired, and the example uses B’s literal IP so no DNS query is necessary.",
+    "B already runs an SSH server with SFTP enabled on TCP/22; account learner can read /home/learner/shared/notes.txt, a fictional file of exactly 4,096 bytes.",
+    "A’s public key is already authorized for learner on B, the matching private key stays on A, and B’s host-key fingerprint has already been verified through a trusted separate channel and saved in known_hosts.",
+    "This illustrative SSH exchange selects curve25519-sha256 key agreement, an ssh-ed25519 server host key and chacha20-poly1305@openssh.com authenticated encryption; the specific algorithm list is an example, not an assertion about every installation.",
+    "The SFTP message sketch uses the version-3 baseline implemented by OpenSSH; its historical protocol document is an expired Internet-Draft rather than a published SFTP RFC, and extensions are omitted.",
+    "The path MTU is 1,500 bytes; SYN packets advertise MSS 1,460, while the illustrated data packets have 20-byte IPv4 and 20-byte TCP headers with no options.",
+    "Packet views are illustrative endpoint/bridge views after Wi-Fi decryption, not actual captures; SSH contents after NEWKEYS are endpoint explanations that an ordinary network observer cannot read.",
+    "OSI L5/L6 name functions inside this TCP/IP stack, not mandatory extra headers; link ACKs, some TCP ACKs and unrelated background traffic are omitted from the message-level walk-through.",
+    "The SFTP exchange is a minimal illustrative protocol path; real clients can add metadata requests, pipeline reads, negotiate extensions or reuse a connection."
+  ],
+  "steps": [
+    {
+      "id": "lf01",
+      "title": "Choose the file service and the local route",
+      "from": "Laptop A user and operating system",
+      "to": "Desktop B",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "Desktop B"
+      ],
+      "purpose": "Start an authenticated file download and determine whether the destination is local before sending a frame.",
+      "layers": {
+        "l7": "The user selects SFTP and the file path on B rather than an unspecified generic file-transfer protocol.",
+        "l6": "The path is an ASCII string and file content will remain a byte sequence.",
+        "l5": "The SFTP session does not exist until SSH transport and user authentication succeed.",
+        "l4": "The client chooses illustrative ephemeral TCP port 50000 for destination port 22.",
+        "l3": "Both 192.168.50.10 AND 255.255.255.0 and .20 AND that mask equal 192.168.50.0.",
+        "l2": "A therefore needs B’s MAC address, not the gateway’s MAC as its LAN destination.",
+        "l1": "The eventual path is A’s radio link followed by B’s wired link."
+      },
+      "wire": "Local user intent, before network output:\nsftp -oStrictHostKeyChecking=yes learner@192.168.50.20\nAfter successful authentication, the interactive request will be:\nget /home/learner/shared/notes.txt notes.txt\nAfter the download completes, the user enters quit to close the session.\nRoute calculation: 192.168.50.20 is on-link through A’s Wi-Fi interface.\nARP cache lookup for 192.168.50.20: no usable entry.\nNo DNS request is needed for this literal-IP destination.",
+      "result": "The operating system queues the connection attempt until it knows the local destination MAC; the AP will forward frames as a bridge.",
+      "visibility": "The typed path and credentials are local application state at this point; there is no packet containing the whole user command."
+    },
+    {
+      "id": "lf02",
+      "title": "Ask which MAC owns B’s local IPv4 address",
+      "from": "Laptop A",
+      "to": "LAN peers, including desktop B",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "LAN switch",
+        "Desktop B"
+      ],
+      "purpose": "Resolve the on-link neighbor required to construct the next data-link frame.",
+      "layers": {
+        "l7": "The SFTP request waits while the operating system resolves its next local neighbor.",
+        "l6": "There is no SFTP representation or SSH ciphertext in this ARP request.",
+        "l5": "No SSH session has been opened.",
+        "l4": "ARP has no TCP or UDP ports.",
+        "l3": "The ARP payload asks about 192.168.50.20, without carrying an IPv4 header.",
+        "l2": "A broadcasts the ultimate LAN destination while the radio receiver remains the AP.",
+        "l1": "The AP receives Wi-Fi and emits the corresponding broadcast onto Ethernet."
+      },
+      "wire": "A -> LAN: EtherType=0x0806, Ethernet-view SA=02:00:00:00:00:0A, DA=FF:FF:FF:FF:FF:FF\nARP op=1; SHA=02:00:00:00:00:0A; SPA=192.168.50.10; THA=00:00:00:00:00:00; TPA=192.168.50.20\nWi-Fi uplink: ToDS=1,FromDS=0; Addr1/RA/BSSID=02:00:00:00:00:01; Addr2/TA/SA=02:00:00:00:00:0A; Addr3/DA=FF:FF:FF:FF:FF:FF\nAfter bridging to B’s wired segment: Ethernet SA=02:00:00:00:00:0A, DA=FF:FF:FF:FF:FF:FF\nQuestion: who has 192.168.50.20? Tell 192.168.50.10.",
+      "result": "B sees the question because it is local; A did not ask the router to forward an IP packet toward B.",
+      "visibility": "ARP is visible on the LAN after Wi-Fi decryption and supplies no cryptographic proof that a reply is truthful."
+    },
+    {
+      "id": "lf03",
+      "title": "B replies and A caches the neighbor mapping",
+      "from": "Desktop B",
+      "to": "Laptop A",
+      "route": [
+        "Desktop B",
+        "LAN switch",
+        "Access point / LAN bridge",
+        "Laptop A"
+      ],
+      "purpose": "Provide the MAC address used for subsequent unicast frames to B.",
+      "layers": {
+        "l7": "The operating system can now resume the pending connection attempt.",
+        "l6": "No file bytes or SSH authentication values are present.",
+        "l5": "An ARP cache entry is neighbor state, not an authenticated session.",
+        "l4": "No transport header or port exists in the ARP reply.",
+        "l3": "The reply associates B’s IPv4 address with its MAC on this LAN.",
+        "l2": "B replies to A’s MAC, while the AP becomes the radio transmitter without replacing B as the original source.",
+        "l1": "Ethernet carries the reply to the AP, which transmits it over Wi-Fi to A."
+      },
+      "wire": "B -> A: Ethernet SA=02:00:00:00:00:0B, DA=02:00:00:00:00:0A, EtherType=0x0806\nARP op=2; SHA=02:00:00:00:00:0B; SPA=192.168.50.20; THA=02:00:00:00:00:0A; TPA=192.168.50.10\nAP -> A radio view: ToDS=0,FromDS=1\nAddr1/RA/DA=02:00:00:00:00:0A; Addr2/TA/BSSID=02:00:00:00:00:01; Addr3/SA=02:00:00:00:00:0B\nA cache: 192.168.50.20 -> 02:00:00:00:00:0B on the Wi-Fi interface.",
+      "result": "A can address B directly at L2; later SSH host-key verification, rather than ARP alone, establishes the server identity.",
+      "visibility": "A normal endpoint capture may expose only Ethernet-like source/destination addresses, hiding the separate radio transmitter field."
+    },
+    {
+      "id": "lf04",
+      "title": "Open the TCP connection with three segments",
+      "from": "Laptop A and desktop B",
+      "to": "Desktop B and laptop A",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "LAN switch",
+        "Desktop B"
+      ],
+      "purpose": "Create the ordered byte stream that will carry SSH.",
+      "layers": {
+        "l7": "SSH has not yet sent its version banner or a file request.",
+        "l6": "No application encryption is active at this point.",
+        "l5": "The application will build its own session over the TCP connection.",
+        "l4": "SYN, SYN-ACK and ACK establish independent sequence spaces for the two directions.",
+        "l3": "IPv4 protocol 6 carries .10 <-> .20 without any NAT translation.",
+        "l2": "Unicast LAN frames use A/B MACs, while Wi-Fi’s immediate receiver/transmitter is the AP.",
+        "l1": "Frames cross the radio and cable links; a Wi-Fi ACK is separate from these TCP ACKs."
+      },
+      "wire": "All tuples below are IPv4/TCP; ACK numbers mean the next byte expected.\nA 192.168.50.10:50000 -> B 192.168.50.20:22: SYN,Seq=1000,Ack not valid,Len=0,MSS=1460\nB 192.168.50.20:22 -> A 192.168.50.10:50000: SYN,ACK,Seq=7000,Ack=1001,Len=0,MSS=1460\nA 192.168.50.10:50000 -> B 192.168.50.20:22: ACK,Seq=1001,Ack=7001,Len=0\nSYN consumes one sequence number; an ACK-only segment does not.",
+      "result": "TCP is established, but a successful handshake says nothing yet about the SSH host key, user authorization or file permissions.",
+      "visibility": "After Wi-Fi decryption, an observer can read IP addresses, ports, flags and sequence fields; there is no authenticated file content to inspect."
+    },
+    {
+      "id": "lf05",
+      "title": "Exchange SSH versions and negotiate algorithms",
+      "from": "Laptop A and desktop B",
+      "to": "Desktop B and laptop A",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "Desktop B"
+      ],
+      "purpose": "Agree on SSH protocol and cryptographic methods before protecting the application exchange.",
+      "layers": {
+        "l7": "The SSH endpoints identify protocol version 2 and exchange algorithm proposals.",
+        "l6": "The identification strings are readable text, while KEXINIT has SSH binary framing.",
+        "l5": "Both sides begin the SSH connection state on the existing TCP stream.",
+        "l4": "The same .10:50000 <-> .20:22 connection carries every message.",
+        "l3": "The IP endpoints remain A and B on the same subnet.",
+        "l2": "The bridge forwards A/B unicast frames without changing the IP source or destination.",
+        "l1": "Radio and cable carry the bytes regardless of whether SSH has encrypted them yet."
+      },
+      "wire": "Illustrative identification strings, not claimed software versions:\nA -> B: SSH-2.0-LabClient_1\nB -> A: SSH-2.0-LabServer_1\nA -> B: SSH_MSG_KEXINIT with supported key-exchange, host-key and cipher lists\nB -> A: SSH_MSG_KEXINIT with its supported lists\nIllustrative negotiated intersection: KEX=curve25519-sha256; host key=ssh-ed25519; cipher=chacha20-poly1305@openssh.com (authenticated encryption).\nAll messages use TCP A:50000 <-> B:22; banner/KEXINIT ordering can vary.",
+      "result": "The protocol choices are agreed, but negotiating a host-key algorithm has not yet verified that the presented key belongs to the intended B.",
+      "visibility": "Version strings and initial negotiation are visible in a decrypted LAN capture; the future SFTP file path is not sent in these banners."
+    },
+    {
+      "id": "lf06",
+      "title": "Verify B’s host key and activate SSH encryption",
+      "from": "Laptop A and desktop B",
+      "to": "Desktop B and laptop A",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "Desktop B"
+      ],
+      "purpose": "Derive session keys and authenticate the server before releasing user-authentication material.",
+      "layers": {
+        "l7": "The SSH client verifies B’s identity before allowing the transfer to continue.",
+        "l6": "Ephemeral key agreement derives keys without sending the shared secret; the host key signs the exchange.",
+        "l5": "The first exchange establishes the SSH session identifier.",
+        "l4": "Key-exchange messages use the already established TCP stream.",
+        "l3": "No additional route or IP address is introduced by encryption.",
+        "l2": "CCMP still protects the radio hop independently of the end-to-end SSH encryption.",
+        "l1": "The same two physical links carry the handshake and later ciphertext."
+      },
+      "wire": "A -> B: SSH_MSG_KEX_ECDH_INIT, client ephemeral public value Q_C\nB -> A: SSH_MSG_KEX_ECDH_REPLY, host public key K_S, server ephemeral Q_S, signature over exchange hash\nA locally: verify signature and compare K_S fingerprint with the independently verified known_hosts entry; abort on mismatch.\nA -> B: SSH_MSG_NEWKEYS\nB -> A: SSH_MSG_NEWKEYS\nEach sender uses the negotiated protection after its NEWKEYS; key values above are symbolic.\nNo private key or derived shared secret is transmitted.",
+      "result": "A now has an encrypted, integrity-protected channel to the verified B; server identity and user identity remain separate checks.",
+      "visibility": "An observer may see the initial public key exchange but cannot read later SSH message contents merely by decrypting the Wi-Fi hop."
+    },
+    {
+      "id": "lf07",
+      "title": "Authenticate learner using A’s authorized key",
+      "from": "Laptop A SSH client",
+      "to": "Desktop B SSH server",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "Desktop B"
+      ],
+      "purpose": "Prove that this client may act as learner on B rather than treating an IP lease as an account login.",
+      "layers": {
+        "l7": "The SSH server checks the learner account, authorized public key and signature.",
+        "l6": "Authentication messages are encoded and encrypted inside the SSH transport.",
+        "l5": "The signature is bound to this SSH session, preventing reuse as a generic login token.",
+        "l4": "All authentication bytes remain in the same TCP connection.",
+        "l3": "A’s .10 source address is connection metadata rather than proof of user identity.",
+        "l2": "The L2 addresses are unchanged by application authentication.",
+        "l1": "The existing radio/cable path carries encrypted authentication records."
+      },
+      "wire": "Endpoint-decoded messages; these fields are encrypted on the LAN:\nA -> B: SSH_MSG_SERVICE_REQUEST, service=ssh-userauth\nB -> A: SSH_MSG_SERVICE_ACCEPT, service=ssh-userauth\nA -> B: SSH_MSG_USERAUTH_REQUEST, user=learner, service=ssh-connection, method=publickey,signature-present=false,algorithm=ssh-ed25519,key=K_A\nB -> A: SSH_MSG_USERAUTH_PK_OK,algorithm=ssh-ed25519,key=K_A\nA -> B: SSH_MSG_USERAUTH_REQUEST, same user/service/key,signature-present=true,signature over session-bound request\nB -> A: SSH_MSG_USERAUTH_SUCCESS\nK_A denotes the already authorized public key; A’s private key remains on A.",
+      "result": "B authorizes this SSH session as learner; this distinct check did not occur during Wi-Fi association, DHCP or ARP.",
+      "visibility": "Ordinary packet inspection sees encrypted SSH traffic, while B’s server logs can record the authenticated account and key."
+    },
+    {
+      "id": "lf08",
+      "title": "Open an SSH channel and request the SFTP subsystem",
+      "from": "Laptop A SSH client",
+      "to": "Desktop B SFTP subsystem",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "Desktop B"
+      ],
+      "purpose": "Attach a file-transfer service to the authenticated connection without opening a separate data port.",
+      "layers": {
+        "l7": "The requested remote service is the preconfigured sftp subsystem.",
+        "l6": "SSH channel messages and SFTP bytes will share the encrypted transport.",
+        "l5": "Local channel IDs, windows and close state multiplex the SFTP session.",
+        "l4": "TCP/22 carries both control messages and file data.",
+        "l3": "No secondary IP flow is needed for SFTP.",
+        "l2": "Unicast frames continue between the same LAN neighbors.",
+        "l1": "Wi-Fi and Ethernet remain the underlying media."
+      },
+      "wire": "Endpoint-decoded SSH messages:\nA -> B: CHANNEL_OPEN type=session,sender-channel=0,window=1048576,max-packet=32768\nB -> A: CHANNEL_OPEN_CONFIRMATION recipient=0,sender-channel=7,window=1048576,max-packet=32768\nA -> B: CHANNEL_REQUEST recipient=7,type=subsystem,want-reply=true,name=sftp\nB -> A: CHANNEL_SUCCESS recipient=0\nA sends channel data to recipient 7; B sends channel data to recipient 0.",
+      "result": "SFTP has a logical channel inside SSH; channel numbers 0 and 7 are neither TCP ports nor separate network connections.",
+      "visibility": "The channel messages are visible to the SSH endpoints, not to an ordinary bridge capture of the encrypted connection."
+    },
+    {
+      "id": "lf09",
+      "title": "Negotiate SFTP version and open the requested file",
+      "from": "Laptop A SFTP client",
+      "to": "Desktop B SFTP server",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "Desktop B"
+      ],
+      "purpose": "Turn the user’s file path into an authorized file handle.",
+      "layers": {
+        "l7": "SFTP negotiates version 3, then asks to open the file for reading.",
+        "l6": "SFTP uses length-framed binary messages and byte strings inside SSH channel data.",
+        "l5": "Request IDs match replies, while the returned opaque handle identifies the open file.",
+        "l4": "TCP supplies ordered bytes without preserving SFTP message boundaries.",
+        "l3": "The packets still travel only between .10 and .20.",
+        "l2": "The bridge transports encrypted payloads and cannot infer the file path from them.",
+        "l1": "Bits traverse B’s Ethernet interface and A’s radio interface."
+      },
+      "wire": "Endpoint-decoded SFTP inside CHANNEL_DATA:\nA -> B, recipient-channel=7: SSH_FXP_INIT version=3\nB -> A, recipient-channel=0: SSH_FXP_VERSION version=3\nA -> B, recipient-channel=7: SSH_FXP_OPEN id=1,path=/home/learner/shared/notes.txt,pflags=0x00000001 (READ),attrs.flags=0\nB -> A, recipient-channel=0: SSH_FXP_HANDLE id=1,handle=H1\nH1 is a readable label for an opaque handle, not a promised literal wire value.",
+      "result": "The file is open only because learner has permission; a TCP ACK would not substitute for the SFTP open result.",
+      "visibility": "The endpoints see the path and handle; network observers see SSH ciphertext, packet sizes and timing."
+    },
+    {
+      "id": "lf10",
+      "title": "Read file bytes using an SFTP request and response",
+      "from": "Laptop A, then desktop B",
+      "to": "Desktop B, then laptop A",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "Desktop B"
+      ],
+      "purpose": "Request bytes from the open file and return them to the requesting client.",
+      "layers": {
+        "l7": "SFTP reads a byte range from the file rather than sending a file as one network packet.",
+        "l6": "The DATA response wraps the requested bytes before SSH adds its own framing and encryption.",
+        "l5": "Request id 2 matches the returned data to the read operation on H1.",
+        "l4": "TCP transports the resulting encrypted stream, possibly across many segments.",
+        "l3": "IPv4 forwards each segment between the same two local endpoints.",
+        "l2": "Each resulting data frame uses the already resolved A/B MACs.",
+        "l1": "The file response crosses B’s cable, the AP bridge and A’s radio link."
+      },
+      "wire": "Endpoint-decoded request:\nA -> B: SSH_FXP_READ id=2,handle=H1,offset=0,len=4096\nEndpoint-decoded successful response for this exact-size example:\nB -> A: SSH_FXP_DATA id=2,data-length=4096,data=the 4096 file bytes\nThe DATA message is inside B -> A SSH CHANNEL_DATA for recipient channel 0.\nSFTP framing, SSH framing, padding and integrity protection add bytes beyond the 4096-byte file content.",
+      "result": "A receives the requested file bytes after protocol parsing and integrity checks; the next steps zoom in on how the underlying stream is delivered.",
+      "visibility": "An observer cannot equate a visible TCP payload length with plaintext file length because it includes encrypted protocol overhead."
+    },
+    {
+      "id": "lf11",
+      "title": "Wrap one response in layers across the bridge",
+      "from": "Desktop B",
+      "to": "Laptop A",
+      "route": [
+        "Desktop B",
+        "LAN switch",
+        "Access point / LAN bridge",
+        "Laptop A"
+      ],
+      "purpose": "Separate application data, transport bytes, IP packets and the different frame headers on each link.",
+      "layers": {
+        "l7": "The application meaning is a response containing bytes of notes.txt.",
+        "l6": "SFTP encoding is protected by SSH encryption end to end between B and A.",
+        "l5": "The SSH channel and SFTP handle retain dialogue state.",
+        "l4": "TCP adds ports, sequence numbers and acknowledgment information to stream portions.",
+        "l3": "An IPv4 header names B as source and A as destination, with protocol number 6.",
+        "l2": "The AP changes Ethernet framing into 802.11 framing while preserving the underlying IP packet.",
+        "l1": "Electrical Ethernet signaling becomes radio modulation on the final hop."
+      },
+      "wire": "Application nesting: file bytes -> SFTP DATA -> SSH CHANNEL_DATA -> protected SSH transport bytes -> TCP -> IPv4.\nOne illustrative B -> A segment:\nIPv4 src=192.168.50.20,dst=192.168.50.10,protocol=6,TTL=64\nTCP src=22,dst=50000,payload=one portion of the SSH byte stream\nB -> AP Ethernet: SA=02:00:00:00:00:0B,DA=02:00:00:00:00:0A,EtherType=0x0800\nAP -> A Wi-Fi: ToDS=0,FromDS=1,Addr1/RA/DA=02:00:00:00:00:0A,Addr2/TA/BSSID=02:00:00:00:00:01,Addr3/SA=02:00:00:00:00:0B\nBridge operation leaves IP src/dst and TTL unchanged; there is no NAT.",
+      "result": "A removes link framing, processes IP/TCP, then SSH and SFTP to recover the file bytes; L5/L6 functions do not add obligatory standalone OSI headers.",
+      "visibility": "The AP can inspect decrypted Wi-Fi payloads such as IP/TCP metadata, yet SSH continues to hide file contents from the AP."
+    },
+    {
+      "id": "lf12",
+      "title": "Split 4,096 stream bytes and read the ACKs",
+      "from": "Desktop B TCP sender",
+      "to": "Laptop A TCP receiver",
+      "route": [
+        "Desktop B",
+        "LAN switch",
+        "Access point / LAN bridge",
+        "Laptop A"
+      ],
+      "purpose": "Calculate segmentation without confusing file length, SSH records and TCP payload length.",
+      "layers": {
+        "l7": "This is a 4,096-byte excerpt of encrypted stream, not a claim that the whole 4,096-byte file costs only that much on the network.",
+        "l6": "SSH record boundaries and TCP segment boundaries need not coincide.",
+        "l5": "The same established SSH/SFTP session spans all three segments.",
+        "l4": "With 20-byte IPv4 and TCP headers, 1500 - 20 - 20 = 1460 payload bytes per full segment.",
+        "l3": "The three illustrated IPv4 lengths are 1500, 1500 and 1216 bytes.",
+        "l2": "Link headers, CCMP overhead and radio ACKs are additional to the IP MTU calculation.",
+        "l1": "Actual hardware offloads can make an endpoint capture display different apparent segment sizes."
+      },
+      "wire": "Independent numeric zoom after setup bytes: B next Seq=10001; A next Seq=20001; both windows permit these sends.\nAll B -> A tuples: 192.168.50.20:22 -> 192.168.50.10:50000; ACK flag set, Ack=20001.\nB -> A: Seq=10001,Len=1460; A -> B: Seq=20001,Ack=11461,Len=0,ACK\nB -> A: Seq=11461,Len=1460; A -> B: Seq=20001,Ack=12921,Len=0,ACK\nB -> A: Seq=12921,Len=1176; A -> B: Seq=20001,Ack=14097,Len=0,ACK\n1460 + 1460 + 1176 = 4096; 10001 + 4096 = 14097.\nThis simple illustration ACKs every segment; real receivers can use delayed or cumulative ACKs.",
+      "result": "Ack=14097 confirms receipt of every preceding stream byte in this window, not that the file was saved to disk or accepted by the application.",
+      "visibility": "IP/TCP fields are visible after link decryption; the numeric window is illustrative rather than reconstructed from the earlier symbolic SSH record lengths."
+    },
+    {
+      "id": "lf13",
+      "title": "Recover if the middle segment is lost",
+      "from": "Desktop B and laptop A",
+      "to": "Laptop A and desktop B",
+      "route": [
+        "Desktop B",
+        "LAN switch",
+        "Access point / LAN bridge",
+        "Laptop A"
+      ],
+      "purpose": "Show why missing data changes acknowledgment behavior without creating duplicate file bytes.",
+      "layers": {
+        "l7": "SFTP cannot consume later data past a missing portion of the ordered TCP stream.",
+        "l6": "SSH parsing waits for complete ordered transport bytes.",
+        "l5": "The existing session continues if the missing segment is recovered.",
+        "l4": "A cumulative ACK stays at the first missing byte until retransmission fills the gap.",
+        "l3": "Loss may occur anywhere along the local packet path.",
+        "l2": "Wi-Fi link retries can repair some losses before TCP sees them, but they are distinct mechanisms.",
+        "l1": "Interference or other link problems can delay delivery without changing the application’s byte order."
+      },
+      "wire": "Alternative to the successful previous step; same ports and sequence window, no SACK options.\nB -> A: Seq=10001,Len=1460 arrives; A -> B: Seq=20001,Ack=11461,Len=0,ACK\nB -> A: Seq=11461,Len=1460 is lost\nB -> A: Seq=12921,Len=1176 arrives out of order; A -> B: Seq=20001,Ack=11461,Len=0,ACK\nAfter the retransmission timeout in this small example:\nB -> A: Seq=11461,Len=1460,Ack=20001,ACK is retransmitted\nA -> B: Seq=20001,Ack=14097,Len=0,ACK after filling the gap\nA delivers one ordered copy of the bytes; this example does not claim enough duplicate ACKs for fast retransmit.",
+      "result": "Retransmission restores the complete stream; a repeated packet in a capture does not imply that SFTP appended the same file bytes twice.",
+      "visibility": "The packet observer can diagnose the repeated sequence range and stalled cumulative ACK without decrypting the file."
+    },
+    {
+      "id": "lf14",
+      "title": "Reach EOF and close the file and SSH channel",
+      "from": "Laptop A and desktop B",
+      "to": "Desktop B and laptop A",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "Desktop B"
+      ],
+      "purpose": "Finish the file operation, then close the SSH channel when the user quits the SFTP session.",
+      "layers": {
+        "l7": "SFTP confirms end of file and closes the open handle.",
+        "l6": "Status responses and channel-control messages remain SSH-encrypted.",
+        "l5": "The file handle and SSH channel are closed separately from the TCP connection.",
+        "l4": "The same TCP stream carries these final application/control bytes.",
+        "l3": "Addresses remain local throughout the close exchange.",
+        "l2": "No broadcast or fresh ARP is needed while the neighbor entry remains valid.",
+        "l1": "The final messages use the same cable and radio path."
+      },
+      "wire": "Endpoint-decoded SFTP messages:\nA -> B: SSH_FXP_READ id=3,handle=H1,offset=4096,len=4096\nB -> A: SSH_FXP_STATUS id=3,code=1 (SSH_FX_EOF)\nA -> B: SSH_FXP_CLOSE id=4,handle=H1\nB -> A: SSH_FXP_STATUS id=4,code=0 (SSH_FX_OK)\nIllustrative SSH channel shutdown:\nA -> B: CHANNEL_EOF recipient=7\nB -> A: CHANNEL_EOF recipient=0\nA -> B: CHANNEL_CLOSE recipient=7\nB -> A: CHANNEL_CLOSE recipient=0",
+      "result": "The client has received all 4,096 file bytes and closed the remote handle; local write errors must still be reported by the application rather than inferred from TCP ACKs.",
+      "visibility": "The endpoints can inspect EOF and status codes; a network observer sees only the sizes and timing of encrypted close traffic."
+    },
+    {
+      "id": "lf15",
+      "title": "Close TCP and keep the identities distinct",
+      "from": "Laptop A and desktop B",
+      "to": "Desktop B and laptop A",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "Desktop B"
+      ],
+      "purpose": "End the reliable byte stream after the application session has completed.",
+      "layers": {
+        "l7": "The SFTP client reports completion after handling its local file operation.",
+        "l6": "No new representation format is needed to finish the transport.",
+        "l5": "The SSH/SFTP session is over even though ARP entries and DHCP leases can remain valid.",
+        "l4": "A four-message FIN/ACK example closes both TCP directions and the active closer enters TIME-WAIT.",
+        "l3": "The same local IP pair is used for teardown.",
+        "l2": "A/B MACs still carry the final unicast frames through the AP bridge.",
+        "l1": "The Wi-Fi association and Ethernet link remain available for later applications."
+      },
+      "wire": "Let u and v be A’s and B’s next sequence numbers after all previous SSH bytes; these symbols avoid inventing undisplayed record lengths.\nA .10:50000 -> B .20:22: FIN,ACK,Seq=u,Ack=v,Len=0\nB .20:22 -> A .10:50000: ACK,Seq=v,Ack=u+1,Len=0\nB .20:22 -> A .10:50000: FIN,ACK,Seq=v,Ack=u+1,Len=0\nA .10:50000 -> B .20:22: ACK,Seq=u+1,Ack=v+1,Len=0\nEach FIN consumes one sequence number; actual stacks can combine close acknowledgments differently.",
+      "result": "The file moved directly between A and B across a bridge; C, the ISP, Slack and a mail provider were not file-transfer endpoints.",
+      "visibility": "A local capture can show transport closure, but application success still comes from the SFTP client and its file-operation results."
+    }
+  ],
+  "takeaways": [
+    "For B in A’s /24 subnet, A resolves B’s MAC directly; the AP’s radio address is an intermediate receiver/transmitter rather than the IP gateway for this flow.",
+    "SFTP uses one authenticated SSH connection on TCP/22; it does not open a separate FTP-style data connection.",
+    "Wi-Fi admission, a DHCP lease, a correct ARP mapping, a verified SSH host key and an authenticated user are different checks with different trust meanings.",
+    "File bytes, SFTP messages, SSH records, TCP segments, IP packets and Wi-Fi/Ethernet frames are different units, so one file does not equal one packet.",
+    "A 4,096-byte TCP-stream excerpt can be illustrated as 1,460 + 1,460 + 1,176 payload bytes under the stated MTU/header assumptions; real SSH file transfer includes additional bytes.",
+    "TCP ACKs confirm stream delivery to the receiving TCP stack; SFTP status and local file results describe the application operation.",
+    "The AP can bridge and re-encrypt the Wi-Fi hop while the end-to-end SSH encryption continues to protect file contents; local routing does not require internet access or NAT."
+  ],
+  "sources": [
+    {
+      "title": "RFC 826 — resolving a local IPv4 neighbor to an Ethernet address",
+      "url": "https://www.rfc-editor.org/rfc/rfc826.html"
+    },
+    {
+      "title": "IEEE 802.11 MAC tutorial — historical primary explanation of receiver/transmitter and source/destination roles",
+      "url": "https://grouper.ieee.org/groups/802/11/Tutorial/MAC.pdf"
+    },
+    {
+      "title": "RFC 9293 — TCP handshake, sequence numbers, MSS, retransmission and close",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+    },
+    {
+      "title": "RFC 4251 — SSH architecture separates transport, authentication and channels",
+      "url": "https://www.rfc-editor.org/rfc/rfc4251.html"
+    },
+    {
+      "title": "RFC 4253 — SSH identification, algorithm negotiation and NEWKEYS",
+      "url": "https://www.rfc-editor.org/rfc/rfc4253.html"
+    },
+    {
+      "title": "RFC 8731 — Curve25519 SSH key agreement",
+      "url": "https://www.rfc-editor.org/rfc/rfc8731.html"
+    },
+    {
+      "title": "RFC 5656 — SSH key-exchange messages and signed server reply",
+      "url": "https://www.rfc-editor.org/rfc/rfc5656.html"
+    },
+    {
+      "title": "RFC 8709 — Ed25519 SSH public-key algorithm",
+      "url": "https://www.rfc-editor.org/rfc/rfc8709.html"
+    },
+    {
+      "title": "RFC 4252 — public-key user authentication and session-bound signatures",
+      "url": "https://www.rfc-editor.org/rfc/rfc4252.html"
+    },
+    {
+      "title": "RFC 4254 — SSH channels, subsystem requests and channel close",
+      "url": "https://www.rfc-editor.org/rfc/rfc4254.html"
+    },
+    {
+      "title": "OpenSSH sftp manual — encrypted SSH file transfer and command syntax",
+      "url": "https://man.openbsd.org/sftp"
+    },
+    {
+      "title": "OpenSSH sshd manual — server authentication and authorized keys",
+      "url": "https://man.openbsd.org/sshd"
+    },
+    {
+      "title": "Historical SFTP version-3 Internet-Draft — message layouts, not a published RFC",
+      "url": "https://www.ietf.org/archive/id/draft-ietf-secsh-filexfer-02.txt"
+    },
+    {
+      "title": "OpenSSH protocol notes — implementation extensions to SFTP",
+      "url": "https://github.com/openssh/openssh-portable/blob/master/PROTOCOL"
+    }
+  ],
+  "terms": [
+    {
+      "term": "Port",
+      "definition": "A TCP or UDP number used with addresses and protocol to identify an endpoint for a connection or datagram flow.",
+      "example": "A’s TCP source port 50000 connects to B’s TCP port 22; neither number is a physical switch socket."
+    },
+    {
+      "term": "TCP three-way handshake",
+      "definition": "The SYN, SYN-ACK and ACK exchange that establishes a TCP connection and its two sequence spaces.",
+      "example": "A sends SYN Seq=1000; B acknowledges 1001, and A acknowledges B’s SYN Seq=7000 with Ack=7001."
+    },
+    {
+      "term": "MTU",
+      "definition": "Maximum Transmission Unit: the largest IP packet allowed by the illustrated link/path before another mechanism is needed.",
+      "example": "A 1,500-byte IP MTU includes the IPv4 header and TCP header, but excludes the surrounding Ethernet/Wi-Fi headers."
+    },
+    {
+      "term": "MSS",
+      "definition": "Maximum Segment Size: the TCP payload limit advertised by an endpoint, excluding IP and TCP headers.",
+      "example": "With a 1,500-byte MTU and 20-byte IPv4 plus 20-byte TCP data headers, a full segment carries 1,460 bytes."
+    },
+    {
+      "term": "Sequence number and cumulative ACK",
+      "definition": "A TCP sequence number locates stream bytes; a cumulative ACK names the next byte expected in order.",
+      "example": "Seq=10001 with Len=1460 covers bytes through 11460, so the receiver replies Ack=11461."
+    },
+    {
+      "term": "SSH",
+      "definition": "Secure Shell combines a protected transport, server authentication, user authentication and channels for services.",
+      "example": "The file journey negotiates keys, verifies B’s host key, authenticates learner and then opens the sftp subsystem on the same TCP/22 connection."
+    },
+    {
+      "term": "SFTP",
+      "definition": "SSH File Transfer Protocol performs file operations through a secure channel; this example uses the OpenSSH version-3 baseline inside SSH.",
+      "example": "READ id=2 requests 4,096 bytes from handle H1, and DATA id=2 returns them; SFTP is distinct from FTP over TLS."
+    },
+    {
+      "term": "SSH host key",
+      "definition": "The server’s long-term public-key identity, verified separately from the client user’s authorized key.",
+      "example": "A compares B’s signed host key with an independently verified known_hosts fingerprint and stops if it does not match."
+    },
+    {
+      "term": "SSH channel",
+      "definition": "A logical flow multiplexed inside an SSH connection, with its own IDs, flow control and close state.",
+      "example": "A’s channel 0 corresponds to B’s channel 7; those values are not TCP ports and do not create a second connection."
+    }
+  ],
+  "referenceRows": [
+    {
+      "group": "SSH architecture and transport",
+      "rfcs": [
+        {
+          "number": 4251,
+          "url": "https://www.rfc-editor.org/rfc/rfc4251.html"
+        },
+        {
+          "number": 4253,
+          "url": "https://www.rfc-editor.org/rfc/rfc4253.html"
+        }
+      ],
+      "meaning": "SSH separates protected transport and server authentication from user authentication and higher-level channels.",
+      "example": "After the version exchange and key negotiation, each endpoint sends NEWKEYS before protecting subsequent messages."
+    },
+    {
+      "group": "SSH user authentication",
+      "rfcs": [
+        {
+          "number": 4252,
+          "url": "https://www.rfc-editor.org/rfc/rfc4252.html"
+        }
+      ],
+      "meaning": "Public-key authentication proves control of an authorized private key using a signature bound to the SSH session.",
+      "example": "A authenticates as learner with a signed request; the private key stays on A and DHCP’s .10 lease proves no account identity."
+    },
+    {
+      "group": "SSH channels and subsystems",
+      "rfcs": [
+        {
+          "number": 4254,
+          "url": "https://www.rfc-editor.org/rfc/rfc4254.html"
+        }
+      ],
+      "meaning": "Authenticated SSH connections multiplex channels that can request services such as the sftp subsystem.",
+      "example": "A opens a session channel, requests subsystem sftp and sends both file-control messages and data within TCP/22."
+    },
+    {
+      "group": "SSH key agreement",
+      "rfcs": [
+        {
+          "number": 5656,
+          "url": "https://www.rfc-editor.org/rfc/rfc5656.html"
+        },
+        {
+          "number": 8731,
+          "url": "https://www.rfc-editor.org/rfc/rfc8731.html"
+        }
+      ],
+      "meaning": "The SSH ECDH-style exchange carries ephemeral public values and a signed server reply; RFC 8731 defines Curve25519 and Curve448 method names.",
+      "example": "The example selects curve25519-sha256, exchanging Q_C and Q_S while keeping the derived shared secret off the wire."
+    },
+    {
+      "group": "SSH Ed25519 keys",
+      "rfcs": [
+        {
+          "number": 8709,
+          "url": "https://www.rfc-editor.org/rfc/rfc8709.html"
+        }
+      ],
+      "meaning": "The ssh-ed25519 algorithm identifies an Ed25519 public-key/signature format used by SSH.",
+      "example": "B signs the key exchange with its host key; A separately uses its authorized user key to authenticate learner."
+    }
+  ]
+}

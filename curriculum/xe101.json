@@ -1,5 +1,6 @@
 {
   "code": "XE101",
+  "packetJourneys": true,
   "level": 1,
   "title": "Intro to Cyber",
   "filename": "cyber-xe101.html",

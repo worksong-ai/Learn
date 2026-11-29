@@ -1,0 +1,457 @@
+{
+  "id": "home-bootstrap",
+  "title": "A new home network: from radio and cable to usable addresses",
+  "summary": "Watch a laptop, desktop and phone join one LAN, obtain separate DHCP leases and check for duplicate addresses before any file, chat or email session begins.",
+  "assumptions": [
+    "This fictional IPv4 home has one LAN, 192.168.50.0/24: laptop A will receive 192.168.50.10, wired desktop B .20 and Wi-Fi phone C .30.",
+    "MAC addresses are A=02:00:00:00:00:0A, B=02:00:00:00:00:0B and C=02:00:00:00:00:0C; they are illustrative locally administered addresses.",
+    "The combined router/AP is preconfigured as 192.168.50.1, DHCP server and DNS resolver; its LAN MAC and Wi-Fi BSSID both use 02:00:00:00:00:01 in this simplified example, although real interfaces can have different MACs.",
+    "The hypothetical WAN address 198.51.100.10 belongs to RFC 5737 documentation space; it is not a real public service and is unused throughout this local bootstrap.",
+    "SSID HomeLab uses WPA2-Personal with AES-CCMP, a passphrase already provisioned on A and C, and no client isolation; this specific association flow is not a universal WPA3 or enterprise Wi-Fi flow.",
+    "DHCP leases and ARP/DNS caches begin empty; one DHCP server offers the stated addresses, clients request broadcast replies, and no relay or competing server is present.",
+    "For a concrete conflict-detection path, each client follows RFC 5227 with three ARP probes and two announcements; actual client implementations and timing can differ.",
+    "These are illustrative message fields, not a recorded capture; DHCP/ARP views are Ethernet-like endpoint or bridge views after Wi-Fi decryption, with radio addresses shown separately where useful.",
+    "All seven OSI labels are a teaching map: L5/L6 describe session and representation functions when present, not two obligatory extra headers; ordinary Wi-Fi acknowledgments and unrelated background traffic are omitted.",
+    "Clients are shown one at a time for readability; their independent link setup and DHCP exchanges can overlap in a real home."
+  ],
+  "steps": [
+    {
+      "id": "hb01",
+      "title": "Find a radio network and bring up the wired link",
+      "from": "Access point and desktop B",
+      "to": "Laptop A, phone C and LAN switch",
+      "route": [
+        "Access point",
+        "Laptop A / phone C",
+        "Desktop B",
+        "LAN switch"
+      ],
+      "purpose": "Establish physical reachability before assuming that any client already has an IP address.",
+      "layers": {
+        "l7": "No file, chat or email application is communicating yet.",
+        "l6": "There is no application encoding or encryption context to inspect.",
+        "l5": "No application session has been opened.",
+        "l4": "No TCP or UDP ports occur in a beacon or Ethernet link negotiation.",
+        "l3": "A, B and C still have no configured IPv4 address.",
+        "l2": "The AP advertises its SSID, BSSID and security capabilities; B brings up an Ethernet link.",
+        "l1": "Radio symbols carry beacons, while electrical signaling establishes B’s full-duplex wired link."
+      },
+      "wire": "Illustrative management/link view:\nAP -> radio listeners: Beacon, DA=FF:FF:FF:FF:FF:FF, SA/BSSID=02:00:00:00:00:01\n  SSID=HomeLab; RSN offers WPA2-PSK with AES-CCMP\nB PHY <-> switch PHY: Ethernet auto-negotiation, then link up\n  These physical link signals have no source/destination IP or TCP/UDP port.",
+      "result": "A and C can select HomeLab, and B has a usable cable link; none of these events assigns a client IP or logs a person into a service.",
+      "visibility": "A radio monitor can see the beacon; a normal endpoint IP capture usually does not include PHY negotiation or Wi-Fi management frames."
+    },
+    {
+      "id": "hb02",
+      "title": "Associate laptop A with the access point",
+      "from": "Laptop A",
+      "to": "Access point",
+      "route": [
+        "Laptop A",
+        "Access point"
+      ],
+      "purpose": "Create the 802.11 association required before the WPA2 key exchange.",
+      "layers": {
+        "l7": "The connection manager selects HomeLab rather than contacting an internet service.",
+        "l6": "The RSN information element describes the chosen WPA2-PSK/CCMP capabilities.",
+        "l5": "The association is link state, not an application login session.",
+        "l4": "These management frames contain no transport ports.",
+        "l3": "No IPv4 packet or DHCP lease is needed for this exchange.",
+        "l2": "Open System authentication precedes an Association Request and successful Association Response.",
+        "l1": "A and the AP exchange management frames over the shared radio channel."
+      },
+      "wire": "All four are 802.11 management frames: ToDS=0, FromDS=0, BSSID=02:00:00:00:00:01.\nA -> AP: DA=02:00:00:00:00:01, SA=02:00:00:00:00:0A; Authentication algorithm=0, transaction=1\nAP -> A: DA=02:00:00:00:00:0A, SA=02:00:00:00:00:01; Authentication algorithm=0, transaction=2, status=0\nA -> AP: DA=02:00:00:00:00:01, SA=02:00:00:00:00:0A; Association Request, SSID=HomeLab, RSN=PSK/CCMP\nAP -> A: DA=02:00:00:00:00:0A, SA=02:00:00:00:00:01; Association Response, status=0, illustrative AID=1",
+      "result": "A is associated, but the shared Wi-Fi secret has not been validated by these Open System messages; ordinary protected data follows the next step.",
+      "visibility": "The misleading word authentication here does not mean that a named user has signed in; management details require a radio or AP-level view."
+    },
+    {
+      "id": "hb03",
+      "title": "Derive A’s Wi-Fi keys in four messages",
+      "from": "Access point and laptop A",
+      "to": "Laptop A and access point",
+      "route": [
+        "Access point",
+        "Laptop A"
+      ],
+      "purpose": "Confirm possession of the preconfigured WPA2 secret and establish per-link data protection.",
+      "layers": {
+        "l7": "No DHCP or user application payload is being exchanged.",
+        "l6": "Cryptographic key derivation occurs here, but WPA2 protection belongs to L2 rather than an extra L6 header.",
+        "l5": "A fresh link security association is established independently of later SSH or web sessions.",
+        "l4": "EAPOL-Key uses no TCP or UDP port.",
+        "l3": "These frames carry no IPv4 header.",
+        "l2": "Four EAPOL-Key messages derive the pairwise key and deliver a protected group key.",
+        "l1": "Unicast radio frames carry the exchange between A and the AP."
+      },
+      "wire": "Logical EAPOL EtherType=0x888E; nonce/key names below are symbolic, not real key values.\nM1 AP(02:00:00:00:00:01) -> A(02:00:00:00:00:0A): ANonce, replay-counter=r\nM2 A(02:00:00:00:00:0A) -> AP(02:00:00:00:00:01): SNonce, replay-counter=r, MIC\nM3 AP(02:00:00:00:00:01) -> A(02:00:00:00:00:0A): ANonce, replay-counter=r+1, MIC, install indication, encrypted GTK\nM4 A(02:00:00:00:00:0A) -> AP(02:00:00:00:00:01): replay-counter=r+1, MIC, confirmation\nBoth derive PTK from the shared PMK, both nonces and both MAC addresses; the passphrase itself is not transmitted.",
+      "result": "Protected Wi-Fi data can now flow: A’s uplink uses its pairwise key, while AP broadcast downlinks use the group key; this still does not identify an individual user.",
+      "visibility": "An over-air observer sees frame metadata and the handshake; ordinary CCMP-protected payloads require appropriate decryption context."
+    },
+    {
+      "id": "hb04",
+      "title": "A broadcasts DHCPDISCOVER without an address",
+      "from": "Laptop A",
+      "to": "Local DHCP server",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "DHCP server"
+      ],
+      "purpose": "Ask for configuration using broadcasts because A has neither a lease nor a server address yet.",
+      "layers": {
+        "l7": "DHCP message type 1 asks a server to offer an address.",
+        "l6": "DHCP encodes typed options inside its BOOTP-format message.",
+        "l5": "The transaction ID correlates this discovery with later replies.",
+        "l4": "UDP source port 68 targets server port 67.",
+        "l3": "IPv4 source 0.0.0.0 targets limited broadcast 255.255.255.255.",
+        "l2": "The LAN destination is broadcast even though A’s immediate radio receiver is the AP.",
+        "l1": "A sends radio symbols; the AP bridges the decoded broadcast onto the LAN."
+      },
+      "wire": "A -> LAN broadcast: Ethernet-view SA=02:00:00:00:00:0A, DA=FF:FF:FF:FF:FF:FF\nIPv4 0.0.0.0 -> 255.255.255.255; UDP 68 -> 67\nDHCPDISCOVER: op=1, htype=1, hlen=6, xid=0xA0000001, flags=0x8000\nciaddr=0.0.0.0; yiaddr=0.0.0.0; giaddr=0.0.0.0; chaddr=02:00:00:00:00:0A\nOption 53=1; Option 61=01:02:00:00:00:00:0A; request options 1,3,6,51\nRadio uplink: ToDS=1, FromDS=0, Addr1/RA=02:00:00:00:00:01, Addr2/SA=02:00:00:00:00:0A, Addr3/DA=FF:FF:FF:FF:FF:FF",
+      "result": "The server receives A’s request; no ARP lookup of the gateway was required to send this initial broadcast.",
+      "visibility": "At the decrypted bridge, the DHCP fields are readable; the over-air data body is protected by CCMP."
+    },
+    {
+      "id": "hb05",
+      "title": "The server offers 192.168.50.10 to A",
+      "from": "DHCP server",
+      "to": "Laptop A via LAN broadcast",
+      "route": [
+        "DHCP server",
+        "LAN bridge / access point",
+        "Laptop A"
+      ],
+      "purpose": "Propose an address and configuration while allowing the unconfigured client to receive the reply.",
+      "layers": {
+        "l7": "DHCPOFFER proposes a lease rather than completing the allocation.",
+        "l6": "Options encode the mask, router, DNS resolver and lease duration.",
+        "l5": "The reply repeats A’s transaction ID and client hardware address.",
+        "l4": "UDP server port 67 replies to client port 68.",
+        "l3": "Source 192.168.50.1 targets 255.255.255.255 because the client requested broadcasts.",
+        "l2": "The Ethernet-like destination is broadcast because A requested broadcast delivery. The server already knows A’s hardware address from DHCP chaddr; knowing that address does not require A to accept an IPv4 unicast reply before configuration.",
+        "l1": "The AP transmits a protected broadcast frame over the radio."
+      },
+      "wire": "Server -> LAN broadcast: SA=02:00:00:00:00:01, DA=FF:FF:FF:FF:FF:FF\nIPv4 192.168.50.1 -> 255.255.255.255; UDP 67 -> 68\nDHCPOFFER: op=2, xid=0xA0000001, flags=0x8000, chaddr=02:00:00:00:00:0A\nciaddr=0.0.0.0; yiaddr=192.168.50.10; giaddr=0.0.0.0\nOptions: 53=2, 54=192.168.50.1, 1=255.255.255.0, 3=192.168.50.1, 6=192.168.50.1, 51=86400 seconds",
+      "result": "A learns the proposal; yiaddr is the offered address, while Option 54 identifies the server and Option 6 merely names the future DNS resolver.",
+      "visibility": "Other clients can encounter the broadcast but must not adopt A’s offer; DHCP transaction identity is not user authentication."
+    },
+    {
+      "id": "hb06",
+      "title": "A selects the offered address with DHCPREQUEST",
+      "from": "Laptop A",
+      "to": "Local DHCP server and any listening servers",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "DHCP server"
+      ],
+      "purpose": "Announce which offer A accepts without using the proposed address prematurely.",
+      "layers": {
+        "l7": "DHCPREQUEST selects the offered address and server.",
+        "l6": "Requested-address and server-identifier options remove ambiguity between possible offers.",
+        "l5": "A remains in the same DHCP transaction while waiting for an acknowledgment.",
+        "l4": "UDP 68 -> 67 continues without a TCP connection.",
+        "l3": "The source is still 0.0.0.0 and the destination remains 255.255.255.255.",
+        "l2": "The request is a LAN broadcast forwarded by the AP bridge.",
+        "l1": "The uplink traverses A’s existing protected Wi-Fi link."
+      },
+      "wire": "A -> LAN broadcast: SA=02:00:00:00:00:0A, DA=FF:FF:FF:FF:FF:FF\nIPv4 0.0.0.0 -> 255.255.255.255; UDP 68 -> 67\nDHCPREQUEST: op=1, xid=0xA0000001, flags=0x8000, chaddr=02:00:00:00:00:0A\nciaddr=0.0.0.0; yiaddr=0.0.0.0; giaddr=0.0.0.0\nOptions: 53=3, 50=192.168.50.10, 54=192.168.50.1, 61=01:02:00:00:00:00:0A",
+      "result": "The chosen server can commit the lease; an address in Option 50 is not yet a claim that A has safely configured it.",
+      "visibility": "The DHCP server sees client identifiers and requested settings, not a Slack, mail or SSH account login."
+    },
+    {
+      "id": "hb07",
+      "title": "DHCPACK delivers the committed configuration",
+      "from": "DHCP server",
+      "to": "Laptop A",
+      "route": [
+        "DHCP server",
+        "LAN bridge / access point",
+        "Laptop A"
+      ],
+      "purpose": "Accept the selected configuration, then check that the address is not already in use.",
+      "layers": {
+        "l7": "DHCPACK confirms the lease and accepted network settings.",
+        "l6": "The same option numbers now carry the committed configuration.",
+        "l5": "The client records lease timers and leaves address selection after acceptance.",
+        "l4": "UDP 67 -> 68 delivers the acknowledgment without TCP reliability.",
+        "l3": "The server still broadcasts this reply for the selected pre-IP teaching path.",
+        "l2": "The AP bridges the broadcast; no routed WAN packet or NAT operation is involved.",
+        "l1": "The response reaches A over its established Wi-Fi link."
+      },
+      "wire": "Server -> LAN broadcast: SA=02:00:00:00:00:01, DA=FF:FF:FF:FF:FF:FF\nIPv4 192.168.50.1 -> 255.255.255.255; UDP 67 -> 68\nDHCPACK: op=2, xid=0xA0000001, flags=0x8000, chaddr=02:00:00:00:00:0A\nciaddr=0.0.0.0; yiaddr=192.168.50.10; giaddr=0.0.0.0\nOptions: 53=5, 54=192.168.50.1, 1=255.255.255.0, 3=192.168.50.1, 6=192.168.50.1, 51=86400 seconds",
+      "result": "A has a valid lease proposal to activate after conflict checks; receiving a DNS-server address has not resolved any website name.",
+      "visibility": "The DHCP lease database records a client/address relationship; it is neither an ARP cache nor proof of who is operating the device."
+    },
+    {
+      "id": "hb08",
+      "title": "A probes, then announces its address",
+      "from": "Laptop A",
+      "to": "Other devices on the LAN",
+      "route": [
+        "Laptop A",
+        "Access point / LAN bridge",
+        "LAN peers"
+      ],
+      "purpose": "Avoid activating an address that another local device is already using.",
+      "layers": {
+        "l7": "No user application runs; the address-configuration agent handles a detected conflict.",
+        "l6": "There is no application representation layer in these ARP messages.",
+        "l5": "Probe timing and conflict state belong to address configuration, not a login session.",
+        "l4": "ARP has no TCP/UDP ports.",
+        "l3": "ARP names IPv4 addresses but is not encapsulated in an IPv4 packet.",
+        "l2": "Broadcast ARP Requests use zero sender IP while probing and the assigned IP while announcing.",
+        "l1": "Wi-Fi carries A’s broadcasts to the AP, which distributes them over the LAN."
+      },
+      "wire": "Every ARP below: Ethernet SA=02:00:00:00:00:0A, DA=FF:FF:FF:FF:FF:FF, EtherType=0x0806, op=1, SHA=02:00:00:00:00:0A, THA=00:00:00:00:00:00.\nA -> LAN, probe 1: SPA=0.0.0.0, TPA=192.168.50.10\nA -> LAN, probe 2: SPA=0.0.0.0, TPA=192.168.50.10\nA -> LAN, probe 3: SPA=0.0.0.0, TPA=192.168.50.10\nNo conflict observed; after the required waiting interval:\nA -> LAN, announcement 1: SPA=192.168.50.10, TPA=192.168.50.10\nA -> LAN, announcement 2: SPA=192.168.50.10, TPA=192.168.50.10\nAlternative if a different MAC claims .10: A -> broadcast DHCPDECLINE, 0.0.0.0:68 -> 255.255.255.255:67, op=1, xid=0xA0000002, flags=0, ciaddr=0.0.0.0, chaddr=02:00:00:00:00:0A, options 53=4,50=192.168.50.10,54=192.168.50.1,61=01:02:00:00:00:00:0A.",
+      "result": "In the successful branch A activates .10/24; on conflict it declines the address and restarts allocation after the prescribed delay instead of continuing as a duplicate.",
+      "visibility": "RFC 5227 uses randomized probe timing and two announcements; silence supports proceeding but does not cryptographically prove uniqueness or ownership."
+    },
+    {
+      "id": "hb09",
+      "title": "B obtains its own lease over Ethernet",
+      "from": "Desktop B",
+      "to": "DHCP server",
+      "route": [
+        "Desktop B",
+        "LAN switch",
+        "DHCP server"
+      ],
+      "purpose": "Repeat address allocation for the wired desktop rather than inheriting A’s lease.",
+      "layers": {
+        "l7": "B performs its own Discover, Offer, Request and ACK exchange.",
+        "l6": "The server returns /24, gateway and resolver options with B’s proposed .20 address.",
+        "l5": "A distinct transaction ID separates B’s exchange from A’s.",
+        "l4": "Clients use UDP 68 -> 67 and the server replies 67 -> 68.",
+        "l3": "B uses source 0.0.0.0 until configured and requests broadcast replies.",
+        "l2": "B’s Ethernet frames use its own MAC and the LAN broadcast destination.",
+        "l1": "The complete exchange crosses B’s copper link, with no Wi-Fi association on B."
+      },
+      "wire": "All four messages: Ethernet DA=FF:FF:FF:FF:FF:FF, flags=0x8000, xid=0xB0000001, chaddr=02:00:00:00:00:0B, ciaddr=0.0.0.0, giaddr=0.0.0.0.\nB -> server: SA=02:00:00:00:00:0B; 0.0.0.0:68 -> 255.255.255.255:67; DISCOVER op=1, yiaddr=0.0.0.0, options 53=1,61=01:02:00:00:00:00:0B\nServer -> B: SA=02:00:00:00:00:01; 192.168.50.1:67 -> 255.255.255.255:68; OFFER op=2, yiaddr=192.168.50.20, options 53=2,54=192.168.50.1\nB -> server: SA=02:00:00:00:00:0B; 0.0.0.0:68 -> 255.255.255.255:67; REQUEST op=1, yiaddr=0.0.0.0, options 53=3,50=192.168.50.20,54=192.168.50.1,61=01:02:00:00:00:00:0B\nServer -> B: SA=02:00:00:00:00:01; 192.168.50.1:67 -> 255.255.255.255:68; ACK op=2, yiaddr=192.168.50.20, options 53=5,54=192.168.50.1\nBoth OFFER and ACK also include options 1=255.255.255.0,3=192.168.50.1,6=192.168.50.1,51=86400 seconds.",
+      "result": "B receives .20/24 and the same gateway/resolver as A, but it still needs its own conflict check.",
+      "visibility": "A switch or endpoint capture can show these broadcast messages; no Wi-Fi password or user account is involved in B’s wired DHCP exchange."
+    },
+    {
+      "id": "hb10",
+      "title": "B checks and announces 192.168.50.20",
+      "from": "Desktop B",
+      "to": "Other devices on the LAN",
+      "route": [
+        "Desktop B",
+        "LAN switch / access point",
+        "LAN peers"
+      ],
+      "purpose": "Confirm B can use the offered address without conflicting with another host.",
+      "layers": {
+        "l7": "The address-configuration agent can now activate B’s local interface.",
+        "l6": "No application payload or presentation encoding is present.",
+        "l5": "B maintains its own conflict-detection state.",
+        "l4": "No transport ports exist in these ARP frames.",
+        "l3": "The proposed address is .20, distinct from A’s .10.",
+        "l2": "The same probe/announcement mechanism works over Ethernet as over bridged Wi-Fi.",
+        "l1": "Electrical frames reach the switch, which can forward broadcasts to the AP."
+      },
+      "wire": "Every ARP: SA=02:00:00:00:00:0B, DA=FF:FF:FF:FF:FF:FF, EtherType=0x0806, op=1, SHA=02:00:00:00:00:0B, THA=00:00:00:00:00:00.\nB -> LAN, probe 1: SPA=0.0.0.0, TPA=192.168.50.20\nB -> LAN, probe 2: SPA=0.0.0.0, TPA=192.168.50.20\nB -> LAN, probe 3: SPA=0.0.0.0, TPA=192.168.50.20\nAfter no conflict and the waiting interval:\nB -> LAN, announcement 1: SPA=192.168.50.20, TPA=192.168.50.20\nB -> LAN, announcement 2: SPA=192.168.50.20, TPA=192.168.50.20",
+      "result": "B activates .20/24; the router’s lease list does not automatically install every peer’s MAC in A’s ARP cache.",
+      "visibility": "Announcements can refresh peer mappings, but a later peer lookup can still require ARP because cache behavior and expiry vary."
+    },
+    {
+      "id": "hb11",
+      "title": "Phone C establishes its own Wi-Fi association and keys",
+      "from": "Phone C and access point",
+      "to": "Access point and phone C",
+      "route": [
+        "Phone C",
+        "Access point"
+      ],
+      "purpose": "Give C its own protected wireless link even though it uses the same SSID and shared passphrase as A.",
+      "layers": {
+        "l7": "C’s connection manager joins HomeLab before starting DHCP.",
+        "l6": "A new nonce pair derives a different pairwise key for C.",
+        "l5": "C gets a separate link association rather than reusing A’s application sessions.",
+        "l4": "Management and EAPOL-Key exchanges contain no TCP/UDP ports.",
+        "l3": "C still has no configured IPv4 address.",
+        "l2": "Open System/association exchanges precede C’s four-way WPA2 handshake.",
+        "l1": "All eight illustrated messages cross the radio link between C and the AP."
+      },
+      "wire": "C -> AP: SA=02:00:00:00:00:0C, DA/BSSID=02:00:00:00:00:01; Open System Authentication transaction=1\nAP -> C: SA/BSSID=02:00:00:00:00:01, DA=02:00:00:00:00:0C; Authentication transaction=2,status=0\nC -> AP: SA=02:00:00:00:00:0C, DA/BSSID=02:00:00:00:00:01; Association Request, SSID=HomeLab, RSN=PSK/CCMP\nAP -> C: SA/BSSID=02:00:00:00:00:01, DA=02:00:00:00:00:0C; Association Response,status=0,AID=2\nEAPOL-Key, EtherType=0x888E, with fresh symbolic nonces/counter:\nM1 AP -> C: ANonce-C,replay=s\nM2 C -> AP: SNonce-C,replay=s,MIC\nM3 AP -> C: ANonce-C,replay=s+1,MIC,install,encrypted GTK\nM4 C -> AP: replay=s+1,MIC,confirmation",
+      "result": "C can now exchange protected data frames, but neither its MAC nor knowledge of the shared Wi-Fi secret establishes a named chat or email identity.",
+      "visibility": "Other wireless devices do not receive C’s pairwise key simply by obtaining their own DHCP leases."
+    },
+    {
+      "id": "hb12",
+      "title": "C completes its own DHCP DORA exchange",
+      "from": "Phone C",
+      "to": "DHCP server",
+      "route": [
+        "Phone C",
+        "Access point / LAN bridge",
+        "DHCP server"
+      ],
+      "purpose": "Allocate the third independent address while preserving the difference between client identity and user identity.",
+      "layers": {
+        "l7": "C requests configuration and the server commits .30.",
+        "l6": "DHCP options carry the same mask, gateway, DNS resolver and lease duration.",
+        "l5": "C’s transaction ID is independent of the A and B transactions.",
+        "l4": "UDP 68/67 carries client/server DHCP traffic.",
+        "l3": "All preconfiguration client messages use 0.0.0.0 and limited broadcast.",
+        "l2": "The Ethernet-like broadcast is carried to the AP using C’s pairwise protected radio uplink.",
+        "l1": "The AP distributes replies over the radio and LAN as appropriate."
+      },
+      "wire": "All four messages: Ethernet-view DA=FF:FF:FF:FF:FF:FF, flags=0x8000, xid=0xC0000001, chaddr=02:00:00:00:00:0C, ciaddr=0.0.0.0, giaddr=0.0.0.0.\nC -> server: SA=02:00:00:00:00:0C; 0.0.0.0:68 -> 255.255.255.255:67; DISCOVER op=1,yiaddr=0.0.0.0,options 53=1,61=01:02:00:00:00:00:0C\nServer -> C: SA=02:00:00:00:00:01; 192.168.50.1:67 -> 255.255.255.255:68; OFFER op=2,yiaddr=192.168.50.30,options 53=2,54=192.168.50.1\nC -> server: SA=02:00:00:00:00:0C; 0.0.0.0:68 -> 255.255.255.255:67; REQUEST op=1,yiaddr=0.0.0.0,options 53=3,50=192.168.50.30,54=192.168.50.1,61=01:02:00:00:00:00:0C\nServer -> C: SA=02:00:00:00:00:01; 192.168.50.1:67 -> 255.255.255.255:68; ACK op=2,yiaddr=192.168.50.30,options 53=5,54=192.168.50.1\nBoth OFFER and ACK include options 1=255.255.255.0,3=192.168.50.1,6=192.168.50.1,51=86400 seconds.",
+      "result": "All three clients have different leases in one subnet; DHCP has not contacted Slack, a mail provider or any external DNS server.",
+      "visibility": "After Wi-Fi decryption, the same DHCP structure is visible as on B’s wired connection."
+    },
+    {
+      "id": "hb13",
+      "title": "C checks its address and the LAN becomes ready",
+      "from": "Phone C",
+      "to": "Other devices on the LAN",
+      "route": [
+        "Phone C",
+        "Access point / LAN bridge",
+        "LAN peers"
+      ],
+      "purpose": "Finish address activation and identify what is ready for the next packet journey.",
+      "layers": {
+        "l7": "Applications may now begin, but they still need their own destinations and credentials.",
+        "l6": "No extra presentation header is created by completing network setup.",
+        "l5": "No SSH, Slack or mail session has been established by DHCP.",
+        "l4": "No TCP connection has yet been opened in this bootstrap.",
+        "l3": "Each client installs 192.168.50.0/24 as local and a default route through 192.168.50.1.",
+        "l2": "C’s final ARP probes and announcements complete the illustrated conflict check.",
+        "l1": "Wi-Fi and Ethernet are links within the same bridged LAN."
+      },
+      "wire": "Every ARP: SA=02:00:00:00:00:0C, DA=FF:FF:FF:FF:FF:FF, EtherType=0x0806,op=1,SHA=02:00:00:00:00:0C,THA=00:00:00:00:00:00.\nC -> LAN, probe 1: SPA=0.0.0.0,TPA=192.168.50.30\nC -> LAN, probe 2: SPA=0.0.0.0,TPA=192.168.50.30\nC -> LAN, probe 3: SPA=0.0.0.0,TPA=192.168.50.30\nAfter no conflict and the waiting interval:\nC -> LAN, announcement 1: SPA=192.168.50.30,TPA=192.168.50.30\nC -> LAN, announcement 2: SPA=192.168.50.30,TPA=192.168.50.30\nLocal state, not another packet: A=.10/24; B=.20/24; C=.30/24; gateway/DNS=.1; DNS answer cache still empty.",
+      "result": "The local-file journey can now resolve B’s MAC and contact B directly; an outside service instead needs the gateway, DNS resolution when named, and its own application authentication.",
+      "visibility": "An IP lease, an ARP entry and a logged-in account are three different kinds of state; none substitutes for the others."
+    }
+  ],
+  "takeaways": [
+    "An IP address is unnecessary for initial Wi-Fi association, EAPOL-Key exchange or ARP; DHCP can use 0.0.0.0 and broadcasts before configuration.",
+    "An access point can bridge Wi-Fi and Ethernet inside one subnet without routing or NAT, even when the same physical box also acts as the internet router.",
+    "The Wi-Fi receiver can be the AP while the ultimate LAN destination is a broadcast or another host; do not read one MAC field as every destination.",
+    "DHCP records configuration, ARP maps a local IPv4 neighbor to a MAC, and application credentials authenticate an account; a device registration is not a user login.",
+    "The DNS option names a resolver rather than providing cached answers; no internet access has been demonstrated by this bootstrap.",
+    "All branches are illustrative; successful conflict probes do not create cryptographic trust, and actual Wi-Fi security modes and client behavior can differ."
+  ],
+  "sources": [
+    {
+      "title": "RFC 2131 — DHCP message states, broadcasts and client conflict handling",
+      "url": "https://www.rfc-editor.org/rfc/rfc2131.html"
+    },
+    {
+      "title": "RFC 2132 — DHCP option numbers and meanings",
+      "url": "https://www.rfc-editor.org/rfc/rfc2132.html"
+    },
+    {
+      "title": "RFC 5227 — IPv4 ARP probes and announcements",
+      "url": "https://www.rfc-editor.org/rfc/rfc5227.html"
+    },
+    {
+      "title": "RFC 826 — ARP fields and neighbor address resolution",
+      "url": "https://www.rfc-editor.org/rfc/rfc826.html"
+    },
+    {
+      "title": "Cisco — WPA2-PSK association and four-way handshake before protected DHCP traffic",
+      "url": "https://www.cisco.com/c/en/us/support/docs/wireless-mobility/wireless-lan-wlan/116493-technote-technology-00.html"
+    },
+    {
+      "title": "Cisco — 802.11 security fundamentals and four-way handshake contents",
+      "url": "https://www.cisco.com/en/US/docs/wireless/wlan_adapter/secure_client/5.1.0/administration/guide/C1_Network_Security.html"
+    },
+    {
+      "title": "IEEE 802.11 MAC tutorial — historical primary explanation of ToDS/FromDS address roles",
+      "url": "https://grouper.ieee.org/groups/802/11/Tutorial/MAC.pdf"
+    },
+    {
+      "title": "RFC 1918 — private IPv4 address space",
+      "url": "https://www.rfc-editor.org/rfc/rfc1918.html"
+    },
+    {
+      "title": "RFC 5737 — documentation-only WAN address used in this fictional topology",
+      "url": "https://www.rfc-editor.org/rfc/rfc5737.html"
+    }
+  ],
+  "terms": [
+    {
+      "term": "SSID",
+      "definition": "The network name advertised by a Wi-Fi service; it is not the password or a unique physical access point identity.",
+      "example": "A and C both select HomeLab, but establish separate associations and pairwise keys."
+    },
+    {
+      "term": "BSSID",
+      "definition": "The MAC-like identifier of a basic service set, typically identifying the AP radio interface for that Wi-Fi service.",
+      "example": "A’s uplink receiver is BSSID 02:00:00:00:00:01 even when the final LAN destination is B’s MAC."
+    },
+    {
+      "term": "MAC address",
+      "definition": "A data-link interface address used to deliver frames on a local link; it is not an authenticated person’s identity.",
+      "example": "The illustrative A address 02:00:00:00:00:0A differs from its IPv4 address 192.168.50.10."
+    },
+    {
+      "term": "DHCP lease",
+      "definition": "A time-limited assignment of an IP address and configuration to a DHCP client.",
+      "example": "A receives 192.168.50.10/24 for 86,400 seconds, with gateway and DNS resolver 192.168.50.1; no user account is authenticated."
+    },
+    {
+      "term": "ARP",
+      "definition": "Address Resolution Protocol maps a local IPv4 neighbor to a link-layer address and also supports IPv4 conflict checks.",
+      "example": "Before contacting B, A asks who has 192.168.50.20 and receives 02:00:00:00:00:0B."
+    },
+    {
+      "term": "ARP probe",
+      "definition": "A broadcast ARP Request with sender IP 0.0.0.0 that checks a proposed IPv4 address before claiming it.",
+      "example": "A probes target 192.168.50.10, then announces it only after the illustrated conflict check succeeds."
+    },
+    {
+      "term": "LAN bridge",
+      "definition": "A device function that forwards data-link frames within one LAN without routing their IP packets.",
+      "example": "The AP forwards A’s local traffic onto B’s Ethernet link without changing source/destination IP or decrementing TTL."
+    },
+    {
+      "term": "AES-CCMP",
+      "definition": "The confidentiality and integrity mechanism used by the selected WPA2 Wi-Fi data link.",
+      "example": "A’s DHCP packet is encrypted on the radio hop but readable at the AP after Wi-Fi decryption."
+    },
+    {
+      "term": "IPv4 subnet prefix",
+      "definition": "The leading address bits used with routing information to decide which destinations are on the local network.",
+      "example": "With /24, A at 192.168.50.10 and B at 192.168.50.20 share the network 192.168.50.0."
+    }
+  ],
+  "referenceRows": [
+    {
+      "group": "Local address resolution",
+      "rfcs": [
+        {
+          "number": 826,
+          "url": "https://www.rfc-editor.org/rfc/rfc826.html"
+        }
+      ],
+      "meaning": "ARP carries protocol and hardware addresses in link-layer requests/replies; it resolves a local IPv4 neighbor rather than a remote internet destination.",
+      "example": "A broadcasts for 192.168.50.20 and B replies with MAC 02:00:00:00:00:0B; no TCP or UDP port appears."
+    },
+    {
+      "group": "IPv4 conflict detection",
+      "rfcs": [
+        {
+          "number": 5227,
+          "url": "https://www.rfc-editor.org/rfc/rfc5227.html"
+        }
+      ],
+      "meaning": "A client probes a proposed address with zero sender IP before announcing that it will use the address; conflict handling is separate from user authentication.",
+      "example": "A’s probe has SPA=0.0.0.0 and TPA=192.168.50.10; its later announcement has SPA=TPA=192.168.50.10."
+    },
+    {
+      "group": "DHCP configuration options",
+      "rfcs": [
+        {
+          "number": 2132,
+          "url": "https://www.rfc-editor.org/rfc/rfc2132.html"
+        }
+      ],
+      "meaning": "DHCP options identify values such as subnet mask, router, DNS resolver, lease duration, requested address and selected server.",
+      "example": "Options 1, 3, 6 and 51 supply /24, gateway .1, resolver .1 and 86,400 seconds; Option 6 is not a cached DNS answer."
+    }
+  ]
+}

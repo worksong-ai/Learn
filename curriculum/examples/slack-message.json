@@ -1,0 +1,591 @@
+{
+  "id": "slack-message",
+  "title": "A Slack message between two devices on the same home LAN",
+  "summary": "A and B share a subnet, but this Slack conversation travels through the cloud service. Follow two independent TLS connections, their NAT mappings, a message delivery and a typed reply while keeping transport acknowledgments separate from application outcomes.",
+  "assumptions": [
+    "A uses Wi-Fi: IPv4 192.168.50.10/24, MAC 02:00:00:00:00:0A. B uses wired Ethernet: IPv4 192.168.50.20/24, MAC 02:00:00:00:00:0B. The combined router/AP has LAN IPv4 192.168.50.1 and LAN MAC 02:00:00:00:00:01. It is the clients' DHCP-provided DNS forwarder, using upstream resolver 203.0.113.53.",
+    "The router WAN address 198.51.100.10, upstream DNS address 203.0.113.53, and service address 203.0.113.40 are documentation-only placeholders. slack-teaching.example is a fictional service hostname, not a real Slack endpoint. Its synthetic DNS record is configured at the teaching resolver; certificate validation is hypothetical. No command here connects to it or identifies actual Slack infrastructure.",
+    "Wi-Fi association, link security and address configuration are already complete. The selected clients' gateway ARP entries, service DNS answer and TCP/TLS connections start cold. ISP links already operate; we do not reconstruct every provider's bootstrap. A and B have existing accounts, workspace membership and access to the fictional conversation dm-A-B.",
+    "This representative teaching flow uses IPv4, TCP/443, a full TLS 1.3 handshake and HTTP/1.1 upgraded to secure WebSocket (WSS). Both conceptual clients authenticate over HTTPS and then use their WSS connections for messages. Slack publicly documents persistent WebSocket connections for members' clients, but does not publish the complete private client packet protocol. Exact send paths, hostnames, payloads, authentication details, timing and connection reuse may differ; a real client can use separate HTTPS requests.",
+    "Public chat.postMessage, OAuth and Socket Mode documentation describes integration APIs. It does not prove that Slack's end-user app sends the invented events shown here. The authentication exchange and cloud validation/storage/routing steps are conceptual responsibilities, not a reproduction of Slack's internal implementation.",
+    "Use one illustrated TCP connection per client: A 192.168.50.10:51000 maps to 198.51.100.10:62000; B 192.168.50.20:51001 maps to 198.51.100.10:62001. Client DNS uses local UDP ports 53010 and 53020 to 192.168.50.1:53 without NAT. The router independently queries 203.0.113.53:53 from WAN UDP port 54000. NAT state and firewall permission are separate; this example permits established return traffic.",
+    "As in home-bootstrap, the teaching topology explicitly assigns both AP BSSID and router LAN MAC the value 02:00:00:00:00:01. AP-BSSID below names this radio receiver/transmitter role; the equality is a fixture choice, not a rule for real equipment. A's outgoing Wi-Fi frame reaches the AP even when its logical LAN destination is the gateway. WAN link addresses and physical media remain unspecified.",
+    "The seven OSI rows explain functions. Real Internet packets do not acquire seven mandatory headers: TLS, application sessions and serialization do not map perfectly onto separate OSI layers. A logical message can span several WebSocket frames, TLS records and TCP segments; the wire views are selected illustrations, not complete captures.",
+    "For clarity, omit TLS resumption, 0-RTT, client certificates, encrypted ClientHello, TLS-inspecting proxies, packet loss and typing indicators. Real HTTP/2 deployments use different framing or WebSocket establishment, and HTTP/3 runs over QUIC/UDP. Those variants do not turn this selected TCP path into a universal claim about Slack."
+  ],
+  "steps": [
+    {
+      "id": "s01",
+      "title": "Choose the service path, not B's LAN address",
+      "from": "A and B applications",
+      "to": "Their local network stacks",
+      "route": [
+        "A / B",
+        "Local routing and resolver configuration"
+      ],
+      "purpose": "Both clients need the cloud conversation service. Knowing that B is 192.168.50.20 does not make a Slack message a direct LAN transfer. The resolver is on-link; the eventual service address will require the default gateway.",
+      "layers": {
+        "l7": "The clients select the fictional workspace conversation service; account creation has already happened. No chat message is sent yet.",
+        "l6": "Hostname and application data exist in memory. There is no TLS channel or application ciphertext yet.",
+        "l5": "An existing account is not an active network session. Each client must establish its own authenticated service context.",
+        "l4": "No TCP handshake yet. Reserve A's TCP source port 51000 and B's 51001 for the illustrated service connections.",
+        "l3": "192.168.50.1 is inside each client's /24. 203.0.113.40 is outside it, so service packets use default gateway 192.168.50.1.",
+        "l2": "The gateway MAC is not cached yet. A will resolve the gateway, not ask ARP for the distant service or for B.",
+        "l1": "A's Wi-Fi and B's Ethernet links are already operational; this local decision emits no modeled signal."
+      },
+      "wire": "No packet in this step. Local decisions: DNS next hop = 192.168.50.1; off-subnet service next hop = 192.168.50.1.",
+      "result": "Both clients have a reason to contact the same gateway while retaining separate application and connection state.",
+      "visibility": "Endpoint configuration can reveal this routing decision. A packet capture cannot show an application decision that has not emitted traffic."
+    },
+    {
+      "id": "s02",
+      "title": "A resolves the gateway through the AP",
+      "from": "A",
+      "to": "LAN broadcast, then gateway reply to A",
+      "route": [
+        "A Wi-Fi",
+        "AP bridge",
+        "Router LAN interface",
+        "AP",
+        "A"
+      ],
+      "purpose": "ARP supplies the next-hop link address needed for A's DNS and later internet packets. The AP receives A's radio transmission and bridges its LAN broadcast; it is not the remote Slack service.",
+      "layers": {
+        "l7": "No Slack application exchange; the operating system resolves a local neighbor.",
+        "l6": "ARP fields are binary protocol data, not TLS. Existing Wi-Fi link encryption is a separate protection.",
+        "l5": "No TCP, TLS or authenticated Slack session is created by ARP.",
+        "l4": "ARP has no TCP/UDP ports, flags or transport acknowledgment.",
+        "l3": "ARP carries sender IPv4 192.168.50.10 and target IPv4 192.168.50.1 as fields; it is not an IPv4 packet and is not routed.",
+        "l2": "Request: sender 02:00:00:00:00:0A, LAN destination ff:ff:ff:ff:ff:ff, Wi-Fi receiver AP-BSSID. Reply: gateway 02:00:00:00:00:01 to A; AP transmits the final wireless frame.",
+        "l1": "Radio carries A↔AP traffic. The integrated LAN/bridge delivers the request to the gateway; no WAN traversal occurs."
+      },
+      "wire": "A → LAN broadcast: Who has 192.168.50.1? Tell 192.168.50.10.\nGateway → A: 192.168.50.1 is at 02:00:00:00:00:01.",
+      "result": "A caches the gateway's IPv4-to-MAC mapping. The gateway can also learn A's sender mapping from this exchange.",
+      "visibility": "A decrypted LAN capture can inspect ARP. Reading an over-the-air Wi-Fi payload additionally depends on access to that link's security context."
+    },
+    {
+      "id": "s03",
+      "title": "B resolves the same gateway on Ethernet",
+      "from": "B",
+      "to": "LAN broadcast, then gateway reply to B",
+      "route": [
+        "B Ethernet",
+        "LAN switch/bridge",
+        "Router LAN interface",
+        "B"
+      ],
+      "purpose": "B obtains its own neighbor-cache entry. Sharing a subnet does not mean sharing A's ARP cache or its future TCP connection.",
+      "layers": {
+        "l7": "This is local neighbor discovery, not a Slack message or a workspace lookup.",
+        "l6": "No TLS record is present; the Ethernet ARP payload describes protocol and hardware addresses.",
+        "l5": "B still has no authenticated service session. A's neighbor discovery does not establish one for B.",
+        "l4": "No transport ports. The reply is an ARP response, not a TCP ACK.",
+        "l3": "ARP sender IPv4 is 192.168.50.20 and target is 192.168.50.1. These fields do not create a routed IP packet.",
+        "l2": "B broadcasts from 02:00:00:00:00:0B to ff:ff:ff:ff:ff:ff; the gateway replies from 02:00:00:00:00:01 to B's MAC.",
+        "l1": "B's Ethernet cable carries the exchange. A switch forwards the broadcast locally; it is not sent onto the internet."
+      },
+      "wire": "B → LAN broadcast: Who has 192.168.50.1? Tell 192.168.50.20.\nGateway → B: 192.168.50.1 is at 02:00:00:00:00:01.",
+      "result": "B and the gateway can address one another at the link layer. A's and B's MAC addresses remain distinct.",
+      "visibility": "A suitable capture on the wired LAN sees ARP addresses. The MAC identifies an interface in this context, not the Slack user's identity."
+    },
+    {
+      "id": "s04",
+      "title": "Resolve the fictional service name",
+      "from": "A, then B",
+      "to": "192.168.50.1 DNS resolver",
+      "route": [
+        "A / B",
+        "Router DNS forwarder 192.168.50.1",
+        "Upstream resolver 203.0.113.53 with synthetic test record",
+        "Router",
+        "A / B"
+      ],
+      "purpose": "A's first query misses the router's cache and is forwarded as a separate query to 203.0.113.53. That resolver supplies this fixture's synthetic .example record. B's later query can use the router's cached answer while its TTL remains valid.",
+      "layers": {
+        "l7": "A DNS A-record query for slack-teaching.example yields the fictional answer 203.0.113.40. DNS resolves a name; it does not authenticate a Slack user.",
+        "l6": "This chosen DNS path uses ordinary DNS encoding over UDP, without DoH or DoT. Service TLS has not started.",
+        "l5": "Query IDs and endpoint tuples correlate requests and replies. Caching is separate from an authenticated application session.",
+        "l4": "A UDP 53010→53, reply 53→53010; B UDP 53020→53, reply 53→53020. The router's upstream query uses separate UDP source port 54000→53.",
+        "l3": "Client DNS stays between .10/.20 and 192.168.50.1 without client NAT. The forwarder's independent upstream request uses source 198.51.100.10 and destination 203.0.113.53.",
+        "l2": "Client requests target gateway MAC 02:00:00:00:00:01; replies target each client's MAC. A's wireless receiver is AP-BSSID; upstream links use their own next-hop headers.",
+        "l1": "A uses Wi-Fi and B uses Ethernet to the router. Upstream DNS crosses unspecified provider media."
+      },
+      "wire": "A 192.168.50.10:53010 → 192.168.50.1:53 UDP, ID 0x4101, A slack-teaching.example.\nRouter 198.51.100.10:54000 → upstream 203.0.113.53:53 UDP, independent query ID 0x5101.\nUpstream 203.0.113.53:53 → router 198.51.100.10:54000 returns the synthetic answer.\nRouter 192.168.50.1:53 → A:53010, ID 0x4101, answer 203.0.113.40.\nB 192.168.50.20:53020 → router:53, ID 0x4102; router:53 → B:53020, ID 0x4102, same cached answer.",
+      "result": "Both clients know the selected destination IP. A DNS answer alone does not establish service identity, authorization or connectivity.",
+      "visibility": "At an ordinary DNS observation point, the query name and answer are readable. Wi-Fi link encryption and where the capture occurs still affect local visibility."
+    },
+    {
+      "id": "s05",
+      "title": "A opens TCP and receives its NAT mapping",
+      "from": "A",
+      "to": "Cloud service TCP/443",
+      "route": [
+        "A",
+        "AP",
+        "Router/NAT",
+        "Internet",
+        "Service",
+        "Return path to A"
+      ],
+      "purpose": "The three-way handshake establishes one ordered byte stream. Source-port translation distinguishes A's connection on the router's shared WAN address.",
+      "layers": {
+        "l7": "No chat payload, login or HTTP response exists yet.",
+        "l6": "TLS has not started. TCP establishment provides no application encryption or certificate check.",
+        "l5": "A connection context is forming, but neither service authentication nor user authentication is complete.",
+        "l4": "A 51000→443: SYN seq=1000. Service 443→A: SYN+ACK seq=7000 ack=1001. A→service: ACK seq=1001 ack=7001. These sequence numbers are illustrative.",
+        "l3": "Outbound source 192.168.50.10 becomes 198.51.100.10; destination stays 203.0.113.40. Return destination 198.51.100.10 is translated back to 192.168.50.10.",
+        "l2": "A's LAN destination is gateway MAC 02:00:00:00:00:01, with Wi-Fi receiver AP-BSSID. Routing replaces the link header; it does not carry A's MAC to Slack.",
+        "l1": "A↔AP is radio. WAN hops use their own unspecified media; the return path ends with AP radio delivery to A."
+      },
+      "wire": "LAN: 192.168.50.10:51000 → 203.0.113.40:443 SYN.\nWAN: 198.51.100.10:62000 → 203.0.113.40:443 SYN.\nReturn WAN: 203.0.113.40:443 → 198.51.100.10:62000 SYN+ACK; reverse NAT delivers to A:51000.\nA sends the final ACK through the same mapping.",
+      "result": "A and the service reach TCP ESTABLISHED; the router tracks TCP A:51000 ↔ WAN:62000 ↔ service:443. This does not prove a successful Slack login.",
+      "visibility": "LAN and WAN captures show different source tuples. SYN/ACK flags and addresses remain visible; there is still no message text to inspect."
+    },
+    {
+      "id": "s06",
+      "title": "A authenticates the TLS service and derives traffic keys",
+      "from": "A and cloud TLS endpoint",
+      "to": "Each other over A's TCP connection",
+      "route": [
+        "A",
+        "AP/router/NAT",
+        "Internet",
+        "TLS endpoint",
+        "A"
+      ],
+      "purpose": "A negotiates the selected TLS 1.3 path. Its checks must succeed before credentials or chat content are sent; an IP address or TCP handshake is insufficient evidence of server identity.",
+      "layers": {
+        "l7": "The negotiated application protocol is HTTP/1.1 in this model. No account credentials are exchanged by the TLS handshake itself.",
+        "l6": "ClientHello offers TLS 1.3 and an ephemeral key share. ServerHello selects parameters. Certificate validation checks the intended hostname, trust chain and validity; CertificateVerify and Finished authenticate the transcript.",
+        "l5": "A creates a fresh TLS security context. Traffic keys are derived from the handshake, not sent as plaintext; this is not yet the user's Slack session.",
+        "l4": "Existing TCP 192.168.50.10:51000 ↔ service:443 carries handshake bytes; WAN source port remains 62000. Normal established segments use ACK; segmentation is implementation-dependent.",
+        "l3": "The same source NAT and reverse mapping apply as in s05. TLS does not hide the outer IP addresses from forwarding devices.",
+        "l2": "A↔gateway uses the learned LAN mapping and AP radio path. Remote links use different next-hop headers; their MAC values are not provided.",
+        "l1": "Handshake bytes become radio signals on A's access link and signals appropriate to each subsequent physical link."
+      },
+      "wire": "A → service: ClientHello with fictional hostname and public ephemeral key share.\nService → A: ServerHello, then encrypted EncryptedExtensions, Certificate, CertificateVerify and Finished.\nA verifies the server flight, then A → service: encrypted Finished.\nNo private key or derived traffic secret is transmitted. Resumption and 0-RTT are excluded.",
+      "result": "A and the service can protect HTTP bytes with negotiated symmetric authenticated encryption. A has authenticated the service, not proved its own workspace identity.",
+      "visibility": "Without ECH in this example, a passive observer can see ClientHello metadata, IPs and sizes. TLS 1.3 encrypts the certificate flight after ServerHello; application plaintext requires endpoint access or suitable TLS secrets."
+    },
+    {
+      "id": "s07",
+      "title": "A signs in and opens its representative WSS channel",
+      "from": "A",
+      "to": "Cloud application endpoint",
+      "route": [
+        "A HTTPS",
+        "Router/NAT",
+        "Service authentication",
+        "WSS channel back to A"
+      ],
+      "purpose": "Separate encrypted transport from user authentication. The model establishes an opaque authenticated session and upgrades the selected HTTP/1.1 connection to WebSocket; real login redirects, cookies and endpoint choices vary.",
+      "layers": {
+        "l7": "A authenticates its existing account over HTTPS. The service associates an opaque session with A and its allowed conversation; a subsequent RFC 6455 opening handshake requests WebSocket.",
+        "l6": "TLS encrypts authentication material and HTTP headers. After upgrade, it protects WebSocket framing and application content as well.",
+        "l5": "The user session and persistent WebSocket are related but distinct state. A WebSocket handshake nonce is not a password or an encryption key.",
+        "l4": "Reuse the modeled TCP 51000↔443 connection and WAN 62000 mapping; the successful upgrade does not open a second TCP socket here.",
+        "l3": "Requests use .10→203.0.113.40 before NAT and 198.51.100.10→203.0.113.40 after NAT. Responses reverse that mapping.",
+        "l2": "Outbound A uses gateway MAC 02:00:00:00:00:01 through receiver AP-BSSID. On return, the AP transmits to A's MAC; no frame targets B.",
+        "l1": "A's last access hop is wireless in both directions. Authentication does not create a direct physical path to B."
+      },
+      "wire": "Decoded conceptual exchange, not real Slack request headers:\nA → service: authenticate account A; credentials omitted. Service → A: authenticated session context; secret omitted.\nA → service: HTTP/1.1 WebSocket opening request with Upgrade/Connection fields, a fresh protocol nonce and authenticated context.\nService → A: 101 Switching Protocols with the required handshake response. Every listed HTTP byte is inside TLS.",
+      "result": "A now has an authenticated, bidirectional WSS channel. The example reuses a connection for clarity and does not claim that Slack's browser implementation performs this exact sequence.",
+      "visibility": "An application endpoint can interpret login and upgrade results. A router generally sees encrypted records and connection metadata, not credentials, cookies or conversation permissions."
+    },
+    {
+      "id": "s08",
+      "title": "B establishes a separate TCP connection",
+      "from": "B",
+      "to": "Cloud service TCP/443",
+      "route": [
+        "B Ethernet",
+        "Router/NAT",
+        "Internet",
+        "Service",
+        "Return path to B"
+      ],
+      "purpose": "B initiates its own outbound connection. It does not borrow A's source port or NAT state, even though both contact the same service IP and destination port.",
+      "layers": {
+        "l7": "No B login or received chat message yet.",
+        "l6": "There is no B TLS context until the next step. A's encryption keys are not shared with B.",
+        "l5": "B creates a separate transport context while A's established WSS channel remains open.",
+        "l4": "B 51001→443: SYN seq=2000. Service 443→B: SYN+ACK seq=8000 ack=2001. B→service: ACK seq=2001 ack=8001. WAN uses port 62001.",
+        "l3": "NAT changes source 192.168.50.20 to 198.51.100.10. Return packets to WAN port 62001 go to .20:51001; port 62000 still belongs to A.",
+        "l2": "Ethernet frames leave B MAC 02:00:00:00:00:0B for gateway MAC 02:00:00:00:00:01. Returning LAN frames target B, not A or a wireless receiver.",
+        "l1": "B's access link is its Ethernet cable. Internet hops are independent of A's Wi-Fi link."
+      },
+      "wire": "LAN B: 192.168.50.20:51001 → 203.0.113.40:443 SYN.\nWAN B: 198.51.100.10:62001 → 203.0.113.40:443 SYN.\nService:443 → WAN:62001 SYN+ACK → reverse NAT → B:51001.\nB sends ACK. A's separate WAN:62000 mapping remains active.",
+      "result": "The router has two distinct TCP translations to service:443. Source ports distinguish the connections even though their public source IP is identical.",
+      "visibility": "A WAN observer can distinguish ports 62000 and 62001 but cannot learn the clients' private addresses from those packets alone. The router's mapping table supplies that association."
+    },
+    {
+      "id": "s09",
+      "title": "B negotiates its own TLS 1.3 keys",
+      "from": "B and cloud TLS endpoint",
+      "to": "Each other over B's TCP connection",
+      "route": [
+        "B",
+        "Router/NAT",
+        "Internet",
+        "TLS endpoint",
+        "B"
+      ],
+      "purpose": "Repeat service authentication for B's connection. A working TLS connection on A does not validate B's DNS answer, certificate checks or cryptographic state.",
+      "layers": {
+        "l7": "HTTP/1.1 is again the selected application protocol; account authentication follows separately.",
+        "l6": "B and the server exchange fresh ephemeral shares and verify their handshake messages; B validates the server certificate. They derive B-specific handshake and application traffic keys, without reusing A's secrets.",
+        "l5": "B obtains an independent TLS context. The server certificate can identify the same service while connection secrets remain different.",
+        "l4": "TCP .20:51001↔service:443 carries these bytes, translated to WAN:62001. TLS adds no new TCP three-way handshake.",
+        "l3": "The public destination remains 203.0.113.40. Source NAT and reverse destination translation continue only at the home gateway in this model.",
+        "l2": "B sends to the gateway's LAN MAC; the router creates a new next-hop link header. The cloud never needs B's home Ethernet MAC to address this connection.",
+        "l1": "B uses Ethernet locally, with unspecified provider media beyond the router."
+      },
+      "wire": "B → service: ClientHello.\nService → B: ServerHello followed by encrypted server handshake messages, including its certificate and Finished.\nAfter successful verification, B → service: encrypted Finished.\nAll flights use B:51001 ↔ WAN:62001 ↔ service:443, not A's ports.",
+      "result": "B can securely exchange application data with the service using its own keys. The two protected client-to-service legs are not an A-to-B TLS tunnel.",
+      "visibility": "Each endpoint can decrypt its own TLS connection. A cannot use its traffic keys to decrypt B's channel; a transit observer sees metadata rather than chat plaintext."
+    },
+    {
+      "id": "s10",
+      "title": "B authenticates and waits on an established WSS connection",
+      "from": "B",
+      "to": "Cloud application endpoint",
+      "route": [
+        "B HTTPS",
+        "Router/NAT",
+        "Service authentication",
+        "Established WSS to B"
+      ],
+      "purpose": "Prepare the receiving side before A sends. A later cloud event can travel down B's existing connection, with no new unsolicited TCP SYN from the internet.",
+      "layers": {
+        "l7": "B authenticates its existing account, and the service checks conversation access. An illustrative HTTP/1.1 opening request and 101 response establish its WebSocket.",
+        "l6": "Opaque session material, upgrade headers and subsequent events travel inside B's TLS records; no credentials or token values are shown.",
+        "l5": "The service associates the persistent connection with B's authenticated context. Heartbeats/reconnect behavior is omitted, not guaranteed absent in actual Slack.",
+        "l4": "The established TCP .20:51001↔203.0.113.40:443 connection stays open, using public port 62001. Service data returns through its existing state.",
+        "l3": "Service→198.51.100.10 traffic for port 62001 is reverse-translated to 192.168.50.20. A's mapping is not involved.",
+        "l2": "The gateway delivers returning Ethernet frames from MAC 02:00:00:00:00:01 to B's MAC 02:00:00:00:00:0B.",
+        "l1": "The final physical hop to B is wired. No A-to-B Wi-Fi transfer has been established."
+      },
+      "wire": "B → service over HTTPS: account authentication; service → B: session established.\nB → service over HTTPS: authenticated WebSocket opening request.\nService → B: 101 Switching Protocols.\nB's WSS receive channel is now open before the message in s12; these are illustrative exchanges, not private Slack API definitions.",
+      "result": "The cloud can deliver events to B through an already authenticated channel. NAT state alone would not supply workspace authorization.",
+      "visibility": "The service and B can associate events with their user/session context. A LAN observer can identify the connection, but cannot infer B's channel membership from ciphertext."
+    },
+    {
+      "id": "s11",
+      "title": "A prepares one application message",
+      "from": "A's user interface",
+      "to": "A's application serializer",
+      "route": [
+        "A user interface",
+        "A application memory"
+      ],
+      "purpose": "A enters 'Meet at 12?' in the existing conversation with B. Distinguish this local application object from a network packet and from any separate typing notifications that this model omits.",
+      "layers": {
+        "l7": "The fictional logical object contains conversation dm-A-B, local identifier teach-01 and message text. These are teaching fields, not Slack's real event schema.",
+        "l6": "The model serializes a text object as UTF-8. Serialization is not encryption; TLS protection occurs when these bytes are sent.",
+        "l5": "A selects its existing authenticated WSS context. It does not establish a new session with B's local IP address.",
+        "l4": "No additional transport packet is required merely to construct this object; A's existing TCP connection is ready.",
+        "l3": "The selected network destination remains the cloud service, not 192.168.50.20.",
+        "l2": "No new ARP lookup for B is needed. A's cached gateway entry remains the relevant next-hop mapping.",
+        "l1": "This selected local action has no modeled transmission. Actual clients can emit separate background or typing traffic."
+      },
+      "wire": "No packet yet. Fictional pre-encryption object: conversation=dm-A-B; local_id=teach-01; text=Meet at 12?",
+      "result": "A has application data ready for its cloud connection. The recipient's identity is an application-level conversation choice, not a destination MAC address.",
+      "visibility": "The text is visible in A's application memory/UI. A passive network observer cannot inspect an object that has not been transmitted."
+    },
+    {
+      "id": "s12",
+      "title": "A sends the message through TLS and NAT",
+      "from": "A",
+      "to": "Cloud message service",
+      "route": [
+        "A Wi-Fi",
+        "AP",
+        "Router/NAT",
+        "Internet",
+        "Cloud TLS/application endpoint"
+      ],
+      "purpose": "Send the fictional application object over A's WSS channel. The gateway forwards an off-subnet IP packet; B being on the same LAN changes neither this destination nor the selected NAT mapping.",
+      "layers": {
+        "l7": "The representative WebSocket carries the application send request. Client-to-server frames are masked as RFC 6455 requires; masking itself does not provide confidentiality.",
+        "l6": "TLS protects the WebSocket bytes with A's application traffic keys. TLS records, TCP segments and the chat message need not have matching boundaries.",
+        "l5": "The message uses A's authenticated session and teach-01 for conceptual correlation. No fresh login, DNS lookup or handshake is needed while the connection remains usable.",
+        "l4": "A:51000→service:443 sends TCP data, normally with ACK set; PSH and segmentation are implementation choices. NAT rewrites source port 51000 to 62000.",
+        "l3": "LAN .10→203.0.113.40 becomes WAN 198.51.100.10→203.0.113.40. Ordinary routed hops decrement TTL; they do not replace the destination with B's IP.",
+        "l2": "A transmits to AP-BSSID with logical LAN destination 02:00:00:00:00:01. The gateway replaces the link header for its WAN next hop; A's MAC is not carried end-to-end.",
+        "l1": "A's radio hop ends at the AP. Subsequent hops use their own physical links; there is no radio signal traveling directly from A to the distant service."
+      },
+      "wire": "Before TLS at A: fictional send(conversation=dm-A-B, local_id=teach-01, text=Meet at 12?).\nLAN capture: 192.168.50.10:51000 → 203.0.113.40:443 TCP, encrypted TLS application data.\nWAN capture: 198.51.100.10:62000 → 203.0.113.40:443 TCP, encrypted TLS application data.",
+      "result": "Bytes reach the cloud connection. A TCP acknowledgment can arrive before the application accepts the message; it would not prove authorization, storage or B's receipt.",
+      "visibility": "A and the TLS-terminating service can read this leg's application data. The home router sees addressing, ports, sizes and timing, not the message text unless a separate authorized decryption mechanism exists."
+    },
+    {
+      "id": "s13",
+      "title": "The cloud validates the request and reports acceptance",
+      "from": "Cloud application",
+      "to": "Its conceptual message processing and A",
+      "route": [
+        "TLS/application endpoint",
+        "Conceptual authorization and message state",
+        "A's existing WSS channel"
+      ],
+      "purpose": "The service checks A's authenticated identity and conversation permission, records the accepted message under its applicable storage/retention rules, and selects B's eligible connection. These are functional responsibilities, not a claim about Slack's database, internal topology or commit order.",
+      "layers": {
+        "l7": "This model accepts teach-01 as fictional message msg-101 and returns an application acceptance event. A rejection would be an application outcome even if every TCP byte arrived.",
+        "l6": "The service decrypts A's input and encrypts the reply with the reverse-direction keys of A's TLS connection. Transit encryption does not prevent the service from processing plaintext.",
+        "l5": "Application correlation links teach-01 with msg-101. Acceptance by the service is separate from delivery to B or a human read acknowledgment.",
+        "l4": "The acceptance event travels in TCP data service:443→WAN:62000→A:51000, normally with ACK set. A transport ACK may already have acknowledged the earlier byte stream.",
+        "l3": "Return source stays 203.0.113.40. At the gateway, destination 198.51.100.10 becomes 192.168.50.10 for A's mapping.",
+        "l2": "On A's last LAN hop the gateway is the logical frame source; AP-BSSID transmits wirelessly to A's MAC. Internal cloud link addresses are not modeled.",
+        "l1": "Cloud computation is local processing. The selected response then crosses provider links and the AP-to-A wireless hop."
+      },
+      "wire": "Cloud-local conceptual actions: authenticate context → authorize conversation → accept/record → select eligible recipients.\nService → A over existing WSS: fictional accepted(local_id=teach-01, message_id=msg-101).\nWAN tuple 203.0.113.40:443 → 198.51.100.10:62000 becomes LAN tuple service:443 → 192.168.50.10:51000.",
+      "result": "A can distinguish an application acceptance from transport success. This model's acceptance event says nothing by itself about whether B has displayed or read the text.",
+      "visibility": "Application logs can show authorization and acceptance outcomes. A network-only view of encrypted response bytes cannot establish the service's storage semantics or a recipient's attention."
+    },
+    {
+      "id": "s14",
+      "title": "The service pushes the event down B's open connection",
+      "from": "Cloud message service",
+      "to": "B",
+      "route": [
+        "Service",
+        "Internet",
+        "Router reverse NAT",
+        "LAN switch",
+        "B Ethernet"
+      ],
+      "purpose": "Deliver the accepted conversation event through B's already established WSS connection. The service need not know B's private IP or home MAC; its connected peer is the router's public tuple for B.",
+      "layers": {
+        "l7": "The model sends a fictional message event containing msg-101 and 'Meet at 12?'. Server-to-client WebSocket frames are unmasked; TLS still protects their contents.",
+        "l6": "The event is encrypted using B's server-to-client TLS keys. The server does not forward A's ciphertext unchanged because these are independent TLS connections.",
+        "l5": "B's authenticated receive session from s10 selects the event context. This is a push on an existing channel, not a new B login or direct peer session with A.",
+        "l4": "Service TCP source 443 sends data to public destination 62001; reverse translation delivers it to B port 51001. No new SYN is required.",
+        "l3": "WAN source 203.0.113.40 and destination 198.51.100.10 become LAN source 203.0.113.40 and destination 192.168.50.20.",
+        "l2": "The router uses B's learned neighbor mapping: LAN source 02:00:00:00:00:01, destination 02:00:00:00:00:0B. A's MAC is absent from this delivery.",
+        "l1": "After internet transit, the message reaches B over Ethernet. A's Wi-Fi radio is not the last hop to B."
+      },
+      "wire": "At the service before TLS: fictional event(message_id=msg-101, conversation=dm-A-B, text=Meet at 12?).\nWAN: 203.0.113.40:443 → 198.51.100.10:62001 TCP/TLS.\nAfter reverse NAT: 203.0.113.40:443 → 192.168.50.20:51001 TCP/TLS.\nLast LAN frame: gateway MAC 02:00:00:00:00:01 → B MAC 02:00:00:00:00:0B.",
+      "result": "The event bytes arrive on B's connection and are available for TLS verification and application processing. That does not yet prove a human saw the message.",
+      "visibility": "The router can associate this return tuple with B. A passive LAN capture cannot read the TLS-protected event or decide whether B's application rendered it."
+    },
+    {
+      "id": "s15",
+      "title": "Separate B's TCP ACK from B's displayed message",
+      "from": "B's TCP stack and application",
+      "to": "Service TCP stack and B's user interface",
+      "route": [
+        "B TCP stack",
+        "Router/NAT",
+        "Service TCP stack",
+        "Separately: B TLS/application/UI"
+      ],
+      "purpose": "TCP reception and application display are different observations. For illustration B sends a standalone cumulative ACK, while its application separately verifies, parses and displays the received message; the two actions need not occur in this written order.",
+      "layers": {
+        "l7": "B parses the conversation event and can render the text. This is not proof of human attention, and this example does not invent a Slack read-receipt protocol.",
+        "l6": "B verifies/decrypts the earlier TLS record before interpreting its application bytes. The standalone TCP ACK itself contains no TLS application payload.",
+        "l5": "B's conversation and receive channel remain active. Any application-level delivery/read marker would be a separate message with its own meaning.",
+        "l4": "B:51001→service:443 sets the ACK flag to 1 and sends zero TCP payload in this illustration. The separate acknowledgment number identifies the next expected stream byte, not a message ID; real ACKs may be delayed or piggybacked.",
+        "l3": "The ACK leaves 192.168.50.20 and is source-translated to 198.51.100.10, retaining destination 203.0.113.40; public source port is 62001.",
+        "l2": "B's Ethernet ACK frame targets gateway MAC 02:00:00:00:00:01. It does not target A's MAC despite acknowledging bytes carrying A's conversation text.",
+        "l1": "The ACK traverses B's Ethernet and provider links. Rendering the message is local computation and display output, not another network hop."
+      },
+      "wire": "LAN: 192.168.50.20:51001 → 203.0.113.40:443 TCP ACK, payload length 0.\nWAN: 198.51.100.10:62001 → 203.0.113.40:443 TCP ACK.\nSeparately on B: verified event msg-101 → application display. A TCP ACK does not encode 'read by B'.",
+      "result": "A capture can support that transport bytes were acknowledged. Endpoint evidence is needed for application display, and a human response is a different kind of evidence again.",
+      "visibility": "The TCP acknowledgment field is visible outside TLS. It reveals stream progress, not the plaintext, successful parsing, a read receipt or the user's intent."
+    },
+    {
+      "id": "s16",
+      "title": "B types 'ACK' as a new application reply",
+      "from": "B",
+      "to": "Cloud service, then A",
+      "route": [
+        "B Ethernet",
+        "Router/NAT",
+        "Internet",
+        "Cloud service",
+        "Internet",
+        "Router/AP",
+        "A Wi-Fi"
+      ],
+      "purpose": "B now types 'ACK, see you then'. This word is ordinary message content: it follows the cloud conversation path and is unrelated to the TCP ACK flag. The service validates the reply and delivers it through A's open WSS channel.",
+      "layers": {
+        "l7": "B creates a new fictional conversation reply, teach-02. The service authorizes and accepts it, then sends a corresponding event to A; A can display it.",
+        "l6": "B's masked WebSocket payload is encrypted with B's client-to-server TLS keys. The cloud processes it and separately encrypts A's unmasked server-to-client event with A's keys.",
+        "l5": "Both existing authenticated sessions remain in use. The reply is new application data, not a reopening of either TCP connection.",
+        "l4": "B leg: 51001→443, translated to 62001→443. A delivery leg: 443→62000, translated to 443→51000. These segments carry data; ordinary transport ACKs continue independently.",
+        "l3": "B .20→203.0.113.40 becomes WAN 198.51.100.10→203.0.113.40. Cloud 203.0.113.40→WAN 198.51.100.10 is then reverse-translated to A .10.",
+        "l2": "B first addresses gateway MAC 02:00:00:00:00:01. On A's final hop, AP-BSSID transmits to 02:00:00:00:00:0A. No direct B→A Ethernet frame carries this Slack reply.",
+        "l1": "The reply starts on B's cable, crosses the internet through the service, and ends on A's Wi-Fi link. It does not remain inside the home switch."
+      },
+      "wire": "B → service WSS, fictional content: reply teach-02, text=ACK, see you then.\nB LAN 192.168.50.20:51001 → service:443; WAN 198.51.100.10:62001 → service:443.\nAfter conceptual service validation, service → A WSS event: 203.0.113.40:443 → WAN:62000 → A 192.168.50.10:51000.\nThe word ACK is encrypted application text; the TCP ACK bit and number are transport header fields.",
+      "result": "A can see B's reply through the cloud-mediated conversation. The complete journey used two client-to-cloud connections, not one local peer-to-peer connection.",
+      "visibility": "The applications and service can interpret the reply. A passive observer can see two encrypted flows and their metadata, but cannot equate a TCP ACK with B's typed response."
+    }
+  ],
+  "takeaways": [
+    "Same subnet does not imply a direct application path: this Slack example sends both directions through the service. The sender's conversation recipient and its IP next hop are different concepts.",
+    "ARP resolves the local next hop. DNS maps the service name to an IP. TCP supplies a byte stream. TLS authenticates/protects that connection. Application authentication and conversation authorization remain separate checks.",
+    "A Wi-Fi frame's radio receiver can be the AP while its logical LAN destination is the router. This fixture explicitly assigns both BSSID and router LAN MAC 02:00:00:00:00:01; real interfaces need not share a value.",
+    "NAT rewrites the selected IP/port tuple at the home gateway. Routing uses a new link header for the next hop; it does not transmit the sender's home MAC across the internet.",
+    "A:51000→WAN:62000 and B:51001→WAN:62001 are independent TCP mappings. Return traffic is demultiplexed using connection state; sharing a WAN IP does not merge the clients.",
+    "TLS traffic keys are derived, not transmitted as passwords. The A↔service and B↔service connections have different secrets; transport TLS alone does not make this an A-to-B end-to-end encrypted channel.",
+    "A TCP ACK acknowledges stream bytes. A service acceptance acknowledges an application outcome. Display/read evidence and a user's typed 'ACK' have different meanings.",
+    "An established WSS channel permits server push without a new inbound TCP connection. Firewall policy and NAT translation should still be evaluated separately.",
+    "The seven OSI rows are a teaching lens, not seven mandatory packets or headers. A message may be fragmented across protocol units, and encryption changes what each observation point can prove.",
+    "Slack's official network documentation supports persistent WebSockets over 443; its public integration APIs support HTTPS and token-based app authentication. Neither source validates the invented client events, login sequence, storage order or packet timing in this representative flow."
+  ],
+  "terms": [
+    {
+      "term": "DNS",
+      "definition": "The distributed naming system used to retrieve records for a name. An address answer identifies a candidate destination; it does not authenticate the service or the person using it.",
+      "example": "The fictional A-record answer maps slack-teaching.example to 203.0.113.40. TLS certificate validation and Slack account authorization still follow."
+    },
+    {
+      "term": "Resolver and DNS forwarder",
+      "definition": "A resolver obtains DNS answers from a cache or other DNS servers. A forwarder passes a query upstream instead of performing the full recursive resolution itself; the client-facing DNS role is distinct from IP routing.",
+      "example": "192.168.50.1 answers A's UDP query from port 53010. Its separate upstream query uses port 54000; B can later receive a still-valid cached answer."
+    },
+    {
+      "term": "TLS",
+      "definition": "Transport Layer Security authenticates the selected service and protects application data against reading or alteration in transit. TLS 1.3 derives connection traffic keys; it does not automatically log a user into an application.",
+      "example": "A validates the service certificate, then sends its application authentication over the protected channel. B negotiates independent keys for its own connection."
+    },
+    {
+      "term": "HTTPS",
+      "definition": "HTTP communication protected by TLS. In this selected path, HTTP/1.1 messages travel through TLS over TCP/443; a familiar destination port alone does not prove successful TLS or HTTP behavior.",
+      "example": "The model's account authentication and WebSocket opening request are encrypted HTTPS exchanges. A router cannot read their session material from ordinary packet headers."
+    },
+    {
+      "term": "WebSocket and WSS",
+      "definition": "WebSocket provides framed, bidirectional application communication over an established connection. WSS is its TLS-protected form. Client-frame masking is a framing requirement, not a replacement for encryption.",
+      "example": "After the illustrative HTTP/1.1 upgrade, the service pushes an event to B through B's existing connection. It does not initiate a new inbound TCP session for each message."
+    },
+    {
+      "term": "Session token",
+      "definition": "An application credential used to associate requests with an authenticated identity and its permissions. A session cookie or an OAuth token is distinct from a TLS traffic key, TCP sequence number or WebSocket handshake nonce.",
+      "example": "The fictional login yields opaque session context for A. Its value and exact header are omitted; TCP ESTABLISHED alone would not grant access to dm-A-B."
+    },
+    {
+      "term": "NAT mapping",
+      "definition": "Gateway state relating a connection's internal and external address/port tuples. Return translation selects the intended internal client. The translation is separate from the firewall policy permitting the traffic.",
+      "example": "TCP A:51000 maps to WAN:62000, while TCP B:51001 maps to WAN:62001. A service packet to public port 62001 is delivered to B, not A."
+    },
+    {
+      "term": "TCP ACK versus application acceptance",
+      "definition": "A TCP ACK reports byte-stream progress. An application acceptance reports a service-specific result. Neither alone proves that a recipient displayed or read a message; those outcomes require different evidence.",
+      "example": "B's zero-payload TCP ACK is not the reply 'ACK, see you then'. That typed reply is new encrypted application data that travels through the cloud to A."
+    }
+  ],
+  "referenceRows": [
+    {
+      "group": "Naming",
+      "rfcs": [
+        {
+          "number": 1034,
+          "url": "https://www.rfc-editor.org/rfc/rfc1034.html"
+        },
+        {
+          "number": 1035,
+          "url": "https://www.rfc-editor.org/rfc/rfc1035.html"
+        }
+      ],
+      "meaning": "RFC 1034 explains DNS naming, resolution and caching; RFC 1035 specifies messages and records. Classic DNS supports UDP and TCP server port 53. A TTL limits cache reuse; a DNS response is not an application login or proof of service identity.",
+      "example": "A asks 192.168.50.1 for the fictional service name using UDP source port 53010. The answer is 203.0.113.40; B's separate query from port 53020 can receive a valid cached answer."
+    },
+    {
+      "group": "Security",
+      "rfcs": [
+        {
+          "number": 8446,
+          "url": "https://www.rfc-editor.org/rfc/rfc8446.html"
+        }
+      ],
+      "meaning": "TLS 1.3 negotiates cryptographic parameters, authenticates the handshake and derives traffic keys. Handshake messages after ServerHello are encrypted. Application records protect content, while outer IP/TCP addressing remains available for forwarding.",
+      "example": "The selected full handshake is ClientHello → server handshake flight → client Finished. A and B negotiate different connection secrets; a successful server certificate check does not establish workspace authorization."
+    },
+    {
+      "group": "Application transport",
+      "rfcs": [
+        {
+          "number": 6455,
+          "url": "https://www.rfc-editor.org/rfc/rfc6455.html"
+        }
+      ],
+      "meaning": "WebSocket supplies a bidirectional framed protocol. Its HTTP/1.1 opening handshake upgrades a connection; WSS runs inside TLS. Clients mask frames sent to servers, whereas servers do not mask their frames. Masking is not confidentiality.",
+      "example": "The teaching service returns HTTP 101, then sends B an event over the established channel. A WebSocket frame, a TLS record and a TCP segment are different protocol units."
+    },
+    {
+      "group": "HTTP",
+      "rfcs": [
+        {
+          "number": 9110,
+          "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+        },
+        {
+          "number": 9112,
+          "url": "https://www.rfc-editor.org/rfc/rfc9112.html"
+        }
+      ],
+      "meaning": "RFC 9110 defines HTTP semantics; RFC 9112 defines HTTP/1.1 message syntax, framing and connection management. HTTP/1.1 can reuse a persistent connection. A successful 101 response switches the application protocol on that connection, not its underlying TCP transport.",
+      "example": "This model authenticates over HTTPS and then upgrades to WebSocket on the same TCP connection. Later WebSocket messages are not new HTTP requests, and no second TCP handshake is implied by the upgrade."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Slack: persistent WebSocket connections for member apps and browsers",
+      "url": "https://slack.com/help/articles/360001603387-Manage-Slack-connection-issues"
+    },
+    {
+      "title": "Slack Web API: HTTPS/TLS requirements and integration authentication",
+      "url": "https://docs.slack.dev/apis/web-api/"
+    },
+    {
+      "title": "Slack chat.postMessage: public integration method, not private client protocol evidence",
+      "url": "https://docs.slack.dev/reference/methods/chat.postMessage/"
+    },
+    {
+      "title": "Slack Socket Mode: integration WebSockets, distinct from the end-user client implementation",
+      "url": "https://docs.slack.dev/apis/events-api/using-socket-mode/"
+    },
+    {
+      "title": "RFC 826: Address Resolution Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc826.html"
+    },
+    {
+      "title": "RFC 1034: DNS resolution, recursion and caching",
+      "url": "https://www.rfc-editor.org/rfc/rfc1034.html"
+    },
+    {
+      "title": "RFC 1035: DNS message formats and UDP/TCP transport",
+      "url": "https://www.rfc-editor.org/rfc/rfc1035.html"
+    },
+    {
+      "title": "RFC 9293: TCP state, sequence numbers and acknowledgments",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+    },
+    {
+      "title": "RFC 8446: TLS 1.3 handshake and traffic protection",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.html"
+    },
+    {
+      "title": "RFC 6455: WebSocket opening handshake, framing and masking",
+      "url": "https://www.rfc-editor.org/rfc/rfc6455.html"
+    },
+    {
+      "title": "RFC 9110: HTTP semantics and protocol upgrade",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+    },
+    {
+      "title": "RFC 9112: HTTP/1.1 framing and persistent connections",
+      "url": "https://www.rfc-editor.org/rfc/rfc9112.html"
+    },
+    {
+      "title": "RFC 3022: traditional NAT and NAPT",
+      "url": "https://www.rfc-editor.org/rfc/rfc3022.html"
+    },
+    {
+      "title": "RFC 5737: IPv4 documentation ranges used by this fictional topology",
+      "url": "https://www.rfc-editor.org/rfc/rfc5737.html"
+    }
+  ]
+}

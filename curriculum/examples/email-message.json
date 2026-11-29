@@ -1,0 +1,719 @@
+{
+  "id": "email-message",
+  "title": "Email: Alice sends, two providers relay, Bob reads",
+  "summary": "Follow a native mail message from a Wi-Fi sender through SMTP submission and a separate provider relay to a wired recipient's IMAP client. The 18 steps distinguish envelope, message, encryption, NAT, mailbox state, and evidence at every OSI layer.",
+  "assumptions": [
+    "This is a fictional teaching trace, not captured traffic or a statement about a real provider. All Internet-facing server IPs use documentation ranges; .example names and addresses do not denote operational services.",
+    "A is Wi-Fi: IP 192.168.50.10/24, MAC 02:00:00:00:00:0A. B is wired: IP 192.168.50.20/24, MAC 02:00:00:00:00:0B. Both use router/AP LAN 192.168.50.1, MAC 02:00:00:00:00:01; WAN IP is 198.51.100.10.",
+    "Wi-Fi association/security, Ethernet link, DHCP, default route, and account provisioning are already complete. Client DNS and ARP caches start empty; no relevant TCP or TLS connection exists. As in home-bootstrap, this fixture explicitly assigns AP BSSID 02:00:00:00:00:01, also the router LAN MAC; real interfaces may differ. WAN MACs and transit router addresses are unspecified.",
+    "A uses alice@alpha.example and submission host mail.alpha.example at 203.0.113.60:465 with implicit TLS. B uses bob@beta.example and imap.beta.example at 203.0.113.71:993 with implicit TLS. Credentials never appear in this artifact.",
+    "Alpha's submission and outbound MTA roles share 203.0.113.60 in this simplified topology. Beta's MX is mx.beta.example at 203.0.113.70:25; Beta's logical mailbox store is also accessible through its separate IMAP frontend. Internal storage protocols are not invented.",
+    "Both home clients use the DHCP-provided DNS resolver/forwarder 192.168.50.1. On a cache miss it originates a separate query to upstream resolver 203.0.113.53, which supplies synthetic .example records. Alpha and Beta use that upstream resolver directly for their provider-side lookups. The fixture chooses IPv4; AAAA queries return no data. Resolver-side iteration, TCP DNS fallback, retries, retransmissions, and unrelated traffic are omitted.",
+    "Required application NAT mappings remain TCP A 192.168.50.10:52000 -> 198.51.100.10:63000 and TCP B 192.168.50.20:52001 -> 198.51.100.10:63001. Client DNS uses local UDP ports 53000 and 53001 to 192.168.50.1:53 without client NAT. The router originates independent WAN DNS queries from ports 54010 and 54011 to 203.0.113.53:53.",
+    "All three protected connections use fresh TLS 1.3 handshakes without resumption, 0-RTT, or ECH. The fictional trust setup provides valid certificates for the named services. Clients validate their configured service identities. Beta advertises STARTTLS and Alpha chooses it with certificate checks; this is not a universal guarantee for inter-provider email.",
+    "B's setup in steps 9–12 happens while Alpha holds its queue job, before final delivery in step 16. This deliberate interleaving lets IDLE announce an actually new mailbox arrival. The fixture begins with an empty INBOX and no competing mailbox changes.",
+    "Wire fields are abbreviated teaching views. C/S direction labels, bracketed explanations, and omitted secrets/signature material are not literal transmitted bytes. Protected SMTP/IMAP text is shown from an endpoint/decrypted view; ordinary packet captures see ciphertext.",
+    "The seven OSI labels are a functional teaching map. Internet applications do not add mandatory independent Layer 5 and Layer 6 headers: dialogue/state is discussed at L5 and representation/TLS at L6. Local-only steps legitimately have no lower-layer packet."
+  ],
+  "steps": [
+    {
+      "id": "email-01",
+      "title": "Compose a message, not a direct connection to Bob",
+      "from": "Alice on A",
+      "to": "A mail client",
+      "route": [
+        "A mail editor",
+        "A local outbox"
+      ],
+      "purpose": "Create the message and choose the preconfigured submission account.",
+      "layers": {
+        "l7": "From/To/Subject headers and body form the message; SMTP will separately carry its delivery envelope.",
+        "l6": "ASCII text uses MIME text/plain, us-ascii, and 7bit; this is formatting, not encryption.",
+        "l5": "The editor holds a draft; there is no authenticated SMTP session yet.",
+        "l4": "No network transport is needed just to compose this local draft.",
+        "l3": "Bob shares the LAN, but his email address selects a provider mailbox, not his home IP.",
+        "l2": "No frame is emitted for this local editing operation.",
+        "l1": "Local input, memory, and display; no radio or cable transmission yet."
+      },
+      "wire": "Local draft (ASCII):\nFrom: Alice <alice@alpha.example>\nTo: Bob <bob@beta.example>\nSubject: Home network check\n\nHello Bob,\nThe home network example is ready.\nAlice\n",
+      "result": "A has a draft addressed to bob@beta.example and uses mail.alpha.example as its submission service.",
+      "visibility": "The local client can read the draft. Nothing has yet crossed the home network."
+    },
+    {
+      "id": "email-02",
+      "title": "A resolves the gateway at Layer 2",
+      "from": "A: 192.168.50.10",
+      "to": "Router LAN: 192.168.50.1",
+      "route": [
+        "A Wi-Fi radio",
+        "AP/LAN broadcast domain",
+        "Router LAN interface"
+      ],
+      "purpose": "Resolve the local DNS forwarder/gateway at 192.168.50.1. DNS reaches that on-link host directly; later off-subnet mail packets use the same host as their IP next hop.",
+      "layers": {
+        "l7": "No DNS or SMTP exchange has happened yet.",
+        "l6": "ARP fields are binary link-control data; no TLS applies to ARP.",
+        "l5": "A neighbor-cache entry is learned, not a login or mail session.",
+        "l4": "ARP has no TCP/UDP ports and does not use a transport handshake.",
+        "l3": "DNS server 192.168.50.1 is on-link; the route to an off-subnet mail server uses .1 as gateway. ARP itself is not an IPv4 packet.",
+        "l2": "ARP request is a LAN broadcast; reply associates 192.168.50.1 with 02:00:00:00:00:01.",
+        "l1": "A uses Wi-Fi radio to the AP; 802.11 receiver/BSSID fields differ from Ethernet framing."
+      },
+      "wire": "ARP request: sender IP 192.168.50.10, sender MAC 02:00:00:00:00:0A\nWho has 192.168.50.1? LAN broadcast destination ff:ff:ff:ff:ff:ff\nARP reply: 192.168.50.1 is at 02:00:00:00:00:01\nA caches the gateway association. The fixture explicitly assigns AP BSSID 02:00:00:00:00:01 too; equality with the router LAN MAC is a modeling choice, not a general rule.",
+      "result": "A can send off-subnet traffic to the gateway without learning any remote server MAC.",
+      "visibility": "ARP stays on the local broadcast domain. The Internet mail servers do not receive this broadcast."
+    },
+    {
+      "id": "email-03",
+      "title": "Resolve the submission hostname",
+      "from": "A mail client",
+      "to": "Router DNS forwarder: 192.168.50.1",
+      "route": [
+        "A Wi-Fi client",
+        "Home AP/LAN bridge",
+        "Router DNS forwarder 192.168.50.1",
+        "Upstream resolver 203.0.113.53",
+        "Router DNS reply to A"
+      ],
+      "purpose": "Find the address of the configured submission server; A does not query Bob's MX record.",
+      "layers": {
+        "l7": "A asks the router for mail.alpha.example A/AAAA. Its separate upstream queries return an IPv4 A record and no AAAA data in this fixture.",
+        "l6": "DNS names and records use DNS binary encoding; this example uses ordinary unencrypted DNS.",
+        "l5": "Client and upstream DNS exchanges have separate transaction IDs and endpoint tuples; neither creates an SMTP session.",
+        "l4": "Client UDP 53000 -> router port 53; the forwarder separately uses WAN UDP 54010 -> upstream port 53. No TCP fallback is needed here.",
+        "l3": "Client DNS stays between 192.168.50.10 and 192.168.50.1 without NAT. The separate upstream flow is 198.51.100.10 -> 203.0.113.53.",
+        "l2": "A addresses the router LAN MAC through the AP radio. The forwarder terminates that DNS exchange and creates separate upstream packets with WAN next-hop link headers.",
+        "l1": "Wi-Fi connects A to the router; the forwarder uses separate ISP/provider links to the upstream resolver."
+      },
+      "wire": "Client-side DNS, no client NAT:\nA 192.168.50.10:53000 -> router 192.168.50.1:53 UDP: A mail.alpha.example?\nRouter-originated upstream query:\n198.51.100.10:54010 -> 203.0.113.53:53 UDP: A mail.alpha.example?\nUpstream -> router: mail.alpha.example. A 203.0.113.60\nRouter 192.168.50.1:53 -> A 192.168.50.10:53000: A 203.0.113.60\nA -> router: AAAA mail.alpha.example?\nRouter -> upstream: separate AAAA query on its upstream tuple\nUpstream -> router -> A: NOERROR, no AAAA answer in this fixture\nEach hop has its own query/reply correlation; these are two DNS exchanges, not forwarding the client's original IP packet.",
+      "result": "The client chooses 203.0.113.60 and the preconfigured implicit-TLS submission port 465.",
+      "visibility": "A LAN-side capture can see A querying .1; a WAN capture sees the router's separate query to .53. DNS is unencrypted here, after any Wi-Fi link decryption."
+    },
+    {
+      "id": "email-04",
+      "title": "Open A's submission TCP connection",
+      "from": "A: TCP 52000",
+      "to": "mail.alpha.example: TCP 465",
+      "route": [
+        "A: Wi-Fi client",
+        "Home AP/router",
+        "ISP and Internet routers",
+        "Alpha submission server"
+      ],
+      "purpose": "Create a reliable byte stream and the first required home NAT mapping.",
+      "layers": {
+        "l7": "The chosen endpoint is SMTP submission, but no SMTP greeting is sent before implicit TLS.",
+        "l6": "TLS has not started; TCP handshakes provide neither message encryption nor server identity validation.",
+        "l5": "Connection state is being established; Alice is not authenticated yet.",
+        "l4": "SYN, SYN-ACK, ACK establish TCP. Illustrative initial sequence numbers are 1000 and 9000.",
+        "l3": "Routers decrement IPv4 TTL; NAT maps A 192.168.50.10:52000 to 198.51.100.10:63000 for destination 203.0.113.60:465.",
+        "l2": "The first IP next hop is the gateway; its LAN MAC is not the remote server's MAC.",
+        "l1": "Wi-Fi carries the home first hop; routed links carry the remainder and return path."
+      },
+      "wire": "A -> Alpha: SYN seq=1000\n  LAN 192.168.50.10:52000 -> 203.0.113.60:465\n  WAN 198.51.100.10:63000 -> 203.0.113.60:465\nAlpha -> A: SYN-ACK seq=9000 ack=1001\n  WAN destination 198.51.100.10:63000 -> reverse NAT 192.168.50.10:52000\nA -> Alpha: ACK seq=1001 ack=9001",
+      "result": "TCP is established. A TCP ACK acknowledges transport bytes, not mail acceptance or human reading.",
+      "visibility": "IP addresses, ports, TCP flags, sequence numbers, sizes, and timing are visible to an IP-side observer."
+    },
+    {
+      "id": "email-05",
+      "title": "Negotiate implicit TLS before SMTP",
+      "from": "A TLS endpoint",
+      "to": "Alpha TLS endpoint",
+      "route": [
+        "A: Wi-Fi client",
+        "Home AP/router",
+        "ISP and Internet routers",
+        "Alpha submission server"
+      ],
+      "purpose": "Protect submission traffic and validate the configured server identity before sending credentials.",
+      "layers": {
+        "l7": "SMTP waits until the TLS handshake succeeds; TCP 465 starts with TLS, not STARTTLS.",
+        "l6": "TLS 1.3 negotiates keys; A validates the certificate chain and mail.alpha.example identity.",
+        "l5": "A fresh protected channel is established; TLS and account authentication are separate operations.",
+        "l4": "Handshake records travel inside the existing 52000/63000-to-465 TCP byte stream.",
+        "l3": "The existing A NAT mapping and destination IP remain unchanged.",
+        "l2": "Link headers remain hop-local and are replaced across routed links.",
+        "l1": "The same Wi-Fi and routed physical path carries handshake records."
+      },
+      "wire": "Illustrative TLS 1.3 handshake, no resumption or ECH:\nA -> Alpha: ClientHello (server_name=mail.alpha.example)\nAlpha -> A: ServerHello\nAlpha -> A: encrypted EncryptedExtensions, Certificate, CertificateVerify, Finished\nA: validate certificate and server name\nA -> Alpha: encrypted Finished\nOnly then begin protected SMTP application data.",
+      "result": "A and Alpha can exchange encrypted SMTP records. This protection ends at Alpha, not Bob's device.",
+      "visibility": "Without traffic secrets, a capture exposes TCP and initial TLS metadata, but not encrypted handshake fields or SMTP contents."
+    },
+    {
+      "id": "email-06",
+      "title": "Greet, advertise capabilities, authenticate Alice",
+      "from": "A SMTP client",
+      "to": "Alpha submission service",
+      "route": [
+        "A: Wi-Fi client",
+        "Home AP/router",
+        "ISP and Internet routers",
+        "Alpha submission server"
+      ],
+      "purpose": "Start the SMTP dialogue and authenticate the precreated account inside the verified TLS channel.",
+      "layers": {
+        "l7": "Server greeting, EHLO capabilities, and AUTH authorize Alice to submit; AUTH is not a recipient delivery command.",
+        "l6": "SMTP text and SASL authentication data are wrapped in TLS; Base64 alone would not provide encryption.",
+        "l5": "EHLO initializes the dialogue; successful AUTH creates an authenticated submission session.",
+        "l4": "Commands and replies use the established TCP stream; a command can span multiple TCP segments.",
+        "l3": "Packets use the existing A-to-Alpha NAT translation.",
+        "l2": "A addresses the gateway on the LAN; no frame is addressed to Bob.",
+        "l1": "Radio and routed wired/optical media carry encrypted records, not visible SMTP lines."
+      },
+      "wire": "Illustrative decrypted endpoint transcript. C/S labels and bracketed omissions are explanatory, not transmitted bytes; protocol lines end in CRLF.\nS: 220 mail.alpha.example ready\nC: EHLO client-a.home.example\nS: 250-mail.alpha.example\nS: 250 AUTH PLAIN\nC: AUTH PLAIN [SASL response omitted; no credentials included]\nS: 235 2.7.0 Authentication successful",
+      "result": "Alpha accepts authenticated submission commands. Bob's mailbox has not yet received a message.",
+      "visibility": "A and Alpha see the SMTP dialogue; a normal network capture sees TLS ciphertext."
+    },
+    {
+      "id": "email-07",
+      "title": "Submit the envelope and message; queue at Alpha",
+      "from": "A SMTP client",
+      "to": "Alpha submission queue",
+      "route": [
+        "A: Wi-Fi client",
+        "Home AP/router",
+        "ISP and Internet routers",
+        "Alpha submission server"
+      ],
+      "purpose": "Transmit delivery instructions separately from the user-visible message, then obtain a queue acknowledgement.",
+      "layers": {
+        "l7": "MAIL FROM/RCPT TO are the envelope; DATA contains RFC 5322 headers and body. Header To is not the routing command.",
+        "l6": "ASCII/MIME message lines use CRLF; the final CRLF-dot-CRLF ends DATA. A body line starting with a dot needs dot-stuffing.",
+        "l5": "A successful mail transaction transfers responsibility to Alpha; QUIT can then end the submission session.",
+        "l4": "Existing TCP carries TLS records; application line boundaries do not equal packets. Close follows TLS shutdown and TCP FIN/ACK.",
+        "l3": "Submission still uses A 52000 -> public 63000 -> Alpha 465; closure eventually releases NAT state.",
+        "l2": "Gateway and per-hop link addresses carry this traffic; B's MAC is not involved.",
+        "l1": "The first hop remains Wi-Fi; connection closure uses the same physical path."
+      },
+      "wire": "Illustrative decrypted endpoint transcript. C/S labels and bracketed omissions are explanatory, not transmitted bytes; protocol lines end in CRLF.\nC: MAIL FROM:<alice@alpha.example>\nS: 250 2.1.0 Sender accepted\nC: RCPT TO:<bob@beta.example>\nS: 250 2.1.5 Recipient accepted\nC: DATA\nS: 354 Send message; finish with a line containing only a dot\n[Client message follows; direction prefixes omitted]\nFrom: Alice <alice@alpha.example>\nTo: Bob <bob@beta.example>\nDate: Sun, 29 Nov 2026 12:00:00 +0000\nMessage-ID: <home-001@alpha.example>\nSubject: Home network check\nMIME-Version: 1.0\nContent-Type: text/plain; charset=us-ascii\nContent-Transfer-Encoding: 7bit\n\nHello Bob,\nThe home network example is ready.\nAlice\n.\nS: 250 2.0.0 Queued as A1001\nC: QUIT\nS: 221 2.0.0 Closing connection\n[Orderly TLS close_notify and TCP FIN/ACK exchange follow; not message bytes]",
+      "result": "A1001 means Alpha accepted responsibility to relay or report failure. It does not mean Beta accepted, Bob downloaded, or Bob read it.",
+      "visibility": "The transcript is decrypted endpoint data. An IP capture cannot read MAIL FROM, headers, body, or queue replies through TLS."
+    },
+    {
+      "id": "email-08",
+      "title": "Alpha discovers Beta's mail exchanger",
+      "from": "Alpha outbound MTA",
+      "to": "DNS resolver: 203.0.113.53",
+      "route": [
+        "Alpha mail server",
+        "Provider network",
+        "DNS resolver"
+      ],
+      "purpose": "The sending provider, rather than Alice's client, determines where mail for beta.example goes.",
+      "layers": {
+        "l7": "Query beta.example MX, then resolve the selected exchanger's A/AAAA records; lower MX preference wins.",
+        "l6": "DNS record encoding carries an exchanger hostname, preference, and address data; it does not encrypt the mail.",
+        "l5": "The server's queued-message job continues independently of Alice's closed submission session.",
+        "l4": "Separate provider DNS queries use UDP destination 53; this is not A's submission TCP connection.",
+        "l3": "DNS traffic originates at the provider; it does not traverse or consume the home NAT mapping.",
+        "l2": "Provider next-hop link addresses apply; home MAC addresses never appear on this leg.",
+        "l1": "Provider and DNS network links carry these queries; neither home Wi-Fi nor B's cable is used."
+      },
+      "wire": "Alpha -> resolver: beta.example. MX?\nResolver -> Alpha: beta.example. MX 10 mx.beta.example.\nAlpha -> resolver: mx.beta.example. A?\nResolver -> Alpha: mx.beta.example. A 203.0.113.70\nAlpha -> resolver: mx.beta.example. AAAA?\nResolver -> Alpha: NOERROR, no AAAA answer in this fixture\nChosen destination: 203.0.113.70, SMTP TCP 25",
+      "result": "Alpha selects Beta's MX. The inter-provider transfer is a new connection between servers.",
+      "visibility": "Unencrypted provider DNS exposes the lookup to observers on that provider path, not to a home-only capture."
+    },
+    {
+      "id": "email-09",
+      "title": "B resolves the gateway while waiting for mail",
+      "from": "B: 192.168.50.20",
+      "to": "Router LAN: 192.168.50.1",
+      "route": [
+        "B Ethernet NIC",
+        "Home LAN switch",
+        "Router LAN interface"
+      ],
+      "purpose": "Bob's native client prepares a separate outbound mailbox connection before the message reaches Beta.",
+      "layers": {
+        "l7": "The client is preparing IMAP access; it is not accepting SMTP from Alice's computer.",
+        "l6": "No email representation or TLS encryption is involved in this ARP exchange.",
+        "l5": "B creates its own neighbor-cache entry; A's cache does not populate B's cache.",
+        "l4": "ARP has no TCP or UDP ports.",
+        "l3": "DNS forwarder 192.168.50.1 is on-link; IMAP server 203.0.113.71 is off-subnet and uses default gateway 192.168.50.1.",
+        "l2": "Ethernet ARP broadcast uses B MAC 02:00:00:00:00:0B; reply supplies gateway MAC 02:00:00:00:00:01.",
+        "l1": "Ethernet electrical signaling carries B's first hop, unlike A's radio link."
+      },
+      "wire": "B -> LAN broadcast ff:ff:ff:ff:ff:ff: Who has 192.168.50.1? Tell 192.168.50.20\nRouter -> B 02:00:00:00:00:0B: 192.168.50.1 is at 02:00:00:00:00:01",
+      "result": "B can reach off-LAN services through the gateway; no mail content has arrived at B yet.",
+      "visibility": "The ARP exchange is local and can be observed on the appropriate LAN capture point."
+    },
+    {
+      "id": "email-10",
+      "title": "B resolves its configured IMAP host",
+      "from": "B mail client",
+      "to": "Router DNS forwarder: 192.168.50.1",
+      "route": [
+        "B Ethernet client",
+        "Home LAN switch",
+        "Router DNS forwarder 192.168.50.1",
+        "Upstream resolver 203.0.113.53",
+        "Router DNS reply to B"
+      ],
+      "purpose": "Resolve mailbox access independently from Alpha's MX lookup.",
+      "layers": {
+        "l7": "B asks the router for imap.beta.example A/AAAA; the forwarder obtains the synthetic record upstream. The configured access host is not selected using MX.",
+        "l6": "Ordinary DNS binary messages reveal their query names unless separately protected.",
+        "l5": "B matches its DNS replies locally; the forwarder separately correlates its upstream requests.",
+        "l4": "Client UDP 53001 -> router port 53 stays on the LAN; the router separately uses WAN UDP 54011 -> upstream port 53.",
+        "l3": "192.168.50.20 <-> 192.168.50.1 needs no NAT. The forwarder's separate upstream exchange uses 198.51.100.10 <-> 203.0.113.53.",
+        "l2": "B's Ethernet frame targets the router LAN MAC. The DNS forwarder creates new packets on its upstream path; it does not preserve B as their link source.",
+        "l1": "B's Ethernet cable carries the local query; separate ISP links carry the router's upstream lookup."
+      },
+      "wire": "Client-side DNS, no client NAT:\nB 192.168.50.20:53001 -> router 192.168.50.1:53 UDP: A imap.beta.example?\nRouter-originated upstream query:\n198.51.100.10:54011 -> 203.0.113.53:53 UDP: A imap.beta.example?\nUpstream -> router: imap.beta.example. A 203.0.113.71\nRouter 192.168.50.1:53 -> B 192.168.50.20:53001: A 203.0.113.71\nB -> router: AAAA imap.beta.example?\nRouter -> upstream: separate AAAA query on its upstream tuple\nUpstream -> router -> B: NOERROR, no AAAA answer in this fixture",
+      "result": "B selects 203.0.113.71 with preconfigured implicit-TLS IMAP TCP port 993.",
+      "visibility": "The home LAN capture shows B's query to .1; the WAN capture shows a separate router query to .53. Alpha's provider-side MX lookup remains outside both home captures."
+    },
+    {
+      "id": "email-11",
+      "title": "B opens its own TCP and TLS connection",
+      "from": "B: TCP 52001",
+      "to": "imap.beta.example: TCP 993",
+      "route": [
+        "B: wired client",
+        "Home switch/router",
+        "ISP and Internet routers",
+        "Beta IMAP server"
+      ],
+      "purpose": "Create authenticated server transport for mailbox access through a distinct home NAT entry.",
+      "layers": {
+        "l7": "IMAP application commands wait until implicit TLS succeeds on port 993.",
+        "l6": "TLS 1.3 protects this hop; B validates the certificate for imap.beta.example.",
+        "l5": "The new TLS channel is independent of both Alice's submission and the provider-to-provider channel.",
+        "l4": "B initiates TCP SYN/SYN-ACK/ACK and then TLS; neither connection requires an unsolicited inbound port-forward.",
+        "l3": "192.168.50.20:52001 maps to 198.51.100.10:63001 for 203.0.113.71:993.",
+        "l2": "Home outgoing Ethernet source is B's MAC and destination is the gateway; returning LAN frames reverse those endpoints.",
+        "l1": "Ethernet carries B's first hop; routed network media carry the rest."
+      },
+      "wire": "B -> IMAP: SYN (LAN 192.168.50.20:52001; WAN 198.51.100.10:63001) -> 203.0.113.71:993\nIMAP -> B: SYN-ACK, destination public :63001 -> reverse NAT B :52001\nB -> IMAP: ACK\nB -> IMAP: TLS ClientHello (server_name=imap.beta.example)\nIMAP -> B: ServerHello; encrypted EncryptedExtensions, Certificate, CertificateVerify, Finished\nB -> IMAP: encrypted Finished after certificate validation",
+      "result": "B has a protected outbound connection to Beta. Home NAT distinguishes it from A's public port 63000.",
+      "visibility": "Capture metadata identifies a separate TCP 993 flow. Its application contents are encrypted."
+    },
+    {
+      "id": "email-12",
+      "title": "Authenticate Bob, select INBOX, enter IDLE",
+      "from": "B IMAP client",
+      "to": "Beta IMAP service",
+      "route": [
+        "B: wired client",
+        "Home switch/router",
+        "ISP and Internet routers",
+        "Beta IMAP server"
+      ],
+      "purpose": "Keep B ready for a mailbox-change notification while Alpha is still delivering the queued message.",
+      "layers": {
+        "l7": "IMAP authenticates Bob and selects INBOX; IDLE requests updates over that same established connection.",
+        "l6": "IMAP command text and SASL data remain inside TLS; credentials are omitted from this example.",
+        "l5": "Authentication, selected-mailbox state, and the active tagged IDLE command are application dialogue state.",
+        "l4": "The persistent B-to-993 TCP stream remains open; a notification does not create a new server-initiated TCP connection.",
+        "l3": "NAT preserves B 52001 <-> public 63001; replies use the existing reverse mapping.",
+        "l2": "On the home return hop, gateway MAC 02:00:00:00:00:01 sends toward B MAC 02:00:00:00:00:0B.",
+        "l1": "B's wired link carries the protected stream and its later notifications."
+      },
+      "wire": "Illustrative decrypted endpoint transcript. C/S labels and bracketed omissions are explanatory, not transmitted bytes; protocol lines end in CRLF.\nS: * OK [CAPABILITY IMAP4rev2 AUTH=PLAIN] imap.beta.example ready\nC: B01 AUTHENTICATE PLAIN\nS: +\nC: [SASL response omitted; no credentials included]\nS: B01 OK Authentication successful\nC: B02 SELECT INBOX\nS: * 0 EXISTS\nS: * FLAGS (\\Answered \\Flagged \\Deleted \\Seen \\Draft)\nS: * OK [PERMANENTFLAGS (\\Answered \\Flagged \\Deleted \\Seen \\Draft \\*)] Flags permitted\nS: * LIST () \"/\" INBOX\nS: * OK [UIDVALIDITY 7]\nS: * OK [UIDNEXT 501]\nS: B02 OK [READ-WRITE] SELECT completed\nC: B03 IDLE\nS: + idling",
+      "result": "This fixture starts with an empty INBOX. B is now waiting before the new message is deposited.",
+      "visibility": "Only the IMAP endpoints see authentication and mailbox state; observers see encrypted traffic and timing."
+    },
+    {
+      "id": "email-13",
+      "title": "Alpha connects to Beta's MX on TCP 25",
+      "from": "Alpha MTA: 203.0.113.60:54000",
+      "to": "mx.beta.example: 203.0.113.70:25",
+      "route": [
+        "Alpha mail server",
+        "Provider and Internet routers",
+        "Beta MX server"
+      ],
+      "purpose": "Start the independent server-to-server SMTP exchange and discover whether STARTTLS is offered.",
+      "layers": {
+        "l7": "Beta sends its greeting; Alpha sends EHLO; this fixture advertises STARTTLS.",
+        "l6": "Initial SMTP greeting and capabilities are cleartext because port 25 is not implicit TLS.",
+        "l5": "A fresh SMTP dialogue begins; Alice's client credentials are not forwarded or used for this relay leg.",
+        "l4": "A new SYN/SYN-ACK/ACK establishes TCP from Alpha source port 54000 to Beta port 25.",
+        "l3": "Source 203.0.113.60 and destination 203.0.113.70 bypass the home router and its NAT.",
+        "l2": "Provider next-hop MAC addresses change at routed Ethernet hops; home MACs are absent.",
+        "l1": "Provider/Internet links carry the exchange; the home network is not in this path."
+      },
+      "wire": "Alpha -> Beta: TCP SYN 203.0.113.60:54000 -> 203.0.113.70:25\nBeta -> Alpha: SYN-ACK\nAlpha -> Beta: ACK\n[Plain SMTP, direction labels are not transmitted]\nS: 220 mx.beta.example ready\nC: EHLO mail.alpha.example\nS: 250-mx.beta.example\nS: 250 STARTTLS",
+      "result": "Alpha learns that Beta offers STARTTLS. This example chooses it before transferring the message.",
+      "visibility": "A capture on the inter-provider path can read this initial greeting and capabilities; a home-only capture cannot see this leg."
+    },
+    {
+      "id": "email-14",
+      "title": "Upgrade the relay hop, then EHLO again",
+      "from": "Alpha outbound TLS/SMTP endpoint",
+      "to": "Beta MX TLS/SMTP endpoint",
+      "route": [
+        "Alpha mail server",
+        "Provider and Internet routers",
+        "Beta MX server"
+      ],
+      "purpose": "Encrypt the advertised STARTTLS hop and renegotiate SMTP capabilities inside the new protected context.",
+      "layers": {
+        "l7": "STARTTLS obtains a 220 response; after TLS, Alpha issues EHLO again and uses the new capability list.",
+        "l6": "TLS 1.3 protects this server-to-server connection; the chosen fixture policy validates the MX certificate.",
+        "l5": "Pre-TLS SMTP knowledge is discarded after the upgrade; account AUTH is not required for this inbound MX example.",
+        "l4": "TLS starts on the existing TCP 25 connection, not a new connection to 465.",
+        "l3": "Provider IP endpoints remain 203.0.113.60 and 203.0.113.70; home NAT is still absent.",
+        "l2": "Every routed link uses its own next-hop link addresses.",
+        "l1": "Provider/Internet media carry the handshake and protected SMTP records."
+      },
+      "wire": "C -> S, cleartext: STARTTLS\nS -> C, cleartext: 220 Ready to start TLS\nAlpha -> Beta: TLS ClientHello\nBeta -> Alpha: ServerHello; encrypted EncryptedExtensions, Certificate, CertificateVerify, Finished\nAlpha -> Beta: encrypted Finished after policy checks\n[Illustrative decrypted view after handshake]\nC: EHLO mail.alpha.example\nS: 250 mx.beta.example",
+      "result": "This relay hop is encrypted. Other deliveries may use different TLS policies; STARTTLS and certificate validation are not universally guaranteed.",
+      "visibility": "Before the upgrade, SMTP is visible. After it, a capture without session secrets sees ciphertext. Both providers still access plaintext at their endpoints."
+    },
+    {
+      "id": "email-15",
+      "title": "Transfer the queued message to Beta",
+      "from": "Alpha outbound MTA",
+      "to": "Beta inbound MTA",
+      "route": [
+        "Alpha mail server",
+        "Provider and Internet routers",
+        "Beta MX server"
+      ],
+      "purpose": "Relay the envelope and message after the protected channel is ready.",
+      "layers": {
+        "l7": "Alpha sends the envelope and DATA again. It adds trace/signature headers as configured; these are separate from envelope recipients.",
+        "l6": "MIME ASCII content is carried inside this hop's TLS; DKIM signs selected content but does not encrypt it.",
+        "l5": "Beta evaluates this transaction; Alpha retains responsibility until the final post-DATA success response.",
+        "l4": "The provider TCP 25 byte stream transports TLS records, possibly across many segments and acknowledgements.",
+        "l3": "This packet flow remains between provider IPs, independent of A and B's private IPs.",
+        "l2": "Routers rebuild link headers at each forwarding hop; MAC addresses are not message addresses.",
+        "l1": "Provider access and transit media carry the message."
+      },
+      "wire": "Illustrative decrypted endpoint transcript. C/S labels and bracketed omissions are explanatory, not transmitted bytes; protocol lines end in CRLF.\nC: MAIL FROM:<alice@alpha.example>\nS: 250 2.1.0 Sender accepted\nC: RCPT TO:<bob@beta.example>\nS: 250 2.1.5 Recipient accepted\nC: DATA\nS: 354 Send message data\n[Alpha sends the original message plus provider-added Received and DKIM-Signature headers; full signature bytes omitted]\n.\n[Beta completes its checks before the final DATA reply in the next step]",
+      "result": "Beta has the message bytes for evaluation. An earlier RCPT 250 or a TCP ACK is not final DATA acceptance.",
+      "visibility": "The protocol transcript is an abbreviated decrypted view. The encrypted capture cannot reveal the message headers, body, or envelope."
+    },
+    {
+      "id": "email-16",
+      "title": "Check domain authentication, accept, store",
+      "from": "Beta MX and policy engine",
+      "to": "Alpha MTA and Beta mailbox store",
+      "route": [
+        "Beta MX",
+        "DNS resolver for policy records",
+        "Beta policy engine",
+        "Beta logical mailbox store shared with IMAP"
+      ],
+      "purpose": "Evaluate domain evidence and local policy, then accept responsibility and place the message in Bob's mailbox.",
+      "layers": {
+        "l7": "SPF tests source 203.0.113.60 against MAIL FROM alpha.example; DKIM verifies the signature; DMARC checks aligned SPF or DKIM against header From.",
+        "l6": "DKIM hashes/signatures are integrity evidence, not encryption. TLS ends at each provider; the mailbox stores a usable message.",
+        "l5": "The policy and queue job is provider-side state. Some checks, such as SPF, can begin earlier during the transaction.",
+        "l4": "Policy DNS uses separate UDP/TCP 53 exchanges; the final 250 reply uses the established SMTP/TLS stream.",
+        "l3": "Provider DNS and SMTP traffic bypass home NAT; internal mailbox storage addressing is implementation-specific.",
+        "l2": "Only provider-local link addressing applies; no home Ethernet frame is forwarded into the mailbox store.",
+        "l1": "Provider networking and storage perform acceptance and persistence; exact internal transport is not assumed."
+      },
+      "wire": "Illustrative provider checks; DNS values and outcomes are fictional:\nalpha.example TXT \"v=spf1 ip4:203.0.113.60 -all\"\nmail._domainkey.alpha.example TXT [DKIM public key omitted]\n_dmarc.alpha.example TXT \"v=DMARC1; p=reject\"\nSPF: pass for 203.0.113.60 and envelope domain alpha.example\nDKIM: assume a valid signature with d=alpha.example, s=mail\nDMARC: pass via an aligned passing mechanism; either aligned SPF or DKIM suffices\n[Decrypted SMTP] S: 250 2.0.0 Queued as B2001\n[Internal result] Store message in Bob's INBOX, UID 501, UIDVALIDITY 7",
+      "result": "The fixture accepts and stores the message. Passing these checks does not establish harmless content or prove Alice personally wrote it.",
+      "visibility": "Beta can read and scan the message. Acceptance/scan timing and internal storage design vary by provider; no human reading is implied."
+    },
+    {
+      "id": "email-17",
+      "title": "Notify B over IDLE and fetch header/MIME metadata",
+      "from": "Beta IMAP service",
+      "to": "B IMAP client",
+      "route": [
+        "Beta IMAP server",
+        "Internet",
+        "Home router reverse NAT to B",
+        "B wired NIC"
+      ],
+      "purpose": "Tell the already connected client the mailbox changed, then obtain its stable UID, display headers, and MIME metadata before decoding the body.",
+      "layers": {
+        "l7": "EXISTS reports the count. B ends IDLE with DONE before FETCH; the reply supplies UID, display headers, content type, charset, and transfer encoding.",
+        "l6": "TLS carries IMAP text; the header literal is ASCII with CRLF and the shown byte count.",
+        "l5": "The B03 IDLE command finishes before B04 begins; UID 501 is scoped by UIDVALIDITY 7.",
+        "l4": "Notifications reuse B's established TCP 993 connection, not a new inbound connection.",
+        "l3": "Incoming 203.0.113.71:993 -> 198.51.100.10:63001 is reverse-mapped to 192.168.50.20:52001.",
+        "l2": "The router sends a fresh home Ethernet frame from MAC 02:00:00:00:00:01 to 02:00:00:00:00:0B.",
+        "l1": "The last hop is B's Ethernet cable; no direct Wi-Fi A-to-B mail transfer occurs."
+      },
+      "wire": "Illustrative decrypted endpoint transcript. C/S labels and bracketed omissions are explanatory, not transmitted bytes; protocol lines end in CRLF.\nS: * 1 EXISTS\nC: DONE\nS: B03 OK IDLE terminated\nC: B04 FETCH 1 (UID BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT MIME-VERSION CONTENT-TYPE CONTENT-TRANSFER-ENCODING)])\nS: * 1 FETCH (UID 501 BODY[HEADER.FIELDS (FROM TO SUBJECT MIME-VERSION CONTENT-TYPE CONTENT-TRANSFER-ENCODING)] {190}\r\nFrom: Alice <alice@alpha.example>\r\nTo: Bob <bob@beta.example>\r\nSubject: Home network check\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=us-ascii\r\nContent-Transfer-Encoding: 7bit\r\n\r\n)\r\nS: B04 OK FETCH completed",
+      "result": "B learns UID 501, display headers, and the ASCII/7bit MIME metadata needed to interpret the next body fetch. EXISTS alone is a count, not a body or proof of reading.",
+      "visibility": "IMAP endpoints see the notification and header; a home capture sees incoming encrypted records on the existing NAT flow."
+    },
+    {
+      "id": "email-18",
+      "title": "Fetch the body and render it for Bob",
+      "from": "B IMAP client and Beta service",
+      "to": "Bob viewing the message",
+      "route": [
+        "B requests over existing IMAP/TLS",
+        "Beta returns the stored body",
+        "B decrypts and renders locally"
+      ],
+      "purpose": "Retrieve the body, decode it in the client, and distinguish display/flags from a sender-visible read receipt.",
+      "layers": {
+        "l7": "UID FETCH retrieves the body. The client displays From/To/Subject and the text; optional STORE marks the message Seen.",
+        "l6": "TLS decrypts at B; the fetched MIME metadata specifies ASCII text/plain with 7bit encoding, so the client can render the retrieved text.",
+        "l5": "B05 completes the fetch; B06 updates a mailbox flag. The authenticated IMAP session can continue.",
+        "l4": "The existing TCP stream orders bytes; TLS records and TCP segments need not match the literal or email boundaries.",
+        "l3": "The same B 52001 <-> public 63001 mapping carries requests and responses.",
+        "l2": "B uses gateway MAC 02:00:00:00:00:01 for requests and receives frames addressed to its own MAC.",
+        "l1": "Ethernet delivers the response; local memory and display perform the final presentation."
+      },
+      "wire": "Illustrative decrypted endpoint transcript. C/S labels and bracketed omissions are explanatory, not transmitted bytes; protocol lines end in CRLF.\nC: B05 UID FETCH 501 (BODY.PEEK[TEXT])\nS: * 1 FETCH (UID 501 BODY[TEXT] {55}\r\nHello Bob,\r\nThe home network example is ready.\r\nAlice\r\n)\r\nS: B05 OK FETCH completed\n[Bob opens the view; client chooses to mark it Seen]\nC: B06 UID STORE 501 +FLAGS.SILENT (\\Seen)\nS: B06 OK STORE completed",
+      "result": "Bob can view the message. BODY.PEEK does not automatically set Seen; the explicit STORE does. A flag is not proof of attention or a read receipt to Alice.",
+      "visibility": "B now has plaintext locally. TLS protected individual hops; no end-to-end message encryption such as S/MIME or OpenPGP was used."
+    }
+  ],
+  "takeaways": [
+    "SMTP submission on 465, server relay on 25, and IMAP access on 993 are separate connections with separate purposes, endpoints, and security state.",
+    "A does not send directly to B's LAN IP or MAC. The two home computers use provider services even though they share 192.168.50.0/24.",
+    "MAIL FROM and RCPT TO are SMTP envelope instructions. From/To/Subject are message headers transmitted within DATA; displayed headers alone do not establish delivery routing or identity.",
+    "Alpha, not the sender's mail client, uses Beta's MX and address records for server delivery. Bob resolves a separately configured IMAP hostname.",
+    "Implicit TLS starts before SMTP/IMAP text. SMTP STARTTLS begins after advertisement and a 220 reply, then requires a fresh EHLO in the protected context.",
+    "Each TLS hop terminates at its own endpoints. Providers can access the message; hop encryption is not end-to-end message encryption.",
+    "SPF checks a sending IP against an envelope-domain policy; DKIM checks a domain signature; DMARC requires an aligned passing mechanism for the visible author domain. These checks neither encrypt mail nor prove it is benign.",
+    "TCP acknowledgement, SMTP final 250, mailbox storage, IMAP download, a Seen flag, and actual human reading are different observations.",
+    "NAT changes IP addresses and ports at the home edge; routers replace hop-local link headers. Remote server MAC addresses do not cross the Internet to the home client.",
+    "IDLE notifications return through Bob's existing outbound IMAP connection and NAT mapping. B sends DONE before another command; BODY.PEEK avoids implicitly setting Seen.",
+    "The SMTP and IMAP transcripts show application messages, not one-message-per-packet captures. TCP segmentation, TLS record boundaries, and application framing are independent."
+  ],
+  "sources": [
+    {
+      "title": "RFC 5598 — Internet Mail Architecture",
+      "url": "https://www.rfc-editor.org/rfc/rfc5598.html"
+    },
+    {
+      "title": "RFC 6409 — Message Submission for Mail",
+      "url": "https://www.rfc-editor.org/rfc/rfc6409.html"
+    },
+    {
+      "title": "RFC 5321 — SMTP transactions, MX routing, DATA acceptance",
+      "url": "https://www.rfc-editor.org/rfc/rfc5321.html"
+    },
+    {
+      "title": "RFC 5322 — Internet Message Format",
+      "url": "https://www.rfc-editor.org/rfc/rfc5322.html"
+    },
+    {
+      "title": "RFC 8314 — Implicit TLS for submission and mail access",
+      "url": "https://www.rfc-editor.org/rfc/rfc8314.html"
+    },
+    {
+      "title": "RFC 4954 — SMTP authentication extension",
+      "url": "https://www.rfc-editor.org/rfc/rfc4954.html"
+    },
+    {
+      "title": "RFC 3207 — SMTP STARTTLS and session reset",
+      "url": "https://www.rfc-editor.org/rfc/rfc3207.html"
+    },
+    {
+      "title": "RFC 9051 — IMAP4rev2 authentication, IDLE, FETCH, and flags",
+      "url": "https://www.rfc-editor.org/rfc/rfc9051.html"
+    },
+    {
+      "title": "RFC 7208 — Sender Policy Framework",
+      "url": "https://www.rfc-editor.org/rfc/rfc7208.html"
+    },
+    {
+      "title": "RFC 6376 — DKIM Signatures",
+      "url": "https://www.rfc-editor.org/rfc/rfc6376.html"
+    },
+    {
+      "title": "RFC 9989 — Current DMARC core specification (May 2026; obsoletes RFC 7489)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9989.html"
+    },
+    {
+      "title": "RFC 8446 — TLS 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.html"
+    },
+    {
+      "title": "RFC 9293 — TCP",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+    },
+    {
+      "title": "RFC 3022 — Network address and port translation",
+      "url": "https://www.rfc-editor.org/rfc/rfc3022.html"
+    },
+    {
+      "title": "RFC 1035 — DNS messages and resource records",
+      "url": "https://www.rfc-editor.org/rfc/rfc1035.html"
+    },
+    {
+      "title": "RFC 826 — ARP",
+      "url": "https://www.rfc-editor.org/rfc/rfc826.html"
+    },
+    {
+      "title": "RFC 5737 — IPv4 documentation address ranges",
+      "url": "https://www.rfc-editor.org/rfc/rfc5737.html"
+    },
+    {
+      "title": "RFC 2045 — MIME body format and transfer encodings",
+      "url": "https://www.rfc-editor.org/rfc/rfc2045.html"
+    },
+    {
+      "title": "RFC 2046 — MIME media types",
+      "url": "https://www.rfc-editor.org/rfc/rfc2046.html"
+    }
+  ],
+  "terms": [
+    {
+      "term": "SMTP submission",
+      "definition": "A mail client hands an authenticated outgoing message to its configured submission service. This is separate from relay between mail providers.",
+      "example": "A connects to mail.alpha.example at TCP 465, negotiates implicit TLS, authenticates, and queues message A1001."
+    },
+    {
+      "term": "SMTP envelope",
+      "definition": "MAIL FROM supplies a reverse-path and RCPT TO supplies a delivery recipient; these commands are distinct from the message's visible headers.",
+      "example": "RCPT TO:<bob@beta.example> instructs delivery. The To: header is transmitted later inside DATA."
+    },
+    {
+      "term": "MX",
+      "definition": "A DNS mail-exchanger record names the host responsible for receiving mail for a domain and includes a preference value.",
+      "example": "Alpha looks up beta.example MX 10 mx.beta.example, then resolves mx.beta.example to 203.0.113.70."
+    },
+    {
+      "term": "IMAP",
+      "definition": "A protocol for authenticated access to server mailboxes, message content, and flags; it does not submit outgoing mail.",
+      "example": "B connects to imap.beta.example on TLS-protected TCP 993 and fetches UID 501 from INBOX."
+    },
+    {
+      "term": "IDLE",
+      "definition": "An IMAP command that permits mailbox updates over the existing connection while the client waits. DONE ends it before another command.",
+      "example": "After B03 IDLE, the server sends * 1 EXISTS; B sends DONE and then issues B04 FETCH."
+    },
+    {
+      "term": "MIME",
+      "definition": "Message headers describe content types, character sets, and transfer encodings so clients can interpret bodies and attachments. Encoding is not encryption.",
+      "example": "Content-Type: text/plain; charset=us-ascii and Content-Transfer-Encoding: 7bit describe this example's ASCII body."
+    },
+    {
+      "term": "STARTTLS",
+      "definition": "A negotiated upgrade of an existing plaintext application connection to TLS. SMTP restarts its capability dialogue after the upgrade.",
+      "example": "Beta advertises STARTTLS on TCP 25; Alpha sends STARTTLS, completes TLS, and sends EHLO again."
+    },
+    {
+      "term": "SPF",
+      "definition": "The receiver checks whether a connecting SMTP IP is authorized to send for the applicable envelope domain. This does not inspect body safety.",
+      "example": "Beta checks source 203.0.113.60 against alpha.example's fictional v=spf1 ip4:203.0.113.60 -all record."
+    },
+    {
+      "term": "DKIM",
+      "definition": "A domain signs selected message headers and body content; the receiver obtains a DNS public key to verify that signature. The signature does not encrypt mail.",
+      "example": "A signature with d=alpha.example and s=mail uses mail._domainkey.alpha.example for its verification key; key and signature bytes are omitted here."
+    },
+    {
+      "term": "DMARC",
+      "definition": "A domain-authentication framework requiring aligned passing SPF or DKIM for the visible author domain, with published handling preferences and reporting.",
+      "example": "Header From uses alpha.example. A passing signature with d=alpha.example aligns; RFC 9989 defines the current core mechanism."
+    }
+  ],
+  "referenceRows": [
+    {
+      "group": "SMTP transport",
+      "rfcs": [
+        {
+          "number": 5321,
+          "url": "https://www.rfc-editor.org/rfc/rfc5321.html"
+        }
+      ],
+      "meaning": "SMTP dialogue, message transfer, MX routing, and acceptance responsibility.",
+      "example": "MAIL FROM, RCPT TO, DATA, final dot, and 250 Queued; Alpha looks up Beta's MX."
+    },
+    {
+      "group": "Mail submission and access TLS",
+      "rfcs": [
+        {
+          "number": 6409,
+          "url": "https://www.rfc-editor.org/rfc/rfc6409.html"
+        },
+        {
+          "number": 8314,
+          "url": "https://www.rfc-editor.org/rfc/rfc8314.html"
+        }
+      ],
+      "meaning": "Separate message submission from relay; use implicit TLS for configured submission and mailbox access.",
+      "example": "A uses authenticated submission on TCP 465; B uses IMAP with implicit TLS on TCP 993."
+    },
+    {
+      "group": "SMTP STARTTLS",
+      "rfcs": [
+        {
+          "number": 3207,
+          "url": "https://www.rfc-editor.org/rfc/rfc3207.html"
+        }
+      ],
+      "meaning": "Upgrade an advertised SMTP connection to TLS and reset pre-TLS dialogue knowledge.",
+      "example": "Alpha upgrades its existing TCP 25 relay connection, then sends EHLO again."
+    },
+    {
+      "group": "Message format and MIME",
+      "rfcs": [
+        {
+          "number": 5322,
+          "url": "https://www.rfc-editor.org/rfc/rfc5322.html"
+        },
+        {
+          "number": 2045,
+          "url": "https://www.rfc-editor.org/rfc/rfc2045.html"
+        },
+        {
+          "number": 2046,
+          "url": "https://www.rfc-editor.org/rfc/rfc2046.html"
+        }
+      ],
+      "meaning": "Message headers and body syntax; content type, character set, and transfer encoding.",
+      "example": "From/To/Subject are inside DATA; the body is text/plain, us-ascii, and 7bit."
+    },
+    {
+      "group": "Mailbox access",
+      "rfcs": [
+        {
+          "number": 9051,
+          "url": "https://www.rfc-editor.org/rfc/rfc9051.html"
+        }
+      ],
+      "meaning": "IMAP4rev2 authentication, selected mailboxes, IDLE updates, FETCH, UIDs, and flags.",
+      "example": "B receives EXISTS, sends DONE, fetches UID 501, and explicitly updates the Seen flag."
+    },
+    {
+      "group": "SMTP authentication",
+      "rfcs": [
+        {
+          "number": 4954,
+          "url": "https://www.rfc-editor.org/rfc/rfc4954.html"
+        }
+      ],
+      "meaning": "Advertise and perform SMTP AUTH within a submission dialogue.",
+      "example": "Alpha advertises AUTH; A authenticates only after the verified TLS channel is ready."
+    },
+    {
+      "group": "Sender IP authorization",
+      "rfcs": [
+        {
+          "number": 7208,
+          "url": "https://www.rfc-editor.org/rfc/rfc7208.html"
+        }
+      ],
+      "meaning": "SPF evaluates the connecting SMTP IP and an applicable domain identity.",
+      "example": "203.0.113.60 is authorized by the fixture's alpha.example envelope-domain SPF record."
+    },
+    {
+      "group": "Domain signatures",
+      "rfcs": [
+        {
+          "number": 6376,
+          "url": "https://www.rfc-editor.org/rfc/rfc6376.html"
+        }
+      ],
+      "meaning": "DKIM verifies a signing domain's signature over selected message data.",
+      "example": "Beta obtains mail._domainkey.alpha.example and verifies the assumed d=alpha.example signature."
+    },
+    {
+      "group": "Author-domain alignment",
+      "rfcs": [
+        {
+          "number": 9989,
+          "url": "https://www.rfc-editor.org/rfc/rfc9989.html"
+        }
+      ],
+      "meaning": "Current DMARC core specification, published May 2026; supersedes the older core in RFC 7489.",
+      "example": "Beta checks an aligned passing SPF or DKIM result against From: alice@alpha.example; success is not a content-safety verdict."
+    }
+  ]
+}

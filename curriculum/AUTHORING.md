@@ -75,6 +75,31 @@ all visible topic headings through original teaching, with source/topic mapping.
 
 ## Quality bar
 
+### Worked packet journeys
+
+XE101's optional boolean field packetJourneys adds a companion link to its
+existing final Cheat Sheet, preserving all slide positions. The separate
+network-packet-journeys.html page is rendered by scripts/packet_journeys.py
+as part of the normal cybersecurity build. It is included in the hub's offline
+snapshot list, rather than registered as another course.
+
+Edit the four scenario files in curriculum/examples/: home-bootstrap.json,
+local-file-transfer.json, slack-message.json, and email-message.json.
+Each step needs an id, title, from/to labels, ordered route, purpose, all seven
+layers fields (l7 through l1), an illustrative wire transcript, a result
+state change, and a visibility explanation. Each scenario states assumptions,
+takeaways, primary sources, terms with examples and additional RFC reference
+rows. foundation-terms.json supplies shared introductory vocabulary.
+
+The page combines those RFC rows with references/networking.json. All key
+terms must include a concrete example. Keep topology, MAC/IP assignments and
+NAT mappings consistent across journeys; explicitly identify source-dependent
+choices and distinguish explanatory plaintext from observable encrypted
+traffic. Sessions and representation are conceptual OSI functions, not invented
+mandatory headers. Rebuild with the normal cybersecurity build command.
+
+### Course content
+
 The optional course field `"referenceGuide": "networking"` embeds the shared,
 original RFC reference table from `curriculum/references/networking.json` on the
 existing Further study slide. The same build updates the marked reference block

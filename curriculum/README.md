@@ -35,6 +35,16 @@ The generated courses contain 108 labs, 216 knowledge checks, 12 capstones,
 lab or slide counts.
 They provide self-study material and local exercises, not a hosted cyber range.
 
+## Worked home-network examples
+
+The [separate packet-journeys page](../network-packet-journeys.html), linked from
+XE101's final Cheat Sheet, follows network setup, local SFTP file transfer,
+a representative Slack conversation and email between two providers.
+Each exchange explains all seven OSI positions, addresses and ports, protocol
+fields, state changes, and what a capture can reveal. Searchable RFC references
+and a glossary give concrete examples. The source lives in examples/ and is
+rebuilt with the courses; it adds no slides or course registrations.
+
 ## Evidence and limits
 
 Sources were checked on **2026-11-29**:
