@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <title>Rust for C# Developers</title>
+  <title>Rust for .NET Experts</title>
   <style>
     :root {
       --bg: #FAF9F7;
@@ -223,6 +223,15 @@
       transition: background 0.3s, border-color 0.3s;
     }
     .nav-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+    .section-nav { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 200; background: var(--card-bg); color: var(--text); border: 2px solid var(--border-color); border-radius: 8px; padding: 6px 10px; font-size: 0.95rem; }
+    .note { max-width: 950px; text-align: center; color: var(--text-muted); font-size: 1.05rem; margin-top: 14px; }
+    .two-col > * { min-width: 0; }
+    .two-col + .two-col, .diagram + .bp-grid, .bp-grid + .two-col { margin-top: 20px; }
+    .card pre { font-size: 0.8rem; padding: 16px; margin-bottom: 12px; }
+    .content pre { font-size: 0.82rem; line-height: 1.45; margin: 0 auto; }
+    .slide > * { flex-shrink: 0; }
+    @media (max-width: 768px) { .section-nav { top: 16px; max-width: 50vw; } .slide { padding-top: 72px; } }
   </style>
 </head>
 <body>
@@ -232,856 +241,722 @@
 <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle dark mode">&#x263E;</button>
 <button class="nav-toggle" id="navToggle" onclick="toggleNav()" title="Toggle navigation">&#x2630;</button>
 
+<select class="section-nav" id="sectionNav" aria-label="Jump to section" onchange="showSlide(+this.value); this.blur()"><option value="0">Start</option><option value="3">Setup</option><option value="5">Basics</option><option value="9">Types</option><option value="12">Ownership</option><option value="19">Errors</option><option value="21">Abstractions</option><option value="28">Concurrency</option><option value="33">Web</option><option value="36">Practice</option><option value="38">Review</option><option value="39">Cheat Sheet</option></select>
+
 <div class="deck" id="deck">
 
-
-  <!-- SLIDE 1: Title -->
+  <!-- SLIDE 1 -->
   <div class="slide active">
-    <span class="logo-icon animate">&#x1F980;</span>
-    <h1 class="animate title-fire">Rust for C# Developers</h1>
-    <p class="subtitle animate">Memory Safety Without Garbage Collection</p>
-    <div class="animate" style="margin-top: 20px;">
-      <span class="tag">Rust</span>
-      <span class="tag">Ownership</span>
-      <span class="tag">Memory Safety</span>
-      <span class="tag">Zero-Cost</span>
-    </div>
-    <p class="subtitle animate" style="margin-top:20px; font-size:1rem; color:#666;">
-      Use <kbd>&larr;</kbd> <kbd>&rarr;</kbd> arrow keys or buttons to navigate
-    </p>
+<span class="logo-icon animate">&#x1F980;</span>
+<h1 class="animate">Rust for .NET Experts</h1>
+<p class="subtitle animate">From zero Rust to a working web API, mapped to what you already know</p>
+<div class="animate"><span class="tag">No Rust needed</span><span class="tag">C# comparisons</span><span class="tag">Compiled examples</span><span class="tag">Exercises</span></div>
   </div>
 
-
-  <!-- SLIDE 2: C# vs Rust Mental Model -->
+  <!-- SLIDE 2 -->
   <div class="slide">
-    <h2 class="animate">C# vs Rust Mental Model</h2>
-    <p class="animate" style="text-align:center; margin-bottom:20px;">Both are strongly typed with generics. But Rust has <span class="highlight">no GC, no runtime, no null</span>. The compiler enforces memory safety at compile time.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3 class="green">What's Familiar</h3>
-        <ul>
-          <li>Enums &amp; pattern matching</li>
-          <li>Generics with constraints</li>
-          <li>Traits (like interfaces)</li>
-          <li>Async / await syntax</li>
-          <li>Strong static typing</li>
-          <li>Closures / lambdas</li>
-          <li>Iterator chains (like LINQ)</li>
-        </ul>
-      </div>
-      <div class="card animate">
-        <h3 style="color: var(--accent);">What's New</h3>
-        <ul>
-          <li><strong>Ownership</strong> &mdash; replaces GC</li>
-          <li><strong>Borrowing</strong> &mdash; compiler-checked references</li>
-          <li><strong>Lifetimes</strong> &mdash; reference validity proofs</li>
-          <li><strong>No inheritance</strong> &mdash; composition only</li>
-          <li><strong>No null</strong> &mdash; Option&lt;T&gt; instead</li>
-          <li><strong>No exceptions</strong> &mdash; Result&lt;T,E&gt; instead</li>
-          <li><strong>No runtime</strong> &mdash; compiles to native code</li>
-        </ul>
-      </div>
-    </div>
+<h2 class="animate">The Route</h2><div class="diagram animate"><div class="box">Setup</div><div class="arrow">&rarr;</div><div class="box">Basics</div><div class="arrow">&rarr;</div><div class="box">Types</div><div class="arrow">&rarr;</div><div class="box">Ownership</div><div class="arrow">&rarr;</div><div class="box">Errors</div><div class="arrow">&rarr;</div><div class="box">Abstractions</div><div class="arrow">&rarr;</div><div class="box">Concurrency</div><div class="arrow">&rarr;</div><div class="box">Web API</div></div><div class="bp-grid animate"><div class="bp-item"><span>1</span>Read the code first. Comments map it to C#.</div><div class="bp-item"><span>2</span>Type the examples into <code>cargo new play</code>. Break them.</div><div class="bp-item"><span>3</span>Compiler errors are lessons. Run <code>rustc --explain E0382</code>.</div><div class="bp-item"><span>4</span>Code was checked with Rust 1.97, edition 2024.</div></div>
   </div>
 
-
-  <!-- SLIDE 3: No Garbage Collector -->
+  <!-- SLIDE 3 -->
   <div class="slide">
-    <h2 class="animate">No Garbage Collector &mdash; How?</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">In C#, the GC tracks references and frees memory when nothing points to it. In Rust, <span class="highlight">every value has exactly one owner</span>. When the owner goes out of scope, the value is dropped (freed). No GC pauses, deterministic cleanup.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# &mdash; Garbage Collector</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# - GC handles cleanup
-void Process() {
-    var data = new List&lt;int&gt; { 1, 2, 3 };
-    DoWork(data);
-    // data still accessible here
-    // GC frees it... eventually
-    // You don't know WHEN
-}
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust &mdash; Ownership</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// Rust - deterministic cleanup
-fn process() {
-    let data = vec![1, 2, 3];
-    do_work(data);
-    // data MOVED into do_work
-    // dropped when do_work ends
-    // freed EXACTLY when scope ends
-}
-</pre>
-      </div>
-    </div>
-    <p class="animate" style="text-align:center; margin-top:16px; color:var(--text-muted);">Result: zero GC pauses, predictable memory usage, no "stop the world" collections.</p>
+<h2 class="animate">The Mental Shift</h2><div class="content animate"><table><tr><th>Topic</th><th>.NET</th><th>Rust</th></tr><tr><td>Memory</td><td>Garbage collector</td><td>Ownership, freed at end of scope</td></tr><tr><td>Runtime</td><td>CLR + JIT (or Native AOT)</td><td>Native binary, no VM</td></tr><tr><td>Null</td><td><code>null</code> + NRT warnings</td><td>No null. <code>Option&lt;T&gt;</code></td></tr><tr><td>Errors</td><td>Exceptions</td><td><code>Result&lt;T, E&gt;</code> values</td></tr><tr><td>Mutability</td><td>Mutable by default</td><td>Immutable by default</td></tr><tr><td>Inheritance</td><td>Classes + interfaces</td><td>Structs, enums, traits. No inheritance</td></tr><tr><td>Data races</td><td>Found at runtime</td><td>Rejected at compile time (safe code)</td></tr><tr><td>Reflection</td><td>Heavy use (DI, EF, JSON)</td><td>Almost none. Macros generate code</td></tr></table></div>
   </div>
 
-
-  <!-- SLIDE 4: Ownership -->
+  <!-- SLIDE 4 -->
   <div class="slide">
-    <h2 class="animate">Ownership &mdash; The Core Concept</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">In C#, <code>var b = a;</code> copies the reference &mdash; both point to the same object. In Rust, <code>let b = a;</code> <span class="highlight">moves</span> the value &mdash; <code>a</code> is gone.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# &mdash; Reference Copy</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# - both variables point to same object
-var a = new List&lt;int&gt; { 1, 2, 3 };
-var b = a;  // copies the REFERENCE
-a.Add(4);   // works fine!
-// a and b both see [1, 2, 3, 4]
-// Two aliases to same memory = bugs
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust &mdash; Move Semantics</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// Rust - ownership MOVES
-let a = vec![1, 2, 3];
-let b = a;  // a is MOVED to b
-// println!("{:?}", a);  // COMPILE ERROR!
-// "value used after move"
-println!("{:?}", b);  // works: [1, 2, 3]
-// One owner = no aliasing bugs
-</pre>
-      </div>
-    </div>
-    <p class="animate" style="text-align:center; margin-top:16px;">This prevents use-after-free, double-free, and data races <strong>at compile time</strong>. Types that implement <code>Copy</code> (integers, bools) are copied instead of moved.</p>
+<h2 class="animate">Toolchain</h2><div class="two-col animate"><div class="card"><h3>Install</h3><pre># Linux / macOS
+curl --proto '=https' --tlsv1.2 -sSf \
+  https://sh.rustup.rs | sh
+
+# Windows
+winget install Rustlang.Rustup</pre><p>IDE: <strong>rust-analyzer</strong> in VS Code, or <strong>RustRover</strong>. Windows also needs the MSVC build tools.</p></div><div class="card"><h3>dotnet &rarr; cargo</h3><pre>dotnet new console  cargo new app
+dotnet build        cargo build
+dotnet run          cargo run
+dotnet test         cargo test
+dotnet add package  cargo add
+dotnet format       cargo fmt
+Roslyn analyzers    cargo clippy
+dotnet publish      cargo build --release</pre><p><code>cargo check</code> type-checks without building. Use it all day.</p></div></div>
   </div>
 
-
-  <!-- SLIDE 5: Borrowing & References -->
+  <!-- SLIDE 5 -->
   <div class="slide">
-    <h2 class="animate">Borrowing &amp; References</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">What if you need to read data without taking ownership? <span class="highlight">Borrow</span> it. The rule: many readers OR one writer, never both at the same time.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# &mdash; ref / in Parameters</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# - anyone can read/write anytime
-void PrintLen(List&lt;int&gt; data) {
-    Console.WriteLine(data.Count);
-}
-void AddItem(List&lt;int&gt; data) {
-    data.Add(42); // mutates original!
-}
-// Both can run with same List
-// No compile-time protection
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust &mdash; &amp;T and &amp;mut T</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-fn print_len(data: &amp;Vec&lt;i32&gt;) {
-    println!("{}", data.len()); // read only
-}
-fn add_item(data: &amp;mut Vec&lt;i32&gt;) {
-    data.push(42); // exclusive access
-}
-
-let mut v = vec![1, 2, 3];
-print_len(&amp;v);       // shared borrow OK
-print_len(&amp;v);       // multiple readers OK
-add_item(&amp;mut v);    // exclusive borrow OK
-// Can't mix &amp; and &amp;mut at same time!
-</pre>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- SLIDE 6: Lifetimes -->
-  <div class="slide">
-    <h2 class="animate">Lifetimes</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Lifetimes prevent dangling references. The <code>'a</code> annotation tells the compiler "this reference lives at least as long as <code>'a</code>". Usually inferred &mdash; you only write them when the compiler asks.</p>
-    <div class="content">
-<pre class="animate">
-// This won't compile - dangling reference!
-fn bad() -&gt; &amp;str {
-    let s = String::from("hello");
-    &amp;s  // ERROR: s is dropped here, reference would dangle
-}
-
-// Lifetime annotations: "output lives as long as input"
-fn longest&lt;'a&gt;(x: &amp;'a str, y: &amp;'a str) -&gt; &amp;'a str {
-    if x.len() &gt; y.len() { x } else { y }
-}
-
-// The compiler needs 'a to know: does the return value
-// come from x or y? Both must outlive the result.
-
-// In C#, the GC keeps objects alive as long as any reference
-// exists. In Rust, YOU prove it to the compiler.
-// 90% of the time, lifetime elision handles it automatically.
-</pre>
-      <p class="animate" style="text-align:center; margin-top:16px; color:var(--text-muted);">The scariest syntax in Rust, but the compiler usually figures it out. When it asks for annotations, it is telling you to prove your references are valid.</p>
-    </div>
-  </div>
-
-
-  <!-- SLIDE 7: Structs & Enums -->
-  <div class="slide">
-    <h2 class="animate">Structs &amp; Enums &mdash; Better Than C# Classes</h2>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>Structs with Methods</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// Like C# class but no inheritance
-struct User {
-    name: String,
-    age: u32,
-}
-
-impl User {
-    // Constructor (no "new" keyword)
-    fn new(name: &amp;str, age: u32) -&gt; Self {
-        User {
-            name: name.to_string(),
-            age,
-        }
-    }
-
-    // Method (like C# instance method)
-    fn greet(&amp;self) -&gt; String {
-        format!("Hi, I'm {}", self.name)
-    }
-}
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Enums with Data</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# has nothing like this!
-// Each variant can hold different data
-enum Shape {
-    Circle(f64),           // radius
-    Rectangle(f64, f64),   // w, h
-    Triangle { a: f64, b: f64, c: f64 },
-}
-
-// Exhaustive pattern matching
-fn area(s: &amp;Shape) -&gt; f64 {
-    match s {
-        Shape::Circle(r) =&gt;
-            std::f64::consts::PI * r * r,
-        Shape::Rectangle(w, h) =&gt; w * h,
-        Shape::Triangle { .. } =&gt; todo!(),
-    } // miss a variant = COMPILE ERROR
-}
-</pre>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- SLIDE 8: No Null, No Exceptions -->
-  <div class="slide">
-    <h2 class="animate">No Null, No Exceptions</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">C# has <code>null</code> and exceptions. Rust replaces them with <code>Option&lt;T&gt;</code> and <code>Result&lt;T,E&gt;</code>. The compiler <span class="highlight">forces you to handle every error path</span>.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# &mdash; Null + Exceptions</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# - runtime surprises
-string? name = GetName();
-int len = name.Length;
-// NullReferenceException!
-
-try {
-    var data = File.ReadAllText("f.txt");
-} catch (IOException e) {
-    // Easy to forget this
-}
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust &mdash; Option + Result</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// Rust - compiler enforces handling
-let name: Option&lt;&amp;str&gt; = get_name();
-// name.len() won't compile!
-match name {
-    Some(n) =&gt; println!("{}", n.len()),
-    None =&gt; println!("no name"),
-}
-
-// ? operator propagates errors
-fn read_file() -&gt; Result&lt;String, io::Error&gt; {
-    let data = fs::read_to_string("f.txt")?;
-    Ok(data) // must be explicit
-}
-</pre>
-      </div>
-    </div>
-    <p class="animate" style="text-align:center; margin-top:12px;">The <code>?</code> operator is Rust's equivalent of try/catch &mdash; it returns early on error. You cannot forget to handle an error.</p>
-  </div>
-
-
-  <!-- SLIDE 9: Traits -->
-  <div class="slide">
-    <h2 class="animate">Traits &mdash; Like Interfaces But More</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Traits are interfaces + default methods + can be implemented for types you did not write. No inheritance in Rust &mdash; <span class="highlight">composition via traits</span>.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# Interface</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# - interface on your own types only
-interface ISummable {
-    string Summarize();
-}
-
-class Article : ISummable {
-    public string Title { get; set; }
-    public string Summarize()
-        =&gt; $"Article: {Title}";
-}
-
-// Can't implement ISummable for
-// System.String (not your type)
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust Trait</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-trait Summary {
-    fn summarize(&amp;self) -&gt; String;
-
-    // Default implementation!
-    fn preview(&amp;self) -&gt; String {
-        format!("{}...", &amp;self.summarize()[..20])
-    }
-}
-
-struct Article { title: String }
-
-impl Summary for Article {
-    fn summarize(&amp;self) -&gt; String {
-        format!("Article: {}", self.title)
-    }
-}
-
-// CAN implement for external types!
-impl Summary for String {
-    fn summarize(&amp;self) -&gt; String {
-        self.clone()
-    }
-}
-</pre>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- SLIDE 10: Generics & Trait Bounds -->
-  <div class="slide">
-    <h2 class="animate">Generics &amp; Trait Bounds</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Same concept as C# generic constraints but with a critical difference: <span class="highlight">monomorphization</span>. Rust generates specialized code for each type at compile time. Zero overhead.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# Generic Constraints</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# - runtime generic dispatch
-void Process&lt;T&gt;(T item)
-    where T : IDisplay, ICloneable
-{
-    Console.WriteLine(item.Display());
-    var copy = item.Clone();
-}
-
-// Uses vtable at RUNTIME
-// JIT may or may not specialize
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust Trait Bounds</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// Rust - compile-time specialization
-fn process&lt;T: Display + Clone&gt;(item: T) {
-    println!("{}", item);
-    let copy = item.clone();
-}
-
-// Alternative "where" syntax:
-fn process2&lt;T&gt;(item: T)
-where
-    T: Display + Clone,
-{
-    println!("{}", item);
-}
-
-// Compiler generates a SPECIFIC version
-// for each type used. Zero-cost.
-</pre>
-      </div>
-    </div>
-    <p class="animate" style="text-align:center; margin-top:12px; color:var(--text-muted);">Monomorphization means generics are as fast as hand-written type-specific code. No boxing, no vtable overhead.</p>
-  </div>
-
-
-  <!-- SLIDE 11: Collections & Iterators -->
-  <div class="slide">
-    <h2 class="animate">Collections &amp; Iterators</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Rust's iterator chains are the equivalent of LINQ &mdash; lazy, composable, zero-cost.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# LINQ</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# collections &amp; LINQ
-var list = new List&lt;int&gt; { 1,2,3,4,5 };
-var dict = new Dictionary&lt;string, int&gt;();
-var set = new HashSet&lt;int&gt;();
-
-// LINQ pipeline
-var result = numbers
-    .Where(n =&gt; n % 2 == 0)
-    .Select(n =&gt; n * n)
-    .Sum();
-
-var names = users
-    .Where(u =&gt; u.Age &gt; 18)
-    .Select(u =&gt; u.Name)
-    .ToList();
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust Iterators</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// Rust equivalents
-let list: Vec&lt;i32&gt; = vec![1,2,3,4,5];
-let dict: HashMap&lt;String, i32&gt; = HashMap::new();
-let set: HashSet&lt;i32&gt; = HashSet::new();
-
-// Iterator pipeline (= LINQ)
-let result: i32 = numbers.iter()
-    .filter(|n| *n % 2 == 0)
-    .map(|n| n * n)
-    .sum();
-
-let names: Vec&lt;&amp;str&gt; = users.iter()
-    .filter(|u| u.age &gt; 18)
-    .map(|u| u.name.as_str())
-    .collect();
-</pre>
-      </div>
-    </div>
-    <p class="animate" style="text-align:center; margin-top:12px;"><code>Vec&lt;T&gt;</code> = List, <code>HashMap</code> = Dictionary, <code>HashSet</code> = HashSet, <code>String</code> = string. The <code>.collect()</code> call materializes the lazy iterator (like <code>.ToList()</code>).</p>
-  </div>
-
-
-  <!-- SLIDE 12: Pattern Matching -->
-  <div class="slide">
-    <h2 class="animate">Pattern Matching</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;"><code>match</code> is exhaustive &mdash; the compiler <span class="highlight">forces you to handle all cases</span>. Far more powerful than C# switch expressions.</p>
-    <div class="content">
-<pre class="animate">
-// Exhaustive match (miss a variant = compile error)
-match status_code {
-    200 =&gt; println!("OK"),
-    404 =&gt; println!("Not Found"),
-    500..=599 =&gt; println!("Server Error"),  // ranges!
-    _ =&gt; println!("Other"),                 // catch-all
-}
-
-// Destructuring enums
-match user.role {
-    Role::Admin { level } =&gt; format!("Admin L{}", level),
-    Role::User =&gt; "Regular user".into(),
-    Role::Guest =&gt; "Guest".into(),
-}
-
-// if let - when you only care about one case
-if let Some(name) = get_name() {
-    println!("Hello, {}", name);
-}
-
-// while let - loop until pattern fails
-while let Some(item) = queue.pop() {
-    process(item);
-}
-
-// matches! macro - returns bool
-let is_admin = matches!(user.role, Role::Admin { .. });
-</pre>
-    </div>
-  </div>
-
-
-  <!-- SLIDE 13: Error Handling Deep Dive -->
-  <div class="slide">
-    <h2 class="animate">Error Handling Deep Dive</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">C# throws exceptions anywhere and you hope someone catches them. Rust forces you to handle errors <span class="highlight">at every call site</span>.</p>
-    <div class="content">
-<pre class="animate">
-// The ? operator chains errors elegantly
-fn load_config() -&gt; Result&lt;Config, Box&lt;dyn Error&gt;&gt; {
-    let text = fs::read_to_string("config.toml")?;  // returns Err early
-    let config: Config = toml::from_str(&amp;text)?;     // returns Err early
-    Ok(config)
-}
-
-// Custom error types
-#[derive(Debug)]
-enum AppError {
-    NotFound(String),
-    Database(sqlx::Error),
-    Validation(String),
-}
-
-// Map between error types
-impl From&lt;sqlx::Error&gt; for AppError {
-    fn from(e: sqlx::Error) -&gt; Self {
-        AppError::Database(e)
-    }
-}
-
-// Popular crates: thiserror (library errors), anyhow (application errors)
-// thiserror: #[derive(thiserror::Error)] for custom error types
-// anyhow: anyhow::Result&lt;T&gt; for quick error handling with context
-</pre>
-    </div>
-  </div>
-
-
-  <!-- SLIDE 14: Closures & Fn Traits -->
-  <div class="slide">
-    <h2 class="animate">Closures &amp; Fn Traits</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Rust closures look like C# lambdas but interact with ownership. Three traits determine how they capture variables.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# Lambdas</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# - GC handles captures
-Func&lt;int, int&gt; add = x =&gt; x + 1;
-Action&lt;string&gt; log = s =&gt;
-    Console.WriteLine(s);
-
-var factor = 10;
-Func&lt;int, int&gt; scale = x =&gt; x * factor;
-// Captures factor by reference
-// GC keeps it alive
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust Closures</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// Rust - three closure traits
-let add = |x: i32| x + 1;         // Fn
-let log = |s: &amp;str| println!("{}", s);
-
-let factor = 10;
-let scale = |x| x * factor; // borrows factor (Fn)
-
-let mut count = 0;
-let mut inc = || count += 1; // FnMut
-
-let name = String::from("alice");
-let greet = move || {        // FnOnce
-    println!("Hi {}", name); // takes ownership
-};
-// name is MOVED, can't use it here
-</pre>
-      </div>
-    </div>
-    <p class="animate" style="text-align:center; margin-top:12px;"><code>Fn</code> = borrows immutably (like <code>Func&lt;&gt;</code>). <code>FnMut</code> = borrows mutably. <code>FnOnce</code> = takes ownership (can only call once). The <code>move</code> keyword forces ownership transfer.</p>
-  </div>
-
-
-  <!-- SLIDE 15: Async/Await -->
-  <div class="slide">
-    <h2 class="animate">Async / Await</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Similar syntax to C# but different mechanics. Rust futures are <span class="highlight">lazy</span> &mdash; they don't start until polled. You need a runtime (tokio).</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# async/await</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# - Task starts immediately
-async Task&lt;string&gt; FetchData(string url)
-{
-    var client = new HttpClient();
-    // Starts the HTTP request NOW
-    var response = await client
-        .GetStringAsync(url);
-    return response;
-}
-
-// .NET runtime provides thread pool
-// Task = hot (already running)
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust async/await</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// Rust - Future is lazy
-async fn fetch_data(url: &amp;str)
-    -&gt; Result&lt;String, reqwest::Error&gt;
-{
-    // Nothing happens until .await
-    let response = reqwest::get(url)
-        .await?
-        .text()
-        .await?;
-    Ok(response)
-}
-
-// Need a runtime (tokio)
-#[tokio::main]
-async fn main() {
-    let data = fetch_data("https://...")
-        .await.unwrap();
-}
-// Future = cold (runs when polled)
-</pre>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- SLIDE 16: Smart Pointers -->
-  <div class="slide">
-    <h2 class="animate">Smart Pointers</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">When single ownership is too restrictive, smart pointers give you controlled flexibility.</p>
-    <div class="metric-grid">
-      <div class="metric-card animate">
-        <h3>Box&lt;T&gt;</h3>
-        <p>Heap allocation. Like a C# class instance. Use for recursive types, large data, or trait objects.</p>
-<pre style="border:none; padding:8px; font-size:0.8rem; margin-top:8px;">
-let b = Box::new(42);  // 42 on the heap
-</pre>
-      </div>
-      <div class="metric-card animate">
-        <h3>Rc&lt;T&gt;</h3>
-        <p>Reference counted. Like C# references but explicit. Multiple owners, single-threaded only.</p>
-<pre style="border:none; padding:8px; font-size:0.8rem; margin-top:8px;">
-let a = Rc::new(vec![1,2,3]);
-let b = Rc::clone(&amp;a); // 2 owners
-</pre>
-      </div>
-      <div class="metric-card animate">
-        <h3>Arc&lt;T&gt;</h3>
-        <p>Atomic Rc. Thread-safe reference counting. Use for shared data across threads.</p>
-<pre style="border:none; padding:8px; font-size:0.8rem; margin-top:8px;">
-let data = Arc::new(Mutex::new(0));
-let d2 = Arc::clone(&amp;data); // safe to send
-</pre>
-      </div>
-      <div class="metric-card animate">
-        <h3>RefCell&lt;T&gt;</h3>
-        <p>Runtime borrow checking. Interior mutability when compiler can't prove safety statically.</p>
-<pre style="border:none; padding:8px; font-size:0.8rem; margin-top:8px;">
-let cell = RefCell::new(42);
-*cell.borrow_mut() = 99; // checked at runtime
-</pre>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- SLIDE 17: Concurrency -->
-  <div class="slide">
-    <h2 class="animate">Fearless Concurrency</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Rust's ownership system prevents data races at compile time. <span class="highlight">If it compiles, it won't have data races.</span></p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# Concurrency</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// C# - runtime data races possible
-var counter = 0;
-var tasks = Enumerable.Range(0, 10)
-    .Select(_ =&gt; Task.Run(() =&gt; {
-        // DATA RACE! No compiler warning
-        counter++;
-    }));
-await Task.WhenAll(tasks);
-
-// Fix: use lock or Interlocked
-lock(lockObj) { counter++; }
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust Concurrency</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-// Rust - compiler prevents data races
-let counter = Arc::new(Mutex::new(0));
-let mut handles = vec![];
-for _ in 0..10 {
-    let c = Arc::clone(&amp;counter);
-    handles.push(thread::spawn(move || {
-        let mut num = c.lock().unwrap();
-        *num += 1;  // exclusive access
-    }));
-}
-for h in handles { h.join().unwrap(); }
-// Without Arc+Mutex = COMPILE ERROR
-// Send + Sync traits enforce thread safety
-</pre>
-      </div>
-    </div>
-    <p class="animate" style="text-align:center; margin-top:12px; color:var(--text-muted);">Also available: channels (<code>mpsc::channel</code>), scoped threads, async tasks with tokio. The type system guarantees safety.</p>
-  </div>
-
-
-  <!-- SLIDE 18: Cargo & Project Structure -->
-  <div class="slide">
-    <h2 class="animate">Cargo &amp; Project Structure</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Cargo is Rust's build tool + package manager. Think <code>dotnet</code> CLI + NuGet combined.</p>
-    <div class="two-col">
-      <div class="card animate">
-        <h3>C# / .NET Equivalents</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-dotnet new console     # New project
-dotnet build           # Build
-dotnet run             # Run
-dotnet test            # Test
-dotnet add package X   # Add NuGet pkg
-*.csproj               # Project file
-*.sln                  # Solution file
-</pre>
-      </div>
-      <div class="card animate">
-        <h3>Rust / Cargo</h3>
-<pre style="border:none; padding:12px; font-size:0.85rem;">
-cargo new myapp        # New project
-cargo build            # Build (debug)
-cargo build --release  # Optimized build
-cargo run              # Build + run
-cargo test             # Run tests
-cargo add serde        # Add crate
-Cargo.toml             # Project file
-# Workspace = solution (multi-crate)
-</pre>
-      </div>
-    </div>
-    <div class="content animate" style="margin-top: 16px;">
-<pre style="font-size:0.85rem;">
-// Project layout
-myapp/
-  Cargo.toml          // = .csproj (dependencies, metadata)
+<h2 class="animate">First Program</h2><div class="two-col animate"><div class="card"><h3>Layout</h3><pre>app/
+  Cargo.toml   # .csproj
+  Cargo.lock   # packages.lock.json
   src/
-    main.rs           // binary entry point
-    lib.rs            // library root
-    models/
-      mod.rs          // module declaration (= namespace)
-      user.rs         // pub struct User { ... }
-</pre>
-    </div>
+    main.rs    # Program.cs
+  target/      # bin/ + obj/</pre><pre>[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"   # like LangVersion
+
+[dependencies]
+serde = "1"</pre></div><div class="card"><h3>src/main.rs</h3><pre>fn main() {
+    let name = "dotnet dev";
+    println!("Hello, {name}!"); // "!" = macro, not a method
+}</pre><ul><li>A <strong>crate</strong> is a compile unit (assembly)</li><li><strong>crates.io</strong> is NuGet</li><li><code>"1"</code> means any <code>1.x</code></li></ul></div></div>
   </div>
 
-
-  <!-- SLIDE 19: Macros -->
+  <!-- SLIDE 6 -->
   <div class="slide">
-    <h2 class="animate">Macros &mdash; Compile-Time Code Generation</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Rust has no runtime reflection. Macros replace it &mdash; they generate code at compile time. Think C# source generators but built into the language.</p>
-    <div class="content">
-<pre class="animate">
-// Built-in macros (note the !)
-println!("Hello, {}!", name);        // formatted print
-let v = vec![1, 2, 3];              // create Vec
-format!("Score: {}", 42);           // string formatting
-todo!();                            // placeholder
-assert_eq!(a, b);                   // test assertion
+<h2 class="animate">Variables</h2><div class="content animate"><pre>fn main() {
+    let x = 5;          // like `var`, but immutable
+    let mut y = 10;     // `mut` = can change
+    y += x;
 
-// Derive macros = auto-implement traits (like C# attributes)
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct User {
-    name: String,
-    age: u32,
+    const MAX_RETRIES: u32 = 3;
+
+    let input = "42";                       // &amp;str
+    let input: i32 = input.parse().unwrap(); // shadowing: new variable
+    println!("{y} {input} {MAX_RETRIES}");   // 15 42 3
+}</pre></div><p class="animate note">Types are inferred inside functions &middot; Signatures are always explicit &middot; Integer overflow panics in debug, wraps in release</p>
+  </div>
+
+  <!-- SLIDE 7 -->
+  <div class="slide">
+<h2 class="animate">Types</h2><div class="content animate"><table><tr><th>C#</th><th>Rust</th><th>Note</th></tr><tr><td><code>int</code> / <code>long</code></td><td><code>i32</code> / <code>i64</code></td><td><code>u32</code>, <code>u64</code> unsigned</td></tr><tr><td><code>nint</code></td><td><code>isize</code> / <code>usize</code></td><td><code>usize</code> is used for indexes</td></tr><tr><td><code>double</code></td><td><code>f64</code></td><td></td></tr><tr><td><code>bool</code>, <code>char</code></td><td><code>bool</code>, <code>char</code></td><td><code>char</code> is 4 bytes (Unicode)</td></tr><tr><td><code>(int, string)</code></td><td><code>(i32, String)</code></td><td>Tuples</td></tr><tr><td><code>int[]</code></td><td><code>[i32; 3]</code> / <code>Vec&lt;i32&gt;</code></td><td>Fixed vs growable</td></tr><tr><td><code>void</code></td><td><code>()</code></td><td>"Unit", a real type</td></tr><tr><td><code>decimal</code></td><td>crate <code>rust_decimal</code></td><td>Not built in</td></tr></table></div><p class="animate note">No implicit numeric conversion: use <code>i64::from(x)</code>, <code>x as i64</code>, or <code>try_from</code>.</p>
+  </div>
+
+  <!-- SLIDE 8 -->
+  <div class="slide">
+<h2 class="animate">Two Strings</h2><div class="content animate"><pre>fn greet(name: &amp;str) -&gt; String {   // borrow in, owned out
+    format!("Hello, {name}")
 }
-// Debug    = C# ToString() override
-// Clone    = C# ICloneable
-// Serialize = C# [JsonSerializable] (but compile-time!)
 
-// serde = Rust's serialization framework
-// Unlike System.Text.Json, it generates code at compile time
-// No reflection overhead, no runtime surprises
-let json = serde_json::to_string(&amp;user)?;
-let user: User = serde_json::from_str(&amp;json)?;
-</pre>
-    </div>
+fn main() {
+    let literal: &amp;str = "Ada";             // view into the binary
+    let mut owned: String = literal.to_string();
+    owned.push_str(" Lovelace");
+
+    println!("{}", greet(literal));
+    println!("{}", greet(&amp;owned));         // &amp;String coerces to &amp;str
+    println!("{}", "é".len());             // 2  (bytes, not chars!)
+    println!("{}", "é".chars().count());   // 1
+}</pre></div><p class="animate note"><code>String</code> = owned, growable (<code>StringBuilder</code>-like) &middot; <code>&amp;str</code> = borrowed view (<code>ReadOnlySpan&lt;char&gt;</code>-like, but UTF-8)</p>
   </div>
 
-
-  <!-- SLIDE 20: The Crate Ecosystem -->
+  <!-- SLIDE 9 -->
   <div class="slide">
-    <h2 class="animate">The Crate Ecosystem</h2>
-    <p class="animate" style="text-align:center; margin-bottom:16px;">Mapping your C# knowledge to Rust crates.</p>
-    <div class="content">
-      <table class="animate">
-        <tr><th>Purpose</th><th>C# / .NET</th><th>Rust Crate</th></tr>
-        <tr><td><strong>Serialization</strong></td><td>System.Text.Json / Newtonsoft</td><td><code>serde</code> + <code>serde_json</code></td></tr>
-        <tr><td><strong>Async Runtime</strong></td><td>Built-in (Task, async/await)</td><td><code>tokio</code></td></tr>
-        <tr><td><strong>Web Framework</strong></td><td>ASP.NET Core</td><td><code>axum</code> or <code>actix-web</code></td></tr>
-        <tr><td><strong>Database</strong></td><td>Entity Framework Core</td><td><code>sqlx</code> or <code>diesel</code></td></tr>
-        <tr><td><strong>CLI Arguments</strong></td><td>System.CommandLine</td><td><code>clap</code></td></tr>
-        <tr><td><strong>Logging</strong></td><td>ILogger / Serilog</td><td><code>tracing</code></td></tr>
-        <tr><td><strong>HTTP Client</strong></td><td>HttpClient</td><td><code>reqwest</code></td></tr>
-        <tr><td><strong>Regex</strong></td><td>System.Text.RegularExpressions</td><td><code>regex</code></td></tr>
-        <tr><td><strong>Date/Time</strong></td><td>DateTime / DateTimeOffset</td><td><code>chrono</code> or <code>time</code></td></tr>
-        <tr><td><strong>Error Handling</strong></td><td>Exceptions</td><td><code>thiserror</code> / <code>anyhow</code></td></tr>
-      </table>
-    </div>
+<h2 class="animate">Functions & Control Flow</h2><div class="content animate"><pre>fn grade(score: u32) -&gt; &amp;'static str {
+    if score &gt;= 90 { "A" } else { "B" }   // no `;` = return value
+}
+
+fn main() {
+    let label = match grade(95) {
+        "A" =&gt; "top",
+        _ =&gt; "ok",                        // `_` = default
+    };
+
+    for i in 0..3 {                       // 0,1,2
+        print!("{i} ");
+    }
+
+    let mut n = 0;
+    let doubled = loop {                  // loop returns a value
+        n += 1;
+        if n == 5 { break n * 2; }
+    };
+    println!("{label} {doubled}");        // top 10
+}</pre></div><p class="animate note"><code>if</code>, <code>match</code>, <code>loop</code> and blocks are expressions &middot; No ternary, no <code>++</code></p>
   </div>
 
-
-  <!-- SLIDE 21: When to Use Rust -->
+  <!-- SLIDE 10 -->
   <div class="slide">
-    <h2 class="animate">When to Use Rust</h2>
-    <div class="two-col">
-      <div class="card animate">
-        <h3 class="green">Use Rust For</h3>
-        <ul>
-          <li><strong>CLI tools</strong> &mdash; fast startup, single binary</li>
-          <li><strong>Systems programming</strong> &mdash; OS, drivers, embedded</li>
-          <li><strong>WebAssembly</strong> &mdash; first-class WASM support</li>
-          <li><strong>Game engines</strong> &mdash; Bevy, performance-critical</li>
-          <li><strong>Network services</strong> &mdash; proxies, load balancers</li>
-          <li><strong>Performance-critical libraries</strong> &mdash; called from any language via FFI</li>
-          <li><strong>The hot path</strong> &mdash; rewrite bottlenecks in Rust</li>
-        </ul>
-      </div>
-      <div class="card animate">
-        <h3 style="color: var(--accent);">Stay in C# For</h3>
-        <ul>
-          <li><strong>Enterprise CRUD apps</strong> &mdash; EF Core, ASP.NET</li>
-          <li><strong>Rapid prototyping</strong> &mdash; faster iteration</li>
-          <li><strong>Large team projects</strong> &mdash; lower learning curve</li>
-          <li><strong>GUI apps</strong> &mdash; WPF, MAUI, Blazor</li>
-          <li><strong>Game logic</strong> &mdash; Unity ecosystem</li>
-          <li><strong>Business logic</strong> &mdash; where GC overhead is fine</li>
-        </ul>
-        <p style="margin-top:16px; font-size:1rem; color:var(--text-muted);">Interop via FFI: <code>extern "C"</code> lets Rust and C# call each other. Use Rust for the hot path, C# for business logic.</p>
-      </div>
-    </div>
+<h2 class="animate">Structs & impl</h2><div class="content animate"><pre>#[derive(Debug, Clone, PartialEq)]   // like what `record` gives you
+struct Account {
+    owner: String,
+    balance: i64,
+}
+
+impl Account {                        // methods live outside the data
+    fn new(owner: &amp;str) -&gt; Self {     // "static" factory, no ctors
+        Self { owner: owner.to_string(), balance: 0 }
+    }
+    fn deposit(&amp;mut self, amount: i64) {
+        self.balance += amount;       // &amp;mut self = mutates
+    }
+    fn summary(&amp;self) -&gt; String {     // &amp;self = read only
+        format!("{}: {}", self.owner, self.balance)
+    }
+}
+
+fn main() {
+    let mut acc = Account::new("Ada");
+    acc.deposit(100);
+    println!("{}", acc.summary());    // Ada: 100
+    println!("{acc:?}");              // debug print
+}</pre></div><p class="animate note">No constructors, properties or inheritance by convention: <code>new</code> + fields + methods</p>
   </div>
 
-
-  <!-- SLIDE 22: Course Complete -->
+  <!-- SLIDE 11 -->
   <div class="slide">
-    <span class="logo-icon animate">&#x1F980;</span>
-    <h2 class="animate">Course Complete</h2>
-    <div class="content" style="text-align:center;">
-      <ul style="display:inline-block; text-align:left;">
-        <li class="animate"><span class="highlight">Ownership</span> replaces the garbage collector &mdash; one owner, deterministic drops</li>
-        <li class="animate"><span class="highlight">Borrowing</span> gives safe references &mdash; many readers OR one writer</li>
-        <li class="animate"><code>Option&lt;T&gt;</code> and <code>Result&lt;T,E&gt;</code> replace <strong>null</strong> and <strong>exceptions</strong></li>
-        <li class="animate">Traits = interfaces + composition &mdash; <strong>no inheritance needed</strong></li>
-        <li class="animate">Iterator chains = LINQ &mdash; <strong>zero-cost abstractions</strong></li>
-        <li class="animate">If it compiles, it is <span class="highlight">memory safe and data-race free</span></li>
-      </ul>
-      <p class="animate" style="margin-top:24px; font-size:1.2rem;">The compiler is strict, but it catches entire classes of bugs that C# leaves to runtime. Fight the borrow checker now, or fight production bugs later.</p>
-      <p class="animate" style="margin-top:20px; color:var(--text-muted); font-size:1.1rem;">
-        Thank you! &nbsp; Questions?
-      </p>
-      <a href="index.html" class="back-link animate">&larr; Back to all courses</a>
-    </div>
+<h2 class="animate">Enums & Pattern Matching</h2><div class="content animate"><pre>enum Payment {                        // each variant has its own data
+    Cash,
+    Card { last4: String },
+    Transfer(String, u64),
+}
+
+fn describe(p: &amp;Payment) -&gt; String {
+    match p {                         // must cover every variant
+        Payment::Cash =&gt; "cash".into(),
+        Payment::Card { last4 } =&gt; format!("card *{last4}"),
+        Payment::Transfer(bank, id) if *id &gt; 0 =&gt; format!("{bank} #{id}"),
+        Payment::Transfer(..) =&gt; "pending transfer".into(),
+    }
+}
+
+fn main() {
+    let all = [
+        Payment::Cash,
+        Payment::Card { last4: "4242".into() },
+        Payment::Transfer("ACME".into(), 7),
+    ];
+    for p in &amp;all {
+        println!("{}", describe(p));
+    }
+}</pre></div><p class="animate note">A discriminated union: the thing C# developers have waited for &middot; A new variant breaks every incomplete <code>match</code></p>
   </div>
 
+  <!-- SLIDE 12 -->
+  <div class="slide">
+<h2 class="animate">Option&lt;T&gt; Replaces null</h2><div class="content animate"><pre>fn find_user(id: u32) -&gt; Option&lt;String&gt; {
+    if id == 1 { Some("Ada".to_string()) } else { None }
+}
+
+fn main() {
+    match find_user(1) {
+        Some(name) =&gt; println!("{name}"),
+        None =&gt; println!("not found"),
+    }
+
+    if let Some(name) = find_user(1) {          // one-arm match
+        println!("{name}");
+    }
+
+    let Some(user) = find_user(1) else { return }; // guard clause
+
+    let len = find_user(2).map(|n| n.len());    // like ?.Length
+    let name = find_user(2).unwrap_or("guest".into()); // like ??
+    println!("{user} {len:?} {name}");          // Ada None guest
+}</pre></div><p class="animate note"><code>.unwrap()</code> panics on <code>None</code>: fine in tests, not in production</p>
+  </div>
+
+  <!-- SLIDE 13 -->
+  <div class="slide">
+<h2 class="animate">Ownership: 3 Rules</h2><div class="bp-grid animate"><div class="bp-item"><span>1</span>Every value has <strong>one owner</strong>.</div><div class="bp-item"><span>2</span>Assigning or passing it <strong>moves</strong> ownership (unless the type is <code>Copy</code>).</div><div class="bp-item"><span>3</span>When the owner goes out of scope, the value is <strong>dropped</strong>.</div></div><div class="two-col animate"><div class="card"><h3>C#</h3><pre>var a = new List&lt;int&gt;();
+var b = a;   // two references
+b.Add(1);    // a sees it too
+// GC frees it "someday"</pre></div><div class="card"><h3>Rust</h3><pre>let a = vec![0];
+let b = a;   // moved
+// a is unusable now
+// b is freed at end of scope</pre></div></div>
+  </div>
+
+  <!-- SLIDE 14 -->
+  <div class="slide">
+<h2 class="animate">Moves, Clone, Copy</h2><div class="content animate"><pre>fn consume(s: String) {
+    println!("got {s}");
+}                               // s is freed HERE
+
+fn main() {
+    let a = String::from("report");
+    let b = a;                  // MOVE: `a` is now invalid
+    // println!("{a}");         // error[E0382]: borrow of moved value
+
+    consume(b);                 // moved into the function
+    // consume(b);              // error[E0382]: use of moved value
+
+    let c = String::from("x");
+    let d = c.clone();          // explicit deep copy
+    let n = 5;
+    let m = n;                  // i32 is `Copy`: both valid
+    println!("{c} {d} {n} {m}");
+}</pre></div><p class="animate note"><code>Copy</code> ~ small value types &middot; <code>Clone</code> is always visible in code, so costs are visible</p>
+  </div>
+
+  <!-- SLIDE 15 -->
+  <div class="slide">
+<h2 class="animate">Drop = Dispose You Cannot Forget</h2><div class="two-col animate"><div class="card"><h3>Code</h3><pre>struct Connection(&amp;'static str);
+
+impl Drop for Connection {          // your Dispose()
+    fn drop(&amp;mut self) {
+        println!("closing {}", self.0);
+    }
+}
+
+fn main() {
+    let _a = Connection("outer");
+    {
+        let _b = Connection("inner");
+        println!("working");
+    }                               // inner closed here
+    println!("done");
+}                                   // outer closed here</pre></div><div class="card"><h3>Output</h3><pre>working
+closing inner
+done
+closing outer</pre><ul><li>No <code>using</code>, no finalizers, no GC pauses</li><li>Files, sockets and locks close the same way</li><li>Also called <strong>RAII</strong></li></ul></div></div><div class="diagram animate"><div class="box">Stack: fixed size</div><div class="arrow">&rarr;</div><div class="box">Heap: String, Vec, Box</div><div class="arrow">&rarr;</div><div class="box">Owner leaves scope &rarr; both freed</div></div>
+  </div>
+
+  <!-- SLIDE 16 -->
+  <div class="slide">
+<h2 class="animate">Borrowing</h2><div class="content animate"><pre>fn total(items: &amp;Vec&lt;u32&gt;) -&gt; u32 {   // read-only borrow
+    items.iter().sum()
+}
+
+fn add(items: &amp;mut Vec&lt;u32&gt;) {        // exclusive borrow
+    items.push(4);
+}
+
+fn main() {
+    let mut cart = vec![1, 2, 3];
+
+    println!("{}", total(&amp;cart));     // you still own `cart`
+    add(&amp;mut cart);
+
+    let first = &amp;cart[0];
+    // cart.push(5);   // error[E0502]: cannot borrow `cart` as mutable
+    println!("{first}");              // last use of `first`...
+    cart.push(5);                     // ...so this is fine now
+    println!("{cart:?}");
+}</pre></div><p class="animate note">Rule: <strong>many</strong> <code>&amp;T</code> <strong>or one</strong> <code>&amp;mut T</code>, never both &middot; This is why "collection was modified" cannot happen</p>
+  </div>
+
+  <!-- SLIDE 17 -->
+  <div class="slide">
+<h2 class="animate">Slices</h2><div class="content animate"><pre>fn first_word(s: &amp;str) -&gt; &amp;str {         // like ReadOnlySpan&lt;char&gt;
+    s.split_whitespace().next().unwrap_or("")
+}
+
+fn max(xs: &amp;[i32]) -&gt; Option&lt;i32&gt; {      // array, Vec, or part of one
+    xs.iter().copied().max()
+}
+
+fn main() {
+    let line = String::from("hello world");
+    println!("{}", first_word(&amp;line));   // hello, no allocation
+    println!("{}", &amp;line[6..]);          // world
+
+    let v = vec![3, 9, 4];
+    println!("{:?} {:?}", max(&amp;v), max(&amp;v[2..])); // Some(9) Some(4)
+}</pre></div><p class="animate note">Take <code>&amp;str</code> and <code>&amp;[T]</code> as parameters: callers can pass more things</p>
+  </div>
+
+  <!-- SLIDE 18 -->
+  <div class="slide">
+<h2 class="animate">Lifetimes</h2><div class="content animate"><pre>// "the result lives no longer than `a` and `b`"
+fn longest&lt;'a&gt;(a: &amp;'a str, b: &amp;'a str) -&gt; &amp;'a str {
+    if a.len() &gt;= b.len() { a } else { b }
+}
+
+struct Parser&lt;'src&gt; {          // struct that holds a reference
+    input: &amp;'src str,
+}
+
+impl&lt;'src&gt; Parser&lt;'src&gt; {
+    fn head(&amp;self) -&gt; &amp;'src str {
+        &amp;self.input[..1]
+    }
+}
+
+fn main() {
+    let text = String::from("abc");
+    let p = Parser { input: &amp;text };
+    println!("{} {}", longest("hi", &amp;text), p.head()); // abc a
+}</pre></div><p class="animate note"><code>'a</code> does not extend any life. It only describes the link &middot; Usually inferred. In app code, prefer owned fields</p>
+  </div>
+
+  <!-- SLIDE 19 -->
+  <div class="slide">
+<h2 class="animate">Borrow Checker Survival</h2><div class="content animate"><table><tr><th>Error</th><th>Meaning</th><th>Usual fix</th></tr><tr><td><code>E0382</code></td><td>Used after move</td><td>Pass <code>&amp;x</code>, or <code>.clone()</code></td></tr><tr><td><code>E0502</code></td><td>Mutable while borrowed</td><td>End the read first, or copy the value out</td></tr><tr><td><code>E0499</code></td><td>Two <code>&amp;mut</code> at once</td><td>Do the changes one after the other</td></tr><tr><td><code>E0505</code></td><td>Moved while borrowed</td><td>Finish using the reference first</td></tr><tr><td><code>E0597</code></td><td>Reference outlives value</td><td>Return an owned value</td></tr><tr><td><code>E0106</code></td><td>Missing lifetime</td><td>Return <code>String</code>, or add <code>'a</code></td></tr></table></div><p class="animate note">Cloning while you learn is OK. Optimize after it compiles.</p>
+  </div>
+
+  <!-- SLIDE 20 -->
+  <div class="slide">
+<h2 class="animate">Result and ?</h2><div class="content animate"><pre>use std::num::ParseIntError;
+
+fn add(a: &amp;str, b: &amp;str) -&gt; Result&lt;i32, ParseIntError&gt; {
+    let a: i32 = a.parse()?;   // `?` = return the Err early
+    let b: i32 = b.parse()?;
+    Ok(a + b)
+}
+
+fn main() {
+    match add("2", "three") {
+        Ok(sum) =&gt; println!("{sum}"),
+        Err(e) =&gt; println!("bad input: {e}"),
+    }
+}</pre></div><p class="animate note">No <code>try/catch</code>. A function that can fail says so in its signature &middot; <code>panic!</code> is for bugs only</p>
+  </div>
+
+  <!-- SLIDE 21 -->
+  <div class="slide">
+<h2 class="animate">Real Error Types</h2><div class="content animate"><pre>use anyhow::Context;
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+enum OrderError {                      // library: typed errors
+    #[error("order {0} not found")]
+    NotFound(u32),
+    #[error("bad number")]
+    Parse(#[from] std::num::ParseIntError), // lets `?` convert
+}
+
+fn load(raw: &amp;str) -&gt; Result&lt;u32, OrderError&gt; {
+    let id: u32 = raw.parse()?;
+    if id == 0 { return Err(OrderError::NotFound(id)); }
+    Ok(id)
+}
+
+fn main() -&gt; anyhow::Result&lt;()&gt; {      // app: one catch-all type
+    let id = load("7").context("loading order")?;
+    println!("{id}");
+    Ok(())
+}</pre></div><p class="animate note"><code>thiserror</code> for libraries &middot; <code>anyhow</code> for applications</p>
+  </div>
+
+  <!-- SLIDE 22 -->
+  <div class="slide">
+<h2 class="animate">Collections</h2><div class="content animate"><pre>use std::collections::{HashMap, HashSet};
+
+fn main() {
+    let mut list: Vec&lt;i32&gt; = Vec::new();     // List&lt;int&gt;
+    list.push(1);
+    let third = list.get(2);                 // Option, no throw
+    // list[2] would panic
+
+    let mut stock: HashMap&lt;&amp;str, u32&gt; = HashMap::new(); // Dictionary
+    stock.insert("apple", 3);
+    *stock.entry("apple").or_insert(0) += 1; // GetOrAdd + update
+    *stock.entry("kiwi").or_insert(0) += 1;
+
+    let tags: HashSet&lt;&amp;str&gt; = ["a", "a", "b"].into(); // HashSet
+    println!("{third:?} {} {}", stock["apple"], tags.len()); // None 4 2
+}</pre></div><p class="animate note"><code>List&rarr;Vec</code>, <code>Dictionary&rarr;HashMap</code>, <code>Queue&rarr;VecDeque</code>, <code>SortedDictionary&rarr;BTreeMap</code></p>
+  </div>
+
+  <!-- SLIDE 23 -->
+  <div class="slide">
+<h2 class="animate">Iterators = LINQ</h2><div class="content animate"><pre>struct Order { customer: &amp;'static str, total: u32 }
+
+fn main() {
+    let orders = [
+        Order { customer: "bo", total: 50 },
+        Order { customer: "al", total: 200 },
+        Order { customer: "cy", total: 120 },
+    ];
+
+    let mut big: Vec&lt;&amp;str&gt; = orders
+        .iter()                          // lazy, like IEnumerable
+        .filter(|o| o.total &gt; 100)       // Where
+        .map(|o| o.customer)             // Select
+        .collect();                      // ToList
+    big.sort();                          // OrderBy (in place)
+
+    let sum: u32 = orders.iter().map(|o| o.total).sum();
+    let any = orders.iter().any(|o| o.total == 50);
+    println!("{big:?} {sum} {any}");     // ["al", "cy"] 370 true
+}</pre></div><p class="animate note">Lazy until <code>collect</code>, <code>sum</code>, <code>any</code>... &middot; Compiles to code close to a hand-written loop</p>
+  </div>
+
+  <!-- SLIDE 24 -->
+  <div class="slide">
+<h2 class="animate">Closures</h2><div class="content animate"><pre>fn apply(f: impl Fn(i32) -&gt; i32, x: i32) -&gt; i32 {   // Func&lt;int,int&gt;
+    f(x)
+}
+
+fn make_adder(n: i32) -&gt; impl Fn(i32) -&gt; i32 {
+    move |x| x + n                    // `move` takes ownership of n
+}
+
+fn main() {
+    let add5 = make_adder(5);
+    println!("{}", apply(&amp;add5, 1));  // 6
+
+    let mut hits = 0;
+    let mut count = || hits += 1;     // FnMut: mutably borrows
+    count();
+    count();
+    println!("{hits}");               // 2
+
+    let name = String::from("Ada");
+    let eat = move || name;           // FnOnce: callable once
+    println!("{}", eat());
+}</pre></div><p class="animate note"><code>Fn</code> reads, <code>FnMut</code> changes, <code>FnOnce</code> consumes</p>
+  </div>
+
+  <!-- SLIDE 25 -->
+  <div class="slide">
+<h2 class="animate">Traits = Interfaces++</h2><div class="content animate"><pre>trait Describe {
+    fn name(&amp;self) -&gt; String;
+    fn describe(&amp;self) -&gt; String {        // default method
+        format!("I am {}", self.name())
+    }
+}
+
+struct Dog;
+impl Describe for Dog {
+    fn name(&amp;self) -&gt; String { "Dog".into() }
+}
+
+impl Describe for i32 {                   // implement for ANY type
+    fn name(&amp;self) -&gt; String { format!("number {self}") }
+}
+
+fn main() {
+    println!("{}", Dog.describe());
+    println!("{}", 7.describe());         // no wrapper, no adapter
+}</pre></div><p class="animate note">Common derives: <code>Debug Clone PartialEq Eq Hash Default</code> &middot; Orphan rule: you must own the trait or the type</p>
+  </div>
+
+  <!-- SLIDE 26 -->
+  <div class="slide">
+<h2 class="animate">Generics: Static vs Dynamic</h2><div class="content animate"><pre>trait Shape { fn area(&amp;self) -&gt; f64; }
+struct Square(f64);
+struct Circle(f64);
+impl Shape for Square { fn area(&amp;self) -&gt; f64 { self.0 * self.0 } }
+impl Shape for Circle { fn area(&amp;self) -&gt; f64 { 3.14 * self.0 * self.0 } }
+
+// Static dispatch: one compiled copy per concrete type
+fn print_one&lt;T: Shape&gt;(s: &amp;T) {
+    println!("{:.2}", s.area());
+}
+
+// Dynamic dispatch: vtable, like a C# interface reference
+fn total(shapes: &amp;[Box&lt;dyn Shape&gt;]) -&gt; f64 {
+    shapes.iter().map(|s| s.area()).sum()
+}
+
+fn main() {
+    print_one(&amp;Square(2.0));                                  // 4.00
+    let mixed: Vec&lt;Box&lt;dyn Shape&gt;&gt; =
+        vec![Box::new(Square(1.0)), Box::new(Circle(1.0))];
+    println!("{:.2}", total(&amp;mixed));                         // 4.14
+}</pre></div><p class="animate note">Generics are monomorphized (like .NET value-type generics, for all types) &middot; <code>dyn</code> when you need mixed types</p>
+  </div>
+
+  <!-- SLIDE 27 -->
+  <div class="slide">
+<h2 class="animate">Modules & Visibility</h2><div class="content animate"><pre>mod billing {                      // usually its own file: billing.rs
+    pub mod tax {
+        pub fn add_vat(net: f64) -&gt; f64 { net * (1.0 + RATE) }
+        const RATE: f64 = 0.18;    // private by default
+    }
+    pub struct Invoice {
+        pub id: u32,               // fields are private unless `pub`
+    }
+}
+
+use billing::{Invoice, tax::add_vat};   // `using`
+
+fn main() {
+    let i = Invoice { id: 1 };
+    println!("{} {:.0}", i.id, add_vat(100.0)); // 1 118
+}</pre></div><p class="animate note"><code>pub(crate)</code> ~ <code>internal</code> &middot; A <strong>workspace</strong> ~ a solution</p>
+  </div>
+
+  <!-- SLIDE 28 -->
+  <div class="slide">
+<h2 class="animate">Testing Is Built In</h2><div class="content animate"><pre>/// Splits a bill. Returns `None` for zero people.
+pub fn split(total: u32, people: u32) -&gt; Option&lt;u32&gt; {
+    total.checked_div(people)
+}
+
+#[cfg(test)]               // compiled only by `cargo test`
+mod tests {
+    use super::*;
+
+    #[test]
+    fn splits_evenly() {
+        assert_eq!(split(100, 4), Some(25));
+    }
+
+    #[test]
+    fn rejects_zero_people() {
+        assert!(split(100, 0).is_none());
+    }
+}
+
+fn main() { println!("{:?}", split(100, 4)); }</pre></div><p class="animate note">Integration tests go in <code>tests/</code> &middot; Examples in <code>///</code> docs run as tests in library crates &middot; No xUnit package needed</p>
+  </div>
+
+  <!-- SLIDE 29 -->
+  <div class="slide">
+<h2 class="animate">Smart Pointers</h2><div class="content animate"><table><tr><th>Type</th><th>Use when</th><th>.NET feel</th></tr><tr><td><code>Box&lt;T&gt;</code></td><td>Heap value, one owner</td><td>A normal object</td></tr><tr><td><code>Rc&lt;T&gt;</code></td><td>Shared owners, one thread</td><td>Reference, counted</td></tr><tr><td><code>Arc&lt;T&gt;</code></td><td>Shared owners, many threads</td><td>Reference, atomic count</td></tr><tr><td><code>RefCell&lt;T&gt;</code></td><td>Mutate through shared, one thread</td><td>Borrow rules at runtime</td></tr><tr><td><code>Mutex&lt;T&gt;</code> / <code>RwLock&lt;T&gt;</code></td><td>Mutate across threads</td><td><code>lock</code> that owns its data</td></tr></table></div><p class="animate note"><code>Rc</code> cycles leak memory. Break them with <code>Weak</code>.</p>
+  </div>
+
+  <!-- SLIDE 30 -->
+  <div class="slide">
+<h2 class="animate">Smart Pointers in Code</h2><div class="content animate"><pre>use std::{cell::RefCell, rc::Rc};
+
+enum Node {                               // recursive type needs Box
+    Leaf(i32),
+    Pair(Box&lt;Node&gt;, Box&lt;Node&gt;),
+}
+
+fn sum(n: &amp;Node) -&gt; i32 {
+    match n {
+        Node::Leaf(v) =&gt; *v,
+        Node::Pair(a, b) =&gt; sum(a) + sum(b),
+    }
+}
+
+fn main() {
+    let t = Node::Pair(Box::new(Node::Leaf(1)), Box::new(Node::Leaf(2)));
+
+    let log = Rc::new(RefCell::new(Vec::new())); // shared + mutable
+    let other = Rc::clone(&amp;log);                 // ref count = 2
+    other.borrow_mut().push(sum(&amp;t));            // checked at runtime
+    println!("{:?} {}", log.borrow(), Rc::strong_count(&amp;log)); // [3] 2
+}</pre></div>
+  </div>
+
+  <!-- SLIDE 31 -->
+  <div class="slide">
+<h2 class="animate">Fearless Concurrency</h2><div class="content animate"><pre>use std::sync::{Arc, Mutex, mpsc};
+use std::thread;
+
+fn main() {
+    let count = Arc::new(Mutex::new(0));   // the lock OWNS the data
+    let (tx, rx) = mpsc::channel();        // Channel&lt;T&gt;
+
+    let workers: Vec&lt;_&gt; = (0..4).map(|id| {
+        let count = Arc::clone(&amp;count);
+        let tx = tx.clone();
+        thread::spawn(move || {
+            *count.lock().unwrap() += 1;   // unlocks at end of statement
+            tx.send(id).unwrap();
+        })
+    }).collect();
+    drop(tx);                              // close the channel
+
+    for w in workers { w.join().unwrap(); }
+    let ids: Vec&lt;i32&gt; = rx.iter().collect();
+    println!("{} {}", count.lock().unwrap(), ids.len()); // 4 4
+}</pre></div><p class="animate note"><code>Send</code> = safe to move to a thread, <code>Sync</code> = safe to share &middot; Forget the <code>Arc</code> or <code>Mutex</code> and it will not compile &middot; Deadlocks are still possible</p>
+  </div>
+
+  <!-- SLIDE 32 -->
+  <div class="slide">
+<h2 class="animate">Async: Task vs Future</h2><div class="content animate"><table><tr><th></th><th>C#</th><th>Rust</th></tr><tr><td>Start</td><td><code>Task</code> usually starts at once</td><td>Future does <strong>nothing</strong> until awaited or spawned</td></tr><tr><td>Runtime</td><td>Built in (ThreadPool)</td><td>A crate, usually <code>tokio</code></td></tr><tr><td>Await</td><td><code>await x</code></td><td><code>x.await</code></td></tr><tr><td>Cancel</td><td><code>CancellationToken</code></td><td>Drop the future</td></tr><tr><td>Streams</td><td><code>IAsyncEnumerable</code></td><td><code>Stream</code> (<code>futures</code> / <code>tokio-stream</code>)</td></tr></table></div><p class="animate note">Never block a Tokio worker. Use <code>spawn_blocking</code> for CPU or sync I/O.</p>
+  </div>
+
+  <!-- SLIDE 33 -->
+  <div class="slide">
+<h2 class="animate">Tokio in Practice</h2><div class="content animate"><pre>use std::time::Duration;
+use tokio::time::{sleep, timeout};
+
+async fn fetch(id: u32) -&gt; String {
+    sleep(Duration::from_millis(50)).await;   // Task.Delay
+    format!("item {id}")
+}
+
+#[tokio::main]                                // you pick the runtime
+async fn main() {
+    let (a, b) = tokio::join!(fetch(1), fetch(2));  // WhenAll
+
+    let job = tokio::spawn(fetch(3));               // Task.Run
+    let c = job.await.expect("task panicked");
+
+    // dropping a future cancels it (no CancellationToken needed)
+    let slow = timeout(Duration::from_millis(1), fetch(4)).await;
+    println!("{a}, {b}, {c}, timed out: {}", slow.is_err());
+}</pre></div><p class="animate note"><code>cargo add tokio --features full</code></p>
+  </div>
+
+  <!-- SLIDE 34 -->
+  <div class="slide">
+<h2 class="animate">Minimal API, Rust Style</h2><div class="content animate"><pre>use axum::{Json, Router, extract::Path, http::StatusCode, routing::get};
+use serde::Serialize;
+
+#[derive(Serialize)]                      // source-generated JSON
+struct Todo { id: u32, title: String }
+
+async fn get_todo(Path(id): Path&lt;u32&gt;) -&gt; Result&lt;Json&lt;Todo&gt;, StatusCode&gt; {
+    if id == 0 {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    Ok(Json(Todo { id, title: "Learn Rust".into() }))
+}
+
+#[tokio::main]
+async fn main() -&gt; std::io::Result&lt;()&gt; {
+    let app = Router::new().route("/todos/{id}", get(get_todo));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await?;
+    axum::serve(listener, app).await
+}</pre></div><p class="animate note"><code>cargo add axum serde --features serde/derive</code> &middot; <code>curl localhost:3000/todos/1</code></p>
+  </div>
+
+  <!-- SLIDE 35 -->
+  <div class="slide">
+<h2 class="animate">NuGet &rarr; crates.io</h2><div class="content animate"><table><tr><th>You use in .NET</th><th>Try in Rust</th></tr><tr><td>ASP.NET Core</td><td><code>axum</code>, <code>actix-web</code></td></tr><tr><td>Middleware pipeline</td><td><code>tower</code>, <code>tower-http</code></td></tr><tr><td>EF Core / Dapper</td><td><code>sea-orm</code>, <code>diesel</code> / <code>sqlx</code></td></tr><tr><td>System.Text.Json</td><td><code>serde</code>, <code>serde_json</code></td></tr><tr><td>HttpClient</td><td><code>reqwest</code></td></tr><tr><td>Serilog / ILogger</td><td><code>tracing</code></td></tr><tr><td>gRPC</td><td><code>tonic</code></td></tr><tr><td>System.CommandLine</td><td><code>clap</code></td></tr><tr><td>DI container</td><td>Pass values: axum <code>State&lt;T&gt;</code> + traits</td></tr></table></div>
+  </div>
+
+  <!-- SLIDE 36 -->
+  <div class="slide">
+<h2 class="animate">When to Pick Rust</h2><div class="two-col animate"><div class="card"><h3>Good fit</h3><ul><li>Hot paths with tight latency or memory budgets</li><li>CLI tools and small containers</li><li>Proxies, parsers, agents, embedded, Wasm</li><li>A native library called from C# via <code>[LibraryImport]</code></li></ul></div><div class="card"><h3>Stay on .NET</h3><ul><li>CRUD business apps with deadlines</li><li>Heavy reliance on EF Core or Microsoft libraries</li><li>Team has no time for the learning curve</li><li>Native AOT already solves your startup or size problem</li></ul></div></div>
+  </div>
+
+  <!-- SLIDE 37 -->
+  <div class="slide">
+<h2 class="animate">Exercises</h2><div class="bp-grid animate"><div class="bp-item"><span>1</span><code>fn shout(s: String) -&gt; String</code> forces callers to clone. Fix the signature.</div><div class="bp-item"><span>2</span>Write <code>parse_port(&amp;str)</code> that never panics. Return <code>Option&lt;u16&gt;</code>.</div><div class="bp-item"><span>3</span>Count words in a text (like <code>GroupBy</code> + <code>Count</code>).</div><div class="bp-item"><span>4</span>Add <code>POST /todos</code> to the axum app with <code>Json&lt;T&gt;</code> and <code>State&lt;Arc&lt;Mutex&lt;Vec&lt;Todo&gt;&gt;&gt;&gt;</code>.</div></div><p class="animate note">Try them first. Solutions for 1&ndash;3 are on the next slide. For 4, start from the axum <code>examples/</code> folder.</p>
+  </div>
+
+  <!-- SLIDE 38 -->
+  <div class="slide">
+<h2 class="animate">Solutions 1&ndash;3</h2><div class="content animate"><pre>use std::collections::HashMap;
+
+// 1. Borrow instead of taking ownership
+fn shout(s: &amp;str) -&gt; String { s.to_uppercase() }
+
+// 2. No panic on bad input
+fn parse_port(s: &amp;str) -&gt; Option&lt;u16&gt; { s.parse().ok() }
+
+// 3. LINQ GroupBy + Count
+fn word_counts(text: &amp;str) -&gt; HashMap&lt;&amp;str, usize&gt; {
+    let mut map = HashMap::new();
+    for w in text.split_whitespace() {
+        *map.entry(w).or_insert(0) += 1;
+    }
+    map
+}
+
+fn main() {
+    let name = String::from("ada");
+    println!("{} {name}", shout(&amp;name));              // ADA ada
+    println!("{:?} {:?}", parse_port("80"), parse_port("x"));
+    println!("{}", word_counts("a b a")["a"]);        // 2
+}</pre></div>
+  </div>
+
+  <!-- SLIDE 39 -->
+  <div class="slide">
+<h2 class="animate">Course Review</h2><div class="bp-grid animate"><div class="bp-item"><span>1</span>Ownership: one owner, moves, drop at scope end.</div><div class="bp-item"><span>2</span>Borrowing: many readers or one writer.</div><div class="bp-item"><span>3</span><code>Option</code> and <code>Result</code> replace null and exceptions.</div><div class="bp-item"><span>4</span>Enums + <code>match</code> model your domain.</div><div class="bp-item"><span>5</span>Traits replace interfaces and inheritance.</div><div class="bp-item"><span>6</span><code>Send</code>/<code>Sync</code> make data races a compile error.</div></div><div class="animate" style="text-align:center"><p>Next: rewrite one small .NET tool in Rust.</p><a href="index.html" class="back-link">Back to Courses</a></div>
+  </div>
+
+  <!-- SLIDE 40 -->
+  <div class="slide">
+<h2 class="animate">Cheat Sheet</h2><div class="two-col animate"><div class="card"><h3>Commands</h3><pre>cargo new app
+cargo add serde -F derive
+cargo check
+cargo run
+cargo test
+cargo fmt
+cargo clippy
+cargo build --release
+rustc --explain E0502</pre></div><div class="card"><h3>Syntax</h3><pre>let x = 1;        let mut y = 2;
+&amp;T  read          &amp;mut T  write
+Some(v) / None    Ok(v) / Err(e)
+value?            // early return
+if let Some(v) = o { }
+match v { A =&gt; 1, _ =&gt; 0 }
+struct  enum  impl  trait
+|x| x + 1         move |x| x + n</pre></div></div><div class="two-col animate"><div class="card"><h3>Pick the type</h3><ul><li>Text param <code>&amp;str</code>, field <code>String</code></li><li>List param <code>&amp;[T]</code>, field <code>Vec&lt;T&gt;</code></li><li>Shared across threads <code>Arc&lt;Mutex&lt;T&gt;&gt;</code></li><li>Unknown concrete type <code>Box&lt;dyn Trait&gt;</code></li></ul></div><div class="card"><h3>Before you merge</h3><ul><li>No stray <code>unwrap()</code></li><li><code>clippy</code> is clean</li><li>Clones are intentional</li><li>No blocking calls in <code>async</code></li><li>Every <code>unsafe</code> is justified</li></ul></div></div>
+  </div>
 </div>
 
-<div class="slide-counter" id="counter">1 / 22</div>
+<div class="slide-counter" id="counter">1 / 40</div>
 <div class="nav">
   <button onclick="navigate(-1)">&#9664; Prev</button>
   <button onclick="navigate(1)">Next &#9654;</button>
@@ -1140,6 +1015,8 @@ let user: User = serde_json::from_str(&amp;json)?;
     slides[current].classList.add('active');
     progress.style.width = ((current / (slides.length - 1)) * 100) + '%';
     counter.textContent = (current + 1) + ' / ' + slides.length;
+    const sec = document.getElementById('sectionNav');
+    sec.value = [...sec.options].filter(o => +o.value <= current).pop().value;
     if (navBtns.length >= 2) {
       navBtns[0].style.display = current === 0 ? 'none' : '';
       navBtns[1].style.display = current === slides.length - 1 ? 'none' : '';
@@ -1150,6 +1027,7 @@ let user: User = serde_json::from_str(&amp;json)?;
   showSlide(0); // initial state: hide Prev on first slide
 
   document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'SELECT') return;
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); navigate(1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); navigate(-1); }
     if (e.key === 'Home') { e.preventDefault(); showSlide(0); }

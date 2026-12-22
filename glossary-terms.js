@@ -698,6 +698,14 @@ const GLOSSARY_TERMS = [
   {t:"Portable Text", d:"JSON rich-text spec Sanity stores as an array of blocks (spans, marks, <code>markDefs</code>) plus custom objects. Render with <code>@portabletext/react</code>; do not store HTML.", tags:["Sanity"]},
   {t:"Presentation Tool", d:"Studio plugin that iframes the frontend for visual editing. Maps documents to URLs, enables Draft Mode, and uses stega overlays so clicking preview text jumps to the field.", tags:["Sanity"]},
   {t:"next-sanity", d:"Official Next.js toolkit: <code>createClient</code>, <code>defineLive</code> (<code>sanityFetch</code> + <code>SanityLive</code>), Draft Mode helpers, and Visual Editing. Pair with a Viewer read token for drafts.", tags:["Sanity","Next.js"]},
+  {t:"Ownership", d:"Rust rule that every value has one owner; the value is freed when the owner goes out of scope.", tags:["Rust"]},
+  {t:"Borrow Checker", d:"The Rust compiler pass that allows many <code>&amp;T</code> or one <code>&amp;mut T</code> and rejects dangling references.", tags:["Rust"]},
+  {t:"Lifetime", d:"A compile-time name for how long a reference stays valid, written like <code>'a</code>.", tags:["Rust"]},
+  {t:"Crate", d:"A Rust compilation unit (library or binary), similar to a .NET assembly. Shared on crates.io.", tags:["Rust"]},
+  {t:"Cargo", d:"Rust build tool and package manager, covering what the <code>dotnet</code> CLI and NuGet do.", tags:["Rust"]},
+  {t:"Trait", d:"A set of behavior a Rust type can implement. Like an interface, but you can add it to existing types.", tags:["Rust"]},
+  {t:"Tokio", d:"The most used async runtime for Rust.", tags:["Rust"]},
+  {t:"Monomorphization", d:"Compiling a separate copy of generic code for each concrete type used.", tags:["Rust"]},
 ];
 
 (function() {
